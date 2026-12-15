@@ -4,6 +4,8 @@
 
 在瀏覽器裡搭觀光遊輪環繞台灣一圈（Three.js，純靜態檔案，可直接部署到 GitHub Pages）。
 
+**像素風美術**：3D 場景以低解析度算圖，加上卡通光影（cel shading）、描邊與抖色（ordered dither）減色，介面用俐方體 11 號（Cubic 11）像素字型。按 X 或工具列「像素」切換顆粒粗細。
+
 - 依真實經緯度建出的台灣本島（中央山脈、東海岸斷崖、西部平原），以及澎湖、小琉球、綠島、蘭嶼、龜山島
 - 22 個海岸與離島景點，每到一站跳出明信片：景點介紹、官方觀光網站與 Google 地圖連結
 - **景點護照**：抵達就蓋章，紀錄保存在瀏覽器；按 L 打開全台地圖與印章頁，選下一站
@@ -25,6 +27,7 @@
 | C / T / N | 視角 / 天氣 / 時間快轉 |
 | H / R / P / M | 汽笛 / 回基隆港 / 暫停 / 靜音 |
 | V | 換船（遊輪 / 戰艦大和） |
+| X | 像素顆粒 細 / 中 / 粗 |
 
 手機支援虛擬搖桿。
 
@@ -37,5 +40,7 @@ python3 -m http.server 8000
 網址參數：`?play`（直接出航）、`&ship=yamato`、`&cam=3&tod=18&weather=2`
 
 ---
+
+字型：[俐方體 11 號 Cubic 11](https://github.com/ACh-K/Cubic-11)（SIL Open Font License，見 `fonts/Cubic_11-OFL.txt`）
 
 由 [SecTools.tw](https://sectools.tw/) 製作與維護，更多免費線上工具與小遊戲：[sectools.tw/tools](https://sectools.tw/tools)

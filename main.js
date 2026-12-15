@@ -32,9 +32,10 @@ const geo = (lon, lat) => ({ x: (lon - GEO.lon0) * 101.9 * GEO.S, z: -(lat - GEO
 
 // ---------- renderer / scene ----------
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+// pixel-art look: the scene is drawn at low resolution, then a post pass adds
+// outlines and an ordered-dither colour reduction; CSS scales it up with hard pixels
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
@@ -43,6 +44,74 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xbfd8ea, 0.0007);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 9000);
+
+// cel shading: every lit material is a toon material with a 4-band ramp
+const TOON_RAMP = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([60, 140, 205, 255]), 4, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+})();
+class ToonMat extends THREE.MeshToonMaterial {
+  constructor({ roughness, metalness, flatShading = false, ...p } = {}) {
+    super({ gradientMap: TOON_RAMP, ...p });
+    this.flatShading = flatShading;
+    void roughness; void metalness;
+  }
+}
+
+// ---------- pixel post-processing ----------
+const PIX_NAMES = ['細', '中', '粗'];
+let pixLevel = clamp(store.get('tb_pix', 1), 0, 2);
+const pixSize = () => clamp(Math.round(Math.sqrt((window.innerWidth * window.innerHeight) / 110000)) + pixLevel - 1, 2, 7);
+const post = { rt: null, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: camera.near }, uFar: { value: camera.far }, uLevels: { value: 14 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uLevels;
+    varying vec2 vUv;
+    // 1 / linear depth: linear in screen space on planes, so flat water never gets outlined
+    float iw(vec2 uv) { float z = texture2D(tDepth, uv).r * 2.0 - 1.0; return (uFar + uNear - z * (uFar - uNear)) / (2.0 * uNear * uFar); }
+    float bayer2(vec2 a) { a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); }
+    float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+    void main() {
+      vec2 px = 1.0 / uRes;
+      vec3 c = texture2D(tColor, vUv).rgb;
+      float w = iw(vUv);
+      float lap = iw(vUv + vec2(px.x, 0.0)) + iw(vUv - vec2(px.x, 0.0)) + iw(vUv + vec2(0.0, px.y)) + iw(vUv - vec2(0.0, px.y)) - 4.0 * w;
+      float dist = 1.0 / w;
+      float edge = step(0.22, -lap / w) * (1.0 - smoothstep(600.0, 1500.0, dist));
+      c = toneMapping(c);
+      c = linearToOutputTexel(vec4(c, 1.0)).rgb;
+      c = mix(c, c * vec3(0.22, 0.24, 0.32), edge * 0.8);
+      // ordered dither + colour reduction
+      c = floor(c * uLevels + bayer4(gl_FragCoord.xy) * 0.999) / uLevels;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+post.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+function resizeRender() {
+  const p = pixSize(), w = Math.max(1, Math.round(window.innerWidth / p)), h = Math.max(1, Math.round(window.innerHeight / p));
+  renderer.setSize(w, h, false);
+  if (post.rt) post.rt.dispose();
+  post.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(w, h) });
+  postMat.uniforms.tColor.value = post.rt.texture;
+  postMat.uniforms.tDepth.value = post.rt.depthTexture;
+  postMat.uniforms.uRes.value.set(w, h);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+resizeRender();
+function cyclePixel() {
+  pixLevel = (pixLevel + 1) % 3; store.set('tb_pix', pixLevel); resizeRender();
+  toast(`像素顆粒：${PIX_NAMES[pixLevel]}`, '', 'cyan', 900);
+}
+function renderFrame() {
+  renderer.setRenderTarget(post.rt);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(post.scene, post.cam);
+}
 
 // ---------- waves (shared CPU / GPU) ----------
 const WAVES = [
@@ -88,8 +157,8 @@ function distToSeg(px, pz, a, b) {
   const t = clamp(((px - a.x) * vx + (pz - a.z) * vz) / (vx * vx + vz * vz), 0, 1);
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
 }
-// home port: off Keelung, heading west
-const START = { ...geo(121.735, 25.225), yaw: -Math.PI / 2 };
+// home port: off Keelung
+const START = { ...geo(121.735, 25.225), yaw: -Math.PI * 0.72 }; // north-west, clear of the Yehliu cape
 const WORLD_X = 1500, WORLD_Z = 1800;
 // outlying islands (sizes exaggerated so they read at ship scale)
 const islands = [];
@@ -528,7 +597,7 @@ function terrainHeight(x, z) {
   return best;
 }
 
-const islandMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.DoubleSide });
+const islandMat = new ToonMat({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.DoubleSide });
 const trunkGeos = [], leafGeos = [];
 function addPalm(x, y, z, s) {
   const L = rand(5.5, 8.5) * s, bend = rand(0.6, 1.8) * s, rot = rand(0, Math.PI * 2);
@@ -590,8 +659,8 @@ for (const is of islands) {
   }
 }
 if (trunkGeos.length) {
-  const tm = new THREE.Mesh(mergeGeometries(trunkGeos), new THREE.MeshStandardMaterial({ color: '#8a6a45', roughness: 1, flatShading: true }));
-  const lm = new THREE.Mesh(mergeGeometries(leafGeos), new THREE.MeshStandardMaterial({ color: '#3f9a3a', roughness: 0.8, flatShading: true, side: THREE.DoubleSide }));
+  const tm = new THREE.Mesh(mergeGeometries(trunkGeos), new ToonMat({ color: '#8a6a45', roughness: 1, flatShading: true }));
+  const lm = new THREE.Mesh(mergeGeometries(leafGeos), new ToonMat({ color: '#3f9a3a', roughness: 0.8, flatShading: true, side: THREE.DoubleSide }));
   tm.castShadow = lm.castShadow = true;
   scene.add(tm, lm);
 }
@@ -626,7 +695,7 @@ if (trunkGeos.length) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const m = new THREE.Mesh(g, new ToonMat({ vertexColors: true, roughness: 0.95 }));
   m.receiveShadow = true;
   scene.add(m);
 }
@@ -660,7 +729,7 @@ function shore(p, d = 6) {
 }
 const spotGeo = (id) => { const d = TOUR_DATA.find((t) => t[0] === id); return geo(d[3], d[4]); };
 const groundY = (x, z) => Math.max(terrainHeight(x, z), 0.3);
-const LMM = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+const LMM = (color, extra = {}) => new ToonMat({ color, roughness: 0.75, ...extra });
 const MAT = {
   white: LMM('#f4f1ea', { roughness: 0.55 }), red: LMM('#c8412f', { roughness: 0.6 }), black: LMM('#2b2d31'),
   rock: LMM('#8f897c', { flatShading: true, roughness: 1 }), rockD: LMM('#6f6a60', { flatShading: true, roughness: 1 }),
@@ -691,7 +760,7 @@ function lighthouse(p, { h = 22, r = 2.6, body = MAT.white, band = MAT.red, band
   }
   const top = 1.2 + h;
   mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.5, seg), cap, g, 0, top + 0.25, 0);
-  const lampMat = new THREE.MeshStandardMaterial({ color: '#fff7d0', emissive: '#ffe9a0', emissiveIntensity: 1 });
+  const lampMat = new ToonMat({ color: '#fff7d0', emissive: '#ffe9a0', emissiveIntensity: 1 });
   mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 2.6, 12), lampMat, g, 0, top + 1.8, 0);
   mesh(new THREE.ConeGeometry(r * 0.85, 2, seg), cap, g, 0, top + 4.1, 0);
   const beamGeo = new THREE.ConeGeometry(12, 180, 20, 1, true); beamGeo.translate(0, -90, 0); beamGeo.rotateZ(Math.PI / 2);
@@ -766,7 +835,7 @@ function lighthouse(p, { h = 22, r = 2.6, body = MAT.white, band = MAT.red, band
     const p = shore(spotGeo('qigu'), 12), g = new THREE.Group();
     const cone = (r, h, x, z) => { const c = new THREE.ConeGeometry(r, h, 14, 3); const a = c.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) < h / 2 - 0.1) { a.setX(i, a.getX(i) * (1 + Math.sin(i * 1.7) * 0.06)); a.setZ(i, a.getZ(i) * (1 + Math.cos(i * 2.3) * 0.06)); } c.computeVertexNormals(); mesh(c, MAT.salt, g, x, h / 2, z); };
     cone(17, 15, 0, 0); cone(9, 7, -20, 8); cone(7, 5, 14, -14);
-    const pan = new THREE.MeshStandardMaterial({ color: '#cfe8ef', roughness: 0.15, metalness: 0.1 });
+    const pan = new ToonMat({ color: '#cfe8ef', roughness: 0.15, metalness: 0.1 });
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) mesh(new THREE.BoxGeometry(9, 0.3, 7), pan, g, -30 + i * 10.5, 0.2, 18 + j * 8.5);
     placeGroup(g, p.x, p.z, yawTo(p.nx, p.nz));
   }
@@ -893,8 +962,8 @@ const towns = [];
   }
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
   const roof = new THREE.ConeGeometry(0.75, 1, 4); roof.rotateY(Math.PI / 4); roof.translate(0, 0.5, 0);
-  const wallMat = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: '#ffc070', emissiveIntensity: 0 });
-  const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true });
+  const wallMat = new ToonMat({ roughness: 0.85, emissive: '#ffc070', emissiveIntensity: 0 });
+  const roofMat = new ToonMat({ roughness: 0.8, flatShading: true });
   const walls = new THREE.InstancedMesh(box, wallMat, houses.length), roofs = new THREE.InstancedMesh(roof, roofMat, houses.length);
   houses.forEach((h, i) => {
     _q0.setFromAxisAngle(_up0, h.yaw);
@@ -931,7 +1000,7 @@ const towns = [];
     if (clump < -0.15 && y < 40) continue;
     (y > 55 ? pts.pine : rng() < 0.75 ? pts.broad : pts.pine).push({ x, y, z, s: rand(0.8, 1.5) * (y > 55 ? 1.2 : 1) });
   }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  const mat = new ToonMat({ vertexColors: true, roughness: 0.9, flatShading: true });
   for (const [geoT, list] of [[pine, pts.pine], [broad, pts.broad]]) {
     const im = new THREE.InstancedMesh(geoT, mat, list.length);
     list.forEach((p, i) => {
@@ -947,7 +1016,7 @@ const towns = [];
 // ---------- ships: sightseeing cruise ship / battleship Yamato ----------
 const ship = new THREE.Group();
 function buildCruise(ship, parts) {
-  const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...extra });
+  const M = (color, extra = {}) => new ToonMat({ color, roughness: 0.5, metalness: 0, ...extra });
   const white = M('#f3f5f7'), whiteD = M('#dfe4e8'), navy = M('#1d3557', { roughness: 0.7 }), teal = M('#18a3a8');
   const glass = M('#22344a', { roughness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0.12 });
   const wood = M('#c9a77a', { roughness: 0.85 }), orange = M('#ff8a3d'), dark = M('#2a2e33');
@@ -1044,7 +1113,7 @@ function buildCruise(ship, parts) {
 }
 // Yamato as a sightseeing ship: no ensign, the guns fire fireworks
 function buildYamato(ship, parts) {
-  const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra });
+  const M = (color, extra = {}) => new ToonMat({ color, roughness: 0.55, metalness: 0, ...extra });
   const gray = M('#8e979f'), grayD = M('#737b83'), grayL = M('#a4acb3');
   const deckM = M('#a68b5f', { roughness: 0.9, metalness: 0 });
   const redM = M('#7d2b23', { roughness: 0.8 });
@@ -1355,8 +1424,8 @@ for (let i = 0; i < RAIN_N; i++) rainDrops.push({ x: rand(-80, 80), y: rand(-20,
 // ---------- dolphins ----------
 function makeDolphin() {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: '#5f7c96', roughness: 0.35 });
-  const belly = new THREE.MeshStandardMaterial({ color: '#c9d6df', roughness: 0.5 });
+  const mat = new ToonMat({ color: '#5f7c96', roughness: 0.35 });
+  const belly = new ToonMat({ color: '#c9d6df', roughness: 0.5 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); body.scale.set(0.42, 0.42, 1.55); g.add(body);
   const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), belly); bel.scale.set(0.36, 0.3, 1.3); bel.position.y = -0.14; g.add(bel);
   const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), mat); fin.position.set(0, 0.5, -0.1); fin.rotation.x = -0.5; g.add(fin);
@@ -1376,7 +1445,7 @@ const gulls = [];
   const wingGeo = new THREE.BufferGeometry();
   wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, 1.3, 0, -0.1, 0, 0, -0.35], 3));
   wingGeo.computeVertexNormals();
-  const wm = new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.9 });
+  const wm = new ToonMat({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.9 });
   for (let i = 0; i < 16; i++) {
     const is = islands[i % islands.length];
     const g = new THREE.Group();
@@ -1489,6 +1558,7 @@ window.addEventListener('keydown', (e) => {
     case 'KeyM': sfx.toggle(); break;
     case 'KeyR': returnToPort(); break;
     case 'KeyH': sfx.horn(); break;
+    case 'KeyX': cyclePixel(); break;
     case 'KeyV': setShip(shipKind === 'cruise' ? 'yamato' : 'cruise', true); break;
     case 'KeyP': case 'Escape': togglePause(); break;
   }
@@ -1510,7 +1580,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.querySelectorAll('#toolbar button').forEach((b) => b.addEventListener('click', (e) => {
   e.currentTarget.blur();
-  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: returnToPort, pause: togglePause, ship: () => setShip(shipKind === 'cruise' ? 'yamato' : 'cruise', true) })[b.dataset.act]();
+  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: returnToPort, pause: togglePause, pixel: cyclePixel, ship: () => setShip(shipKind === 'cruise' ? 'yamato' : 'cruise', true) })[b.dataset.act]();
 }));
 
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -1914,8 +1984,8 @@ const BUOY_GEO = {
 };
 const tourBuoys = TOUR_SPOTS.map((sp) => {
   const g = new THREE.Group(), buoy = new THREE.Group();
-  const colMat = new THREE.MeshStandardMaterial({ color: PIN_COL.todo, roughness: 0.5 });
-  const flagMat = new THREE.MeshStandardMaterial({ color: PIN_COL.todo, side: THREE.DoubleSide, roughness: 0.8 });
+  const colMat = new ToonMat({ color: PIN_COL.todo, roughness: 0.5 });
+  const flagMat = new ToonMat({ color: PIN_COL.todo, side: THREE.DoubleSide, roughness: 0.8 });
   mesh(BUOY_GEO.base, colMat, buoy, 0, 0.6, 0);
   mesh(BUOY_GEO.band, MAT.white, buoy, 0, 2.9, 0);
   mesh(BUOY_GEO.top, colMat, buoy, 0, 5.5, 0);
@@ -1971,7 +2041,7 @@ function showSpot(i, fresh = false) {
   const st = $('spotStamp');
   st.style.setProperty('--c', STAMP_COLS[i % STAMP_COLS.length]);
   st.querySelector('b').textContent = sp.name;
-  st.querySelector('b').style.fontSize = sp.name.length > 5 ? '13px' : sp.name.length > 4 ? '15px' : '';
+  st.querySelector('b').style.fontSize = sp.name.length > 5 ? '12px' : '';
   st.querySelector('small').textContent = `No.${String(i + 1).padStart(2, '0')}`;
   st.classList.remove('fresh'); void st.offsetWidth; st.classList.toggle('fresh', fresh);
   $('spotCount').textContent = `護照集章 ${tourState.visited.size} / ${TOUR_SPOTS.length}`;
@@ -2002,7 +2072,9 @@ const tmap = $('tourMap'), tctx = tmap.getContext('2d');
 let tmapProj = null;
 function renderTourList() {
   // map
-  const W = tmap.width, H = tmap.height;
+  // drawn in a 360×560 logical space onto a half-resolution canvas (pixel look)
+  const W = 360, H = 560;
+  tctx.setTransform(tmap.width / W, 0, 0, tmap.height / H, 0, 0);
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const p of [...TW_COAST, ...islands]) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
   const pad = 30, sc = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2) / (z1 - z0));
@@ -2055,7 +2127,7 @@ function renderTourList() {
 tmap.addEventListener('click', (e) => {
   if (!tmapProj) return;
   const r = tmap.getBoundingClientRect();
-  const mx = ((e.clientX - r.left) / r.width) * tmap.width, my = ((e.clientY - r.top) / r.height) * tmap.height;
+  const mx = ((e.clientX - r.left) / r.width) * 360, my = ((e.clientY - r.top) / r.height) * 560;
   let best = -1, bd = 22;
   TOUR_SPOTS.forEach((sp, i) => { const [x, y] = tmapProj.pr(sp.sea.x, sp.sea.z); const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = i; } });
   if (best >= 0) { setTourTarget(best); toggleTourList(false); }
@@ -2435,7 +2507,9 @@ function updateHUD(dt) {
   $('heading').textContent = `${dirs[Math.round(hdg / 45) % 8]} ${String(Math.round(hdg)).padStart(3, '0')}°`;
 
   // round chart, heading-up
-  const W = mm.width, cx = W / 2, cy = W / 2, S = (W / 2) / 1300;
+  // drawn in a 180×180 logical space onto a low-resolution canvas (pixel look)
+  const W = 180, cx = W / 2, cy = W / 2, S = (W / 2) / 1300;
+  mctx.setTransform(mm.width / W, 0, 0, mm.width / W, 0, 0);
   const sy = Math.sin(B.yaw), cyw = Math.cos(B.yaw);
   const proj = (x, z) => {
     const dx = x - B.x, dz = z - B.z;
@@ -2463,7 +2537,7 @@ function updateHUD(dt) {
   mctx.restore();
   const nAng = Math.PI - B.yaw;
   const nxp = cx + Math.sin(-nAng) * (W / 2 - 13), nyp = cy - Math.cos(-nAng) * (W / 2 - 13);
-  mctx.fillStyle = '#e76f51'; mctx.font = '700 13px "Noto Serif TC", serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  mctx.fillStyle = '#e76f51'; mctx.font = '16px Cubic11, sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
   mctx.fillText('北', nxp, nyp);
   // ship
   mctx.fillStyle = '#1f2a37';
@@ -2497,15 +2571,11 @@ function frame() {
   sl.getWorldPosition(oceanUniforms.uHeadPos.value);
   sl.target.getWorldPosition(tmpV);
   oceanUniforms.uHeadDir.value.copy(tmpV).sub(oceanUniforms.uHeadPos.value).normalize();
-  renderer.render(scene, camera);
+  renderFrame();
   requestAnimationFrame(frame);
 }
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize', resizeRender);
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode === 'play') togglePause(); });
 
 // debug hook for automated checks
