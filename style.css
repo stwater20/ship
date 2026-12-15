@@ -214,6 +214,10 @@ kbd {
 .cover h1 span { display: block; font: 700 20px var(--sans); letter-spacing: 0.32em; color: var(--ink2); margin-top: 10px; }
 .cover .sub { font-size: 15px; line-height: 1.85; color: #3b4652; margin: 0 0 22px; }
 .cover .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.shipPick { display: flex; align-items: center; gap: 6px; margin: -6px 0 18px; font-size: 13px; color: var(--ink2); font-weight: 700; }
+.shipPick span { margin-right: 6px; }
+.shipPick button { font: 700 14px var(--sans); color: var(--ink2); background: var(--paper2); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.shipPick button.on { background: var(--ocean); color: #fff; }
 .stampsLine { margin: 14px 0 6px; font-size: 13px; color: var(--teal); font-weight: 700; }
 .controls { margin-top: 10px; font-size: 13px; color: var(--ink2); border-top: 1.5px dashed var(--line); padding-top: 10px; }
 .controls summary { cursor: pointer; font-weight: 700; color: var(--ink); }

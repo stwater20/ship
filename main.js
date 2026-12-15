@@ -944,10 +944,9 @@ const towns = [];
   }
 }
 
-// ---------- sightseeing cruise ship ----------
+// ---------- ships: sightseeing cruise ship / battleship Yamato ----------
 const ship = new THREE.Group();
-const parts = {};
-{
+function buildCruise(ship, parts) {
   const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...extra });
   const white = M('#f3f5f7'), whiteD = M('#dfe4e8'), navy = M('#1d3557', { roughness: 0.7 }), teal = M('#18a3a8');
   const glass = M('#22344a', { roughness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0.12 });
@@ -1042,6 +1041,206 @@ const parts = {};
   spot.position.set(0, 15.8, 9.2); spot.target.position.set(0, -6, 120);
   ship.add(spot, spot.target); parts.searchlight = spot;
   parts.bridgeCam = new THREE.Vector3(0, 16.2, 9.4);
+}
+// Yamato as a sightseeing ship: no ensign, the guns fire fireworks
+function buildYamato(ship, parts) {
+  const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra });
+  const gray = M('#8e979f'), grayD = M('#737b83'), grayL = M('#a4acb3');
+  const deckM = M('#a68b5f', { roughness: 0.9, metalness: 0 });
+  const redM = M('#7d2b23', { roughness: 0.8 });
+  const black = M('#1b1e22', { roughness: 0.7 });
+  const add = (geo, mat, x, y, z, parent = ship) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
+
+  // planform — Yamato's wide beam and long, flared bow
+  const outline = new THREE.Shape();
+  outline.moveTo(0, 36);
+  outline.quadraticCurveTo(3.6, 27, 5.0, 14);
+  outline.lineTo(5.4, 2);
+  outline.lineTo(5.2, -16);
+  outline.quadraticCurveTo(4.9, -30, 2.6, -35);
+  outline.quadraticCurveTo(0, -36.6, -2.6, -35);
+  outline.quadraticCurveTo(-4.9, -30, -5.2, -16);
+  outline.lineTo(-5.4, 2);
+  outline.lineTo(-5.0, 14);
+  outline.quadraticCurveTo(-3.6, 27, 0, 36);
+  const sheer = (z) => (z > 6 ? Math.pow((z - 6) / 30, 2) * 2.6 : 0) + (z < -24 ? -0.6 * ((-24 - z) / 12) : 0);
+
+  // upper hull (grey), vertical sides with bow sheer
+  const upper = new THREE.ExtrudeGeometry(outline, { depth: 4.6, bevelEnabled: false, curveSegments: 18 });
+  upper.rotateX(Math.PI / 2); upper.translate(0, 4.6, 0);
+  {
+    const p = upper.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 2) p.setY(i, p.getY(i) + sheer(p.getZ(i)));
+    upper.computeVertexNormals();
+  }
+  add(upper, gray, 0, 0, 0);
+  // lower hull (anti-fouling red), narrowing to the keel
+  const lower = new THREE.ExtrudeGeometry(outline, { depth: 3.8, bevelEnabled: false, curveSegments: 18 });
+  lower.rotateX(Math.PI / 2); lower.translate(0, 0.02, 0);
+  {
+    const p = lower.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) < -1) { p.setX(i, p.getX(i) * 0.72); p.setZ(i, p.getZ(i) * 0.96); }
+    lower.computeVertexNormals();
+  }
+  add(lower, redM, 0, 0, 0);
+  // deck: a subdivided strip that follows the sheer
+  {
+    const pts = outline.getSpacedPoints(160);
+    const rows = 90, g = new THREE.PlaneGeometry(1, 1, 8, rows);
+    const p = g.attributes.position;
+    const halfW = (z) => {
+      let w = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if ((a.y - z) * (b.y - z) <= 0 && a.y !== b.y) w = Math.max(w, Math.abs(lerp(a.x, b.x, (z - a.y) / (b.y - a.y))));
+      }
+      return w;
+    };
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2, v = p.getY(i) + 0.5; // u -1..1, v 0..1
+      const z = lerp(-36.4, 35.8, v);
+      const w = halfW(z) * 0.985;
+      p.setXYZ(i, u * w, 4.62 + sheer(z), z);
+    }
+    g.computeVertexNormals();
+    const n = g.attributes.normal;
+    for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+    const deck = new THREE.Mesh(g, deckM); deck.receiveShadow = true;
+    deck.material.side = THREE.DoubleSide;
+    ship.add(deck);
+  }
+  // breakwater + anchor chain area
+  add(box(7.2, 0.8, 0.3), gray, 0, 5.2 + sheer(24), 24);
+
+  // 46cm triple turrets — refitted as fireworks launchers
+  function turret(z, y, base, scale = 1, main = true) {
+    const grp = new THREE.Group(); grp.position.set(0, y, z); ship.add(grp);
+    const s = scale;
+    add(cyl(3.3 * s, 3.4 * s, (y - 4.6) + 0.9, 20), grayD, 0, -((y - 4.6) + 0.9) / 2 + 0.45, 0, grp);
+    const yawG = new THREE.Group(); yawG.rotation.y = base; grp.add(yawG);
+    // turret house with sloped front
+    const shape = new THREE.Shape();
+    shape.moveTo(-3.6 * s, 0); shape.lineTo(3.0 * s, 0); shape.lineTo(3.9 * s, 1.0 * s); shape.lineTo(3.9 * s, 1.5 * s); shape.lineTo(2.0 * s, 2.5 * s); shape.lineTo(-3.6 * s, 2.5 * s); shape.closePath();
+    const hg = new THREE.ExtrudeGeometry(shape, { depth: 5.8 * s, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 1 });
+    hg.translate(0, 0, -2.9 * s); hg.rotateY(-Math.PI / 2);
+    add(hg, gray, 0, 0.5, 0, yawG);
+    if (main) add(box(7.5 * s, 0.35, 0.8), grayL, 0, 2.6 * s + 0.6, -2.4 * s, yawG); // rangefinder arms
+    const pitch = new THREE.Group(); pitch.position.set(0, 1.3 * s + 0.5, 3.2 * s); yawG.add(pitch);
+    const bl = main ? 11 : 6;
+    const bgeo = new THREE.CylinderGeometry(0.2 * s + 0.04, 0.34 * s + 0.04, bl, 10); bgeo.rotateX(Math.PI / 2); bgeo.translate(0, 0, bl / 2);
+    const muzzles = [];
+    for (const bx of [-1.6, 0, 1.6]) {
+      add(bgeo, grayD, bx * s, 0, 0, pitch);
+      const mz = new THREE.Object3D(); mz.position.set(bx * s, 0, bl + 0.3); pitch.add(mz); muzzles.push(mz);
+    }
+    const t = { grp, yawG, pitch, base, yaw: 0, elev: 0.05, main, muzzles };
+    parts.turrets.push(t);
+    return t;
+  }
+  turret(19.5, 4.6 + sheer(19.5) * 0.9, 0);
+  turret(11.5, 7.0, 0);
+  turret(-20.5, 4.6, Math.PI);
+  turret(4.8, 9.6, 0, 0.55, false);
+  turret(-13.8, 8.4, Math.PI, 0.55, false);
+
+  // central superstructure
+  add(box(9.5, 3.6, 26), gray, 0, 6.4, -4);
+  add(box(8, 1.0, 22), grayL, 0, 8.6, -4.5);
+  // AA platforms + guns along the sides
+  for (const sx of [-1, 1]) {
+    add(box(2.2, 0.4, 24), grayL, sx * 5.3, 8.4, -4.5);
+    for (let z = -15; z <= 6; z += 3) {
+      const tub = add(cyl(0.6, 0.7, 0.6, 8), grayD, sx * 5.6, 8.9, z);
+      for (const bz of [-0.18, 0.18]) {
+        const b = add(cyl(0.05, 0.06, 1.6, 5), black, sx * 5.6 + bz, 9.5, z + 0.5, ship);
+        b.rotation.x = Math.PI / 2 - 0.6;
+      }
+      void tub;
+    }
+    // 12.7cm twin AA mounts
+    for (const z of [-9, -3, 3]) {
+      const m = add(box(1.6, 1.0, 1.8), gray, sx * 4.6, 9.6, z);
+      for (const bz of [-0.3, 0.3]) { const b = add(cyl(0.08, 0.1, 2.2, 6), grayD, sx * 4.6 + bz, 9.9, z + 1.6); b.rotation.x = Math.PI / 2 - 0.25; }
+      void m;
+    }
+  }
+  // pagoda tower
+  add(box(6.2, 3.0, 6.0), gray, 0, 10.6, 2.4);
+  add(box(5.0, 3.0, 4.6), gray, 0, 13.6, 2.6);
+  add(box(4.0, 2.6, 3.8), grayL, 0, 16.4, 2.8);
+  add(box(4.6, 1.5, 3.2), gray, 0, 18.4, 3.0);
+  add(box(4.65, 0.45, 3.25), black, 0, 18.6, 3.0); // bridge windows
+  add(box(3.0, 1.4, 2.4), gray, 0, 19.9, 2.6);
+  add(box(10.5, 0.8, 1.0), grayL, 0, 21.0, 2.4); // 15m rangefinder
+  add(cyl(1.3, 1.4, 1.4, 12), gray, 0, 21.0, 2.4);
+  add(cyl(0.12, 0.18, 6, 6), black, 0, 24.5, 1.8); // mast
+  add(box(3.4, 0.08, 0.08), black, 0, 25.6, 1.8);
+  // funnel, raked aft
+  const funnel = add(cyl(1.7, 2.3, 8.5, 18), gray, 0, 12.0, -5.6);
+  funnel.scale.set(0.82, 1, 1); funnel.rotation.x = -0.32;
+  const cap = add(cyl(1.75, 1.75, 0.6, 18), black, 0, 16.0, -7.0);
+  cap.scale.set(0.82, 1, 1); cap.rotation.x = -0.32;
+  parts.funnelTop = new THREE.Object3D(); parts.funnelTop.position.set(0, 16.6, -7.3); ship.add(parts.funnelTop);
+  // aft tripod mast + secondary bridge
+  add(box(4.2, 2.2, 4), gray, 0, 9.6, -16.4);
+  add(cyl(0.18, 0.28, 13, 6), black, 0, 15.0, -11.5);
+  for (const sx of [-1, 1]) { const leg = add(cyl(0.1, 0.16, 11, 6), black, sx * 1.4, 13.4, -12.6); leg.rotation.z = sx * 0.13; leg.rotation.x = 0.1; }
+  add(box(4.2, 0.08, 0.08), black, 0, 19.5, -11.5);
+  // ship's boats
+  for (const sx of [-1, 1]) {
+    const b = add(new THREE.CapsuleGeometry(0.6, 3.0, 3, 8), M('#e8e6de'), sx * 3.6, 9.4, -9.5);
+    b.rotation.x = Math.PI / 2;
+  }
+  // stern: catapults + crane
+  for (const sx of [-1, 1]) {
+    const cat = add(box(0.6, 0.35, 9), black, sx * 2.8, 4.7, -31);
+    cat.rotation.y = sx * 0.35;
+  }
+  const crane = add(cyl(0.18, 0.25, 6.5, 6), black, 0, 7.6, -33.4); crane.rotation.x = 0.5;
+  // small floatplane on the catapult
+  {
+    const pl = new THREE.Group(); pl.position.set(2.8, 5.4, -31); pl.rotation.y = 0.35; ship.add(pl);
+    const pm = M('#6a8a5a');
+    add(new THREE.CapsuleGeometry(0.35, 2.4, 3, 8), pm, 0, 0.3, 0, pl).rotation.x = Math.PI / 2;
+    add(box(5.6, 0.08, 0.9), pm, 0, 0.55, 0.2, pl);
+    add(box(0.25, 0.5, 2.6), M('#d0d0c8'), 0, -0.3, 0.2, pl);
+  }
+  // plain pennant at the stern (no national ensign)
+  {
+    add(cyl(0.06, 0.08, 4.5, 6), black, 0, 6.6, -35.6);
+    const fg = new THREE.PlaneGeometry(2.6, 1.2, 8, 1); fg.translate(-1.3, 0, 0);
+    const p = fg.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (0.2 + 0.8 * (1 + p.getX(i) / 2.6)));
+    const flag = new THREE.Mesh(fg, M('#18a3a8', { side: THREE.DoubleSide, roughness: 0.9 }));
+    flag.position.set(0, 8.1, -35.6); flag.rotation.y = Math.PI / 2;
+    ship.add(flag); parts.flag = flag;
+  }
+  // nav lights + searchlight
+  const navMat = (c) => new THREE.SpriteMaterial({ map: softTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
+  parts.navGlow = [navMat('#ff4040'), navMat('#40ff80'), navMat('#ffffff')];
+  [[5.2, 9.0, 3.5], [-5.2, 9.0, 3.5], [0, 26.0, 1.8]].forEach((p, i) => { const s = new THREE.Sprite(parts.navGlow[i]); s.scale.setScalar(3); s.position.set(...p); ship.add(s); });
+  const spot = new THREE.SpotLight(0xfff1d0, 0, 500, 0.28, 0.5, 1.0);
+  spot.position.set(0, 17.2, 5.2); spot.target.position.set(0, -6, 120);
+  ship.add(spot, spot.target); parts.searchlight = spot;
+  parts.bridgeCam = new THREE.Vector3(0, 19.6, 4.9);
+}
+const SHIPS = {};
+for (const [kind, build, name] of [['cruise', buildCruise, '觀光遊輪'], ['yamato', buildYamato, '戰艦大和']]) {
+  const g = new THREE.Group(), p = { turrets: [] };
+  build(g, p);
+  ship.add(g);
+  SHIPS[kind] = { g, parts: p, name };
+}
+let shipKind = 'cruise', parts = SHIPS.cruise.parts;
+function setShip(kind, announce = false) {
+  if (!SHIPS[kind]) kind = 'cruise';
+  shipKind = kind; parts = SHIPS[kind].parts;
+  for (const k in SHIPS) SHIPS[k].g.visible = k === kind;
+  store.set('tb_ship', kind);
+  document.querySelectorAll('[data-ship]').forEach((b) => b.classList.toggle('on', b.dataset.ship === kind));
+  if (announce) toast(`換搭 ${SHIPS[kind].name}`, kind === 'yamato' ? '主砲改裝成煙火發射器，一樣是來觀光的' : '悠閒的白色觀光遊輪', 'cyan', 1800);
 }
 ship.rotation.order = 'YXZ';
 scene.add(ship);
@@ -1290,6 +1489,7 @@ window.addEventListener('keydown', (e) => {
     case 'KeyM': sfx.toggle(); break;
     case 'KeyR': returnToPort(); break;
     case 'KeyH': sfx.horn(); break;
+    case 'KeyV': setShip(shipKind === 'cruise' ? 'yamato' : 'cruise', true); break;
     case 'KeyP': case 'Escape': togglePause(); break;
   }
 });
@@ -1310,7 +1510,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.querySelectorAll('#toolbar button').forEach((b) => b.addEventListener('click', (e) => {
   e.currentTarget.blur();
-  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: returnToPort, pause: togglePause })[b.dataset.act]();
+  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: returnToPort, pause: togglePause, ship: () => setShip(shipKind === 'cruise' ? 'yamato' : 'cruise', true) })[b.dataset.act]();
 }));
 
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -1383,6 +1583,7 @@ function startGame() {
 $('startBtn').addEventListener('click', () => startGame());
 $('passportBtn').addEventListener('click', () => { startGame(); toggleTourList(true); });
 $('pause').addEventListener('click', togglePause);
+document.querySelectorAll('#menu [data-ship]').forEach((b) => b.addEventListener('click', () => setShip(b.dataset.ship)));
 
 let toastTimer = 0;
 function toast(text, sub = '', cls = '', ms = 1500) {
@@ -1644,6 +1845,14 @@ function updateAim(dt) {
   reticle.scale.setScalar(1 + dist / 300);
   reticle.rotation.y += dt * 0.8;
   aimValid = true;
+  for (const t of parts.turrets) {
+    t.grp.getWorldPosition(_p);
+    const rel = clamp(wrapAngle(Math.atan2(aim.x - _p.x, aim.z - _p.z) - B.yaw - t.base), -2.55, 2.55);
+    const stepA = (t.main ? 0.9 : 1.4) * dt;
+    t.yaw += clamp(wrapAngle(rel - t.yaw), -stepA, stepA);
+    t.yawG.rotation.y = t.base + t.yaw;
+    t.elev = damp(t.elev, 0.7, 3, dt); t.pitch.rotation.x = -t.elev;
+  }
   $('aimInfo').textContent = `煙火落點 ${Math.round(dist)} m`;
 }
 function fireBig() {
@@ -1955,17 +2164,31 @@ const fwColor = () => FW_COLORS[Math.floor(rng() * FW_COLORS.length)];
 const rockets = [];
 let fwShow = 0, fwCam = 0; // camera tilts up while a show is on
 const _fwc = new THREE.Color(), _right = new THREE.Vector3();
-function launchFirework(small) {
-  const lp = parts.launcher || parts.funnelTop;
-  lp.getWorldPosition(_p);
+function fireRocket(from, small, spread = 4) {
   const h = small ? rand(38, 52) : rand(70, 95);
-  fwShow = 6;
-  const tx = aim.x + rand(-4, 4), tz = aim.z + rand(-4, 4);
+  const tx = aim.x + rand(-spread, spread), tz = aim.z + rand(-spread, spread);
   const top = waterHeight(tx, tz) + h;
-  const g = 9.8, vy = Math.sqrt(2 * g * Math.max(10, top - _p.y)), T = vy / g;
-  rockets.push({ x: _p.x, y: _p.y, z: _p.z, vx: (tx - _p.x) / T, vy, vz: (tz - _p.z) / T, t: 0, T, small, c: fwColor() });
+  const g = 9.8, vy = Math.sqrt(2 * g * Math.max(10, top - from.y)), T = vy / g;
+  rockets.push({ x: from.x, y: from.y, z: from.z, vx: (tx - from.x) / T, vy, vz: (tz - from.z) / T, t: 0, T, small, c: fwColor() });
+}
+function launchFirework(small) {
+  fwShow = 6;
+  const tur = parts.turrets.filter((t) => t.main === !small);
+  if (tur.length) {
+    // Yamato: a salute from the main turrets (big) or one secondary turret (small)
+    const list = small ? [tur[Math.floor(rng() * tur.length)]] : tur;
+    for (const t of list) {
+      t.muzzles[1].getWorldPosition(_p);
+      fireRocket(_p, small, list.length > 1 ? 30 : 4);
+      for (let k = 0; k < 3; k++) spawnSmoke(_p.x, _p.y, _p.z, rand(-2, 2), rand(1, 3), rand(-2, 2), 2.5, 5, rand(1.5, 2.5), 0.45, '#e6e1d6');
+    }
+    if (!small) { sfx.burst(0.9, 260, 0.35); state.shake = Math.max(state.shake, 0.15); }
+  } else {
+    (parts.launcher || parts.funnelTop).getWorldPosition(_p);
+    fireRocket(_p, small);
+    spawnSmoke(_p.x, _p.y, _p.z, 0, 2, 0, 1.5, 3, 1.2, 0.4, '#cfcac0');
+  }
   sfx.fwLaunch(small);
-  spawnSmoke(_p.x, _p.y, _p.z, 0, 2, 0, 1.5, 3, 1.2, 0.4, '#cfcac0');
 }
 function fwBurst(x, y, z, small, base) {
   const kinds = small ? ['peony', 'ring', 'peony'] : ['peony', 'ring', 'willow', 'heart', 'double', 'peony'];
@@ -2163,7 +2386,7 @@ function desiredCam(out, look) {
     return 2.2;
   }
   if (mode === 2) {
-    (parts.bridgeCam ? _p.copy(parts.bridgeCam) : _p.set(0, 19.6, 4.9)).applyEuler(ship.rotation).add(ship.position); out.copy(_p);
+    _p.copy(parts.bridgeCam).applyEuler(ship.rotation).add(ship.position); out.copy(_p);
     const swing = mouse.has && !isTouch ? -mouse.x * 1.4 : 0;
     _p.set(Math.sin(-swing) * 100, 15 + (mouse.has ? mouse.y * 30 : 0), Math.cos(swing) * 100).applyEuler(ship.rotation).add(ship.position);
     look.copy(_p);
@@ -2287,13 +2510,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 // debug hook for automated checks
 window.__game = {
-  state, B, tourState, landSD, coastSD, keys, mouse, camera, startGame, fireBig, fireSmall, toggleTourList, showSpot,
+  state, B, tourState, landSD, coastSD, keys, mouse, camera, startGame, fireBig, fireSmall, toggleTourList, showSpot, setShip,
   get tour() { return TOUR_SPOTS; },
   get time() { return time; },
   // advance the simulation without rendering (each(): optional per-step callback)
   sim(sec, each, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { if (each) each(); step(dt); } },
 };
 
+setShip(new URLSearchParams(location.search).get('ship') || store.get('tb_ship', 'cruise'));
 resetShip();
 B.y = waterHeight(B.x, B.z) - 0.4;
 {
