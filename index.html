@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>戰艦大和 Yamato</title>
-<meta name="description" content="駕駛戰艦大和：真實波浪、46cm 主砲、日夜循環、暴風雨、海豚與計時賽。" />
-<meta name="theme-color" content="#0a2236" />
+<title>藍色公路 · 台灣環島遊輪</title>
+<meta name="description" content="搭觀光遊輪環繞台灣：沿著海岸線拜訪燈塔、三仙台、高美濕地、安平古堡、澎湖等 22 個景點，集滿景點護照，晚上在船上放煙火。免費瀏覽器 3D 小遊戲。" />
+<meta name="theme-color" content="#1e6091" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 <script type="importmap">
 {
@@ -23,66 +23,62 @@
 <body>
 <canvas id="c"></canvas>
 
-<div id="hurt"></div>
 <div id="hud" class="hidden">
   <div id="markers"></div>
-  <div id="battle" class="panel hidden">
-    <div class="label">第 <b id="waveNum">-</b> 波 · 分數 SCORE</div>
-    <div id="score" class="big">0</div>
-    <div class="row"><span>敵艦 ENEMY</span><b id="enemyLeft">0</b></div>
-    <div class="row"><span>連擊 COMBO</span><b id="combo">x1</b></div>
-    <div class="row"><span>最高 BEST</span><b id="battleBest">0</b></div>
-    <div class="hull"><span>艦體</span><div class="bar hp"><i id="hp"></i></div><b id="hpTxt">100</b></div>
+
+  <!-- next stop: a luggage-tag style ticket -->
+  <div id="tour" class="card ticket">
+    <div class="tkHead"><span>下一站 NEXT STOP</span><b id="tourCount">0/22</b></div>
+    <div id="tourTarget" class="tkName">—</div>
+    <div class="tkMeta"><span id="tourRegion">-</span><b id="tourDist">-</b></div>
+    <button id="tourListBtn" class="btn small">景點護照 <kbd>L</kbd></button>
   </div>
-  <div id="warn" class="hidden">⚠ 魚雷接近 TORPEDO — 轉舵閃避或用副砲擊毀</div>
-  <div id="tour" class="panel hidden">
-    <div class="label">台灣環島 · 集章 <b id="tourCount">0/22</b></div>
-    <div class="tlab">目的地 NEXT</div>
-    <div id="tourTarget" class="big">—</div>
-    <div class="row"><span>距離</span><b id="tourDist">-</b></div>
-    <div class="row"><span>地區</span><b id="tourRegion">-</b></div>
-    <button id="tourListBtn">🗺 景點地圖 (L)</button>
-  </div>
-  <div id="spot" class="panel hidden">
-    <div class="kicker" id="spotRegion"></div>
-    <h3 id="spotName"></h3>
-    <p id="spotDesc"></p>
-    <div class="links">
-      <a id="spotWeb" target="_blank" rel="noopener noreferrer">官方觀光網站 ↗</a>
-      <a id="spotMap" target="_blank" rel="noopener noreferrer">Google 地圖 ↗</a>
+
+  <!-- arrival postcard -->
+  <div id="spot" class="card postcard hidden">
+    <div class="pcText">
+      <div class="kicker" id="spotRegion"></div>
+      <h3 id="spotName"></h3>
+      <p id="spotDesc"></p>
+      <div class="links">
+        <a id="spotWeb" class="btn small" target="_blank" rel="noopener noreferrer">官方觀光網站 ↗</a>
+        <a id="spotMap" class="btn small ghost" target="_blank" rel="noopener noreferrer">Google 地圖 ↗</a>
+      </div>
     </div>
-    <div class="btns"><button id="spotNext">下一站 →</button><button id="spotClose" class="ghost">關閉</button></div>
+    <div class="pcSide">
+      <div id="spotStamp" class="pstamp"><small></small><b></b><span>TAIWAN COAST</span></div>
+      <div id="spotCount" class="pcCount"></div>
+      <button id="spotNext" class="btn small">下一站 →</button>
+      <button id="spotClose" class="link">關閉</button>
+    </div>
   </div>
+
+  <!-- passport -->
   <div id="tourList" class="hidden">
-    <div class="tlCard">
-      <div class="tlHead"><div><div class="kicker">TAIWAN COAST TOUR</div><h3>景點地圖 · 集章 <span id="tourListCount"></span></h3></div><button id="tourListClose" class="ghost">✕</button></div>
-      <div class="tlBody">
-        <canvas id="tourMap" width="360" height="560"></canvas>
+    <div class="passport">
+      <div class="ppHead">
+        <div><div class="kicker">TAIWAN COASTAL CRUISE · PASSPORT</div><h3>景點護照 <span id="tourListCount"></span></h3></div>
+        <button id="tourListClose" class="link close" aria-label="關閉">✕</button>
+      </div>
+      <div class="ppBody">
+        <div class="ppMap"><canvas id="tourMap" width="360" height="560"></canvas></div>
         <div id="tourItems"></div>
       </div>
-      <div class="tlFoot">點地圖上的點或清單選擇目的地 · 金色＝目的地 · 綠色＝已造訪 <button id="tourReset" class="ghost small">重置集章</button></div>
+      <div class="ppFoot"><span>點地圖或印章選擇目的地 · <i class="dot t"></i>目的地 <i class="dot v"></i>已集章</span><button id="tourReset" class="link">清除集章</button></div>
     </div>
   </div>
-  <div id="race" class="panel">
-    <div class="label">單圈時間 LAP</div>
-    <div id="lapTime" class="big">--:--.--</div>
-    <div class="row"><span>檢查點 GATE</span><b id="gateNum">START</b></div>
-    <div class="row"><span>最佳 BEST</span><b id="bestTime">--</b></div>
-    <div class="row"><span>補給 SUPPLY</span><b id="coins">0</b></div>
-    <div class="row"><span>擊沉 SUNK</span><b id="kills">0</b></div>
+
+  <div id="mapWrap">
+    <canvas id="minimap" width="180" height="180"></canvas>
+    <div id="heading">北 000°</div>
   </div>
 
-  <div id="mapWrap" class="panel">
-    <canvas id="minimap" width="200" height="200"></canvas>
-    <div id="heading">N 000°</div>
-  </div>
-
-  <div id="dash">
-    <div id="speed"><span id="spd">0</span><small>節 KN</small></div>
+  <div id="dash" class="card">
+    <div id="speed"><span id="spd">0</span><small>節</small></div>
     <div class="bars">
       <div class="barrow"><span>油門</span><div class="bar"><i id="thr"></i></div></div>
-      <div class="barrow"><span>增壓</span><div class="bar nitro"><i id="nit"></i></div></div>
-      <div class="barrow"><span>主砲</span><div class="bar reload"><i id="rel"></i></div></div>
+      <div class="barrow"><span>加速</span><div class="bar nitro"><i id="nit"></i></div></div>
+      <div class="barrow"><span>煙火</span><div class="bar reload"><i id="rel"></i></div></div>
     </div>
     <div class="side"><div id="weatherLabel"></div><div id="aimInfo"></div></div>
   </div>
@@ -92,60 +88,53 @@
     <button data-act="weather" title="切換天氣 (T)">天氣</button>
     <button data-act="time" title="快轉時間 (N)">時間</button>
     <button data-act="sound" title="靜音 (M)" id="soundBtn">聲音</button>
-    <button data-act="reset" title="回到起點 (R)">重來</button>
+    <button data-act="reset" title="回基隆港 (R)">回港</button>
   </div>
 
   <div id="toast"></div>
-  <div id="wrongWay" class="hidden">→ 下一個檢查點 <b id="nextDist">0</b> m</div>
 
   <div id="touch" class="hidden">
     <div id="stick"><div id="knob"></div></div>
     <div id="tbtns">
-      <button id="tBoost">增壓</button>
-      <button id="tFire">開砲</button>
+      <button id="tBoost">加速</button>
+      <button id="tFire">煙火</button>
     </div>
   </div>
 </div>
 
 <div id="menu">
-  <div class="menuCard">
-    <div class="kicker" id="kicker">TIDEBREAKER · BATTLESHIP</div>
-    <h1>YAMATO<span>戰艦大和</span></h1>
-    <p class="sub" id="menuSub">敵艦隊一波接一波來襲。驅逐艦會射魚雷、巡洋艦砲火覆蓋，<br/>每五波還有一艘敵旗艦。看海面上的紅圈閃避砲彈，用九門 46cm 主砲反擊！</p>
-    <div class="controls">
-      <div><kbd>W</kbd><kbd>S</kbd> 前進 / 倒車</div>
-      <div><kbd>A</kbd><kbd>D</kbd> 轉舵</div>
-      <div><kbd>滑鼠</kbd> 瞄準（靠近敵艦自動鎖定）</div>
-      <div><kbd>左鍵</kbd><kbd>F</kbd> 主砲齊射</div>
-      <div><kbd>右鍵</kbd> 副砲（可擊毀魚雷）</div>
-      <div><kbd>Shift</kbd> 鍋爐增壓</div>
-      <div><kbd>C</kbd> 視角 &nbsp;<kbd>H</kbd> 汽笛</div>
-      <div><kbd>T</kbd> 天氣 &nbsp;<kbd>N</kbd> 時間</div>
-      <div><kbd>R</kbd> 重來 &nbsp;<kbd>P</kbd> 暫停</div>
+  <div class="cover">
+    <div class="coverText">
+      <div class="kicker">TAIWAN COASTAL CRUISE</div>
+      <h1>藍色公路<span>台灣環島遊輪</span></h1>
+      <p class="sub">從基隆港出發，搭著白色遊輪沿海岸線繞台灣一圈。<br/>看燈塔、三仙台、高美濕地的風車、安平古堡和澎湖跨海大橋，<br/>每到一站就在景點護照蓋一個章，晚上在甲板上放煙火。</p>
+      <div class="btns">
+        <button id="startBtn" class="btn big">出航</button>
+        <button id="passportBtn" class="btn big ghost">景點護照</button>
+      </div>
+      <div id="menuStamps" class="stampsLine"></div>
+      <details class="controls">
+        <summary>操作說明</summary>
+        <div class="grid">
+          <div><kbd>W</kbd><kbd>S</kbd> 前進 / 倒車</div>
+          <div><kbd>A</kbd><kbd>D</kbd> 轉舵</div>
+          <div><kbd>Shift</kbd> 加速</div>
+          <div><kbd>滑鼠</kbd> 選煙火位置</div>
+          <div><kbd>左鍵</kbd><kbd>F</kbd> 大煙火</div>
+          <div><kbd>右鍵</kbd> 小煙火</div>
+          <div><kbd>L</kbd> 景點護照</div>
+          <div><kbd>C</kbd> 視角 · <kbd>H</kbd> 汽笛</div>
+          <div><kbd>T</kbd> 天氣 · <kbd>N</kbd> 時間</div>
+          <div><kbd>R</kbd> 回港 · <kbd>P</kbd> 暫停</div>
+        </div>
+      </details>
+      <div class="hint">由 SecTools.tw 製作 · <a style="color:inherit" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=crosslink" target="_blank" rel="noopener">更多免費小遊戲 ↗</a></div>
     </div>
-    <div class="btns"><button id="startBtn">海戰出擊 BATTLE</button><button id="raceBtn" class="ghost">計時賽 TIME TRIAL</button><button id="tourBtn" class="ghost">台灣觀光 TOUR</button></div>
-    <div class="hint" id="menuHint">紅圈＝敵彈落點 · 白色氣泡航跡＝魚雷 · 金色補給可修理艦體、回充增壓 · 衝撞也能擊沉驅逐艦</div>
-    <div class="hint">由 SecTools.tw 製作 · <a style="color:inherit" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=crosslink" target="_blank" rel="noopener">更多免費小遊戲 ↗</a></div>
   </div>
 </div>
 
-<div id="over" class="hidden">
-  <div class="menuCard overCard">
-    <div class="kicker">BATTLE REPORT · 戰鬥報告</div>
-    <h2>大和 沉沒</h2>
-    <div class="stats">
-      <div><span>分數</span><b id="overScore">0</b></div>
-      <div><span>撐到第</span><b id="overWave">0</b><small>波</small></div>
-      <div><span>擊沉</span><b id="overKills">0</b><small>艘</small></div>
-      <div><span>最高紀錄</span><b id="overBest">0</b></div>
-    </div>
-    <div class="btns"><button id="retryBtn">再戰 RETRY</button><button id="menuBtn" class="ghost">選單 MENU</button></div>
-    <div class="hint">按 Enter 或 R 立即再戰</div>
-  </div>
-</div>
-
-<div id="pause" class="hidden"><div>暫停 PAUSED<small>按 P 繼續</small></div></div>
-<div id="loading">載入大海中…</div>
+<div id="pause" class="hidden"><div>暫停中<small>按 P 或點一下繼續</small></div></div>
+<div id="loading"><div>藍色公路<small>正在載入海岸線…</small></div></div>
 
 <script type="module" src="main.js"></script>
 </body>

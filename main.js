@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* =========================================================
-   Tidebreaker — 戰艦大和 open-ocean battleship game
+   藍色公路 — 台灣環島遊輪 · a Taiwan coastal sightseeing cruise
    ========================================================= */
 
 // ---------- helpers ----------
@@ -26,8 +26,6 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
 };
 const $ = (id) => document.getElementById(id);
-// ?tour → Taiwan coast-tour world (built at load time)
-const TOUR = new URLSearchParams(location.search).has('tour');
 // lon/lat → world units (x = east, -z = north); 8 units per km
 const GEO = { lon0: 120.95, lat0: 23.7, S: 8 };
 const geo = (lon, lat) => ({ x: (lon - GEO.lon0) * 101.9 * GEO.S, z: -(lat - GEO.lat0) * 110.8 * GEO.S });
@@ -84,38 +82,18 @@ function waterHeight(x, z) {
 }
 function maxWaveHeight() { let h = 0; for (const w of WAVES) h += (w.s * waveAmp) / w.k; return h; }
 
-// ---------- world layout: course + islands ----------
-const N_GATES = 12;
-const GATE_R = 30;
-const gates = [];
-for (let i = 0; i < N_GATES; i++) {
-  const th = (i / N_GATES) * Math.PI * 2;
-  const R = (330 + 70 * Math.sin(3 * th + 0.6)) * 1.75;
-  gates.push({ x: Math.cos(th) * R * 1.2, z: Math.sin(th) * R });
-}
-gates.forEach((g, i) => {
-  const a = gates[(i - 1 + N_GATES) % N_GATES], b = gates[(i + 1) % N_GATES];
-  const tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz);
-  g.tx = tx / l; g.tz = tz / l; g.yaw = Math.atan2(g.tx, g.tz);
-});
+// ---------- world layout ----------
 function distToSeg(px, pz, a, b) {
   const vx = b.x - a.x, vz = b.z - a.z;
   const t = clamp(((px - a.x) * vx + (pz - a.z) * vz) / (vx * vx + vz * vz), 0, 1);
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
 }
-function distToCourse(x, z) {
-  let d = Infinity;
-  for (let i = 0; i < N_GATES; i++) d = Math.min(d, distToSeg(x, z, gates[i], gates[(i + 1) % N_GATES]));
-  return d;
-}
-const START = TOUR
-  ? { ...geo(121.735, 25.225), yaw: -Math.PI / 2 } // off Keelung, heading west
-  : { x: gates[0].x - gates[0].tx * 160, z: gates[0].z - gates[0].tz * 160, yaw: gates[0].yaw };
-
-const WORLD_X = TOUR ? 1500 : 1900, WORLD_Z = TOUR ? 1800 : 1600;
+// home port: off Keelung, heading west
+const START = { ...geo(121.735, 25.225), yaw: -Math.PI / 2 };
+const WORLD_X = 1500, WORLD_Z = 1800;
+// outlying islands (sizes exaggerated so they read at ship scale)
 const islands = [];
-if (TOUR) {
-  // outlying islands (sizes exaggerated so they read at ship scale)
+{
   const add = (lon, lat, r, h, name) => { const p = geo(lon, lat); islands.push({ x: p.x, z: p.z, r, h, s1: rand(0, 6), s2: rand(0, 6), s3: rand(0, 6), name }); };
   add(119.60, 23.57, 55, 14, '澎湖本島');
   add(119.60, 23.68, 34, 10, '白沙');
@@ -124,45 +102,56 @@ if (TOUR) {
   add(121.49, 22.66, 30, 22, '綠島');
   add(121.55, 22.05, 38, 40, '蘭嶼');
   add(121.951, 24.843, 22, 32, '龜山島');
-} else {
-  const g = gates[3];
-  const ol = Math.hypot(g.x, g.z);
-  islands.push({ x: g.x + (g.x / ol) * 120, z: g.z + (g.z / ol) * 120, r: 26, h: 8, s1: 1, s2: 2, s3: 3, lighthouse: true });
-  islands.push({ x: 0, z: 0, r: 150, h: 48, s1: rand(0, 6), s2: rand(0, 6), s3: rand(0, 6) });
-  let tries = 0;
-  while (islands.length < 19 && tries++ < 4000) {
-    const r = rand(22, 90);
-    const x = rand(-WORLD_X, WORLD_X), z = rand(-WORLD_Z, WORLD_Z);
-    if (distToCourse(x, z) < r * 1.3 + 80) continue;
-    if (Math.hypot(x - START.x, z - START.z) < r + 200) continue;
-    if (islands.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r + r) * 1.3 + 60)) continue;
-    islands.push({ x, z, r, h: rand(6, 9) + r * rand(0.15, 0.42), s1: rand(0, 6), s2: rand(0, 6), s3: rand(0, 6) });
-  }
 }
+const islandByName = (n) => islands.find((i) => i.name === n);
 function islandR(is, a) {
   return is.r * (1 + 0.12 * Math.sin(3 * a + is.s1) + 0.07 * Math.sin(5 * a + is.s2) + 0.04 * Math.sin(9 * a + is.s3));
 }
-const rocks = [];
-for (let i = 0; i < (TOUR ? 0 : 12); i++) {
-  for (let t = 0; t < 300; t++) {
-    const x = rand(-WORLD_X, WORLD_X), z = rand(-WORLD_Z, WORLD_Z), r = rand(4, 10);
-    if (distToCourse(x, z) < 70 || Math.hypot(x - START.x, z - START.z) < 150) continue;
-    if (islands.some((o) => Math.hypot(o.x - x, o.z - z) < o.r * 1.3 + r + 25)) continue;
-    rocks.push({ x, z, r }); break;
-  }
-}
-function freeSpot(margin = 20) {
-  for (let t = 0; t < 200; t++) {
-    const x = rand(-WORLD_X * 0.9, WORLD_X * 0.9), z = rand(-WORLD_Z * 0.9, WORLD_Z * 0.9);
-    if (islands.some((o) => Math.hypot(o.x - x, o.z - z) < o.r * 1.3 + margin)) continue;
-    if (rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + margin)) continue;
-    if (TOUR && landSD(x, z) > -margin - 15) continue;
-    return { x, z };
-  }
-  return { x: 0, z: 600 };
-}
 
-// ---------- Taiwan main island (tour world) ----------
+// ---------- tour stops ----------
+const SITE = {
+  necoast: 'https://www.necoast-nsa.gov.tw/',
+  northguan: 'https://www.northguan-nsa.gov.tw/',
+  eastcoast: 'https://www.eastcoast-nsa.gov.tw/',
+  swcoast: 'https://www.swcoast-nsa.gov.tw/',
+  penghu: 'https://www.penghu-nsa.gov.tw/',
+  dapeng: 'https://www.dbnsa.gov.tw/',
+  kenting: 'https://www.ktnp.gov.tw/',
+  taroko: 'https://www.taroko.gov.tw/',
+  keelung: 'https://tour.klcg.gov.tw/',
+  newtaipei: 'https://newtaipei.travel/',
+  hualien: 'https://tour-hualien.hl.gov.tw/',
+  kaohsiung: 'https://khh.travel/',
+  tainan: 'https://www.twtainan.net/',
+  taichung: 'https://travel.taichung.gov.tw/',
+};
+// id, name, region, lon, lat, description, official site, Google Maps query
+const TOUR_DATA = [
+  ['heping', '和平島公園', '基隆市', 121.763, 25.160, '海蝕平台、豆腐岩與萬人堆奇岩，還有面向大海的天然海水泳池。', SITE.keelung, '和平島地質公園'],
+  ['bitou', '鼻頭角步道', '新北市瑞芳區', 121.920, 25.128, '東北角最突出的岬角，步道沿著海崖而行，可眺望鼻頭角燈塔與太平洋。', SITE.necoast, '鼻頭角步道'],
+  ['sandiao', '三貂角燈塔', '新北市貢寮區', 122.003, 25.007, '臺灣本島最東端的燈塔，有「臺灣的眼睛」之稱。', SITE.necoast, '三貂角燈塔'],
+  ['waiao', '外澳・烏石港', '宜蘭縣頭城鎮', 121.842, 24.873, '衝浪勝地外澳沙灘與烏石港，也是出海賞鯨、登龜山島的港口。', SITE.necoast, '烏石港'],
+  ['guishan', '龜山島', '宜蘭縣頭城鎮', 121.951, 24.843, '宜蘭外海的火山島，形似浮龜，周邊海域是熱門的賞鯨地點。', SITE.necoast, '龜山島'],
+  ['qingshui', '清水斷崖', '花蓮縣秀林鄉', 121.689, 24.215, '太魯閣國家公園的海岸絕壁，高聳山壁直落太平洋。', SITE.taroko, '清水斷崖'],
+  ['qixing', '七星潭', '花蓮縣新城鄉', 121.627, 24.030, '新月形的礫石海灣，可以看日出、看星空，海水湛藍。', SITE.hualien, '七星潭風景區'],
+  ['shitiping', '石梯坪', '花蓮縣豐濱鄉', 121.512, 23.486, '海蝕平台與壺穴地形，岩岸潮間帶生態豐富。', SITE.eastcoast, '石梯坪'],
+  ['sanxiantai', '三仙台', '臺東縣成功鎮', 121.414, 23.123, '八拱跨海步橋連接離岸小島，是東海岸的代表地景。', SITE.eastcoast, '三仙台'],
+  ['lyudao', '綠島', '臺東縣綠島鄉', 121.490, 22.660, '朝日溫泉的海底溫泉、珊瑚礁浮潛與哈巴狗岩。', SITE.eastcoast, '綠島'],
+  ['lanyu', '蘭嶼', '臺東縣蘭嶼鄉', 121.550, 22.050, '達悟族的島嶼，有拼板舟、飛魚季與壯闊的海岸。', SITE.eastcoast, '蘭嶼'],
+  ['eluanbi', '鵝鑾鼻燈塔', '屏東縣恆春鎮', 120.853, 21.902, '臺灣最南端的燈塔，被譽為「東亞之光」。', SITE.kenting, '鵝鑾鼻燈塔'],
+  ['maobitou', '貓鼻頭', '屏東縣恆春鎮', 120.732, 21.922, '臺灣海峽與巴士海峽的分界點，珊瑚礁海蝕地形。', SITE.kenting, '貓鼻頭公園'],
+  ['xiaoliuqiu', '小琉球', '屏東縣琉球鄉', 120.370, 22.340, '臺灣唯一的珊瑚礁島，花瓶岩與海龜是招牌。', SITE.dapeng, '小琉球'],
+  ['cijin', '旗津', '高雄市旗津區', 120.265, 22.610, '搭渡輪抵達的海港小島，有海水浴場、燈塔與海產街。', SITE.kaohsiung, '旗津海岸公園'],
+  ['anping', '安平古堡', '臺南市安平區', 120.161, 23.001, '建於 1624 年的熱蘭遮城遺址，臺灣歷史的起點之一。', SITE.tainan, '安平古堡'],
+  ['qigu', '七股鹽山', '臺南市七股區', 120.100, 23.153, '白色鹽山與鹽田景觀，訴說臺灣曬鹽產業的歷史。', SITE.swcoast, '七股鹽山'],
+  ['penghu', '澎湖馬公', '澎湖縣馬公市', 119.565, 23.565, '玄武岩地形、天后宮與跨海大橋，夏天還有海上花火節。', SITE.penghu, '馬公市 澎湖'],
+  ['gaomei', '高美濕地', '臺中市清水區', 120.549, 24.312, '潮間帶濕地與成排風車，以夕陽倒影聞名。', SITE.taichung, '高美濕地'],
+  ['tamsui', '淡水漁人碼頭', '新北市淡水區', 121.410, 25.183, '情人橋與淡水河口夕陽，北臺灣經典的看海景點。', SITE.newtaipei, '淡水漁人碼頭'],
+  ['fugui', '富貴角燈塔', '新北市石門區', 121.536, 25.298, '臺灣本島最北端，八角形黑白相間的燈塔。', SITE.northguan, '富貴角燈塔'],
+  ['yehliu', '野柳地質公園', '新北市萬里區', 121.690, 25.206, '女王頭與蕈狀岩，世界知名的海蝕奇景。', SITE.northguan, '野柳地質公園'],
+];
+
+// ---------- Taiwan main island ----------
 // coastline, clockwise from Fuguijiao (north tip)
 const TW_COAST = [
   [121.537, 25.297], [121.64, 25.23], [121.74, 25.15], [121.84, 25.13], [121.92, 25.13], [122.00, 25.01],
@@ -197,7 +186,6 @@ function polySD(x, z) {
 }
 const coastWiggle = (x, z) => Math.sin(x * 0.031 + z * 0.012) * 5 + Math.sin(z * 0.057 - x * 0.02) * 3 + Math.sin(x * 0.11 + z * 0.09) * 1.5;
 function landSD(x, z) {
-  if (!TOUR) return -1e9;
   if (x < TW_BOX.x0 || x > TW_BOX.x1 || z < TW_BOX.z0 || z > TW_BOX.z1) {
     const dx = Math.max(TW_BOX.x0 - x, 0, x - TW_BOX.x1), dz = Math.max(TW_BOX.z0 - z, 0, z - TW_BOX.z1);
     return -60 - Math.hypot(dx, dz);
@@ -220,7 +208,6 @@ function taiwanHeight(x, z, sd) {
 }
 // baked signed-distance grid: drives the land mesh and the ocean's shallows / surf
 const TW_GRID = (() => {
-  if (!TOUR) return null;
   const STEP = 6;
   const nx = Math.ceil((TW_BOX.x1 - TW_BOX.x0) / STEP) + 1, nz = Math.ceil((TW_BOX.z1 - TW_BOX.z0) / STEP) + 1;
   const sd = new Float32Array(nx * nz);
@@ -354,7 +341,7 @@ scene.add(flashLight);
 const MAX_ISL = 36;
 const islUniform = [], islParam = [];
 for (let i = 0; i < MAX_ISL; i++) { islUniform.push(new THREE.Vector4(0, 0, 0, 0)); islParam.push(new THREE.Vector4(0, 0, 0, 0)); }
-[...islands, ...rocks.map((r) => ({ x: r.x, z: r.z, r: r.r * 0.9, s1: 0, s2: 0, s3: 0, rock: true }))].slice(0, MAX_ISL).forEach((is, i) => {
+islands.slice(0, MAX_ISL).forEach((is, i) => {
   islUniform[i].set(is.x, is.z, is.r, is.rock ? 10 : 45);
   islParam[i].set(is.s1, is.s2, is.s3, is.rock ? 0 : 1);
 });
@@ -366,11 +353,11 @@ const oceanUniforms = {
   uTop: skyUniforms.uTop, uHor: skyUniforms.uHor,
   uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
   uFogCol: { value: new THREE.Color() }, uFogDen: { value: 0.0007 },
-  uIsl: { value: islUniform }, uIslP: { value: islParam }, uIslN: { value: Math.min(MAX_ISL, islands.length + rocks.length) },
+  uIsl: { value: islUniform }, uIslP: { value: islParam }, uIslN: { value: Math.min(MAX_ISL, islands.length) },
   uMaxH: { value: 1 }, uLight: { value: 1 },
   uHeadPos: { value: new THREE.Vector3() }, uHeadDir: { value: new THREE.Vector3(0, 0, 1) }, uHeadOn: { value: 0 },
-  uLand: { value: TW_GRID ? TW_GRID.tex : new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) },
-  uLandBox: { value: TW_GRID ? TW_GRID.box : new THREE.Vector4(0, 0, 1, 1) }, uLandOn: { value: TW_GRID ? 1 : 0 },
+  uLand: { value: TW_GRID.tex },
+  uLandBox: { value: TW_GRID.box }, uLandOn: { value: 1 },
 };
 const WAVE_GLSL = /* glsl */ `
   uniform float uTime, uAmp; uniform vec4 uWaves[8]; uniform vec3 uCam;
@@ -537,8 +524,7 @@ function terrainHeight(x, z) {
     const a = Math.atan2(dz, dx), f = Math.hypot(dx, dz) / islandR(is, a);
     if (f < 1.3) best = Math.max(best, islandSurface(is, f, a));
   }
-  for (const r of rocks) if (Math.hypot(x - r.x, z - r.z) < r.r) best = Math.max(best, r.r * 0.8);
-  if (TOUR) { const sd = landSD(x, z); if (sd > -2) best = Math.max(best, taiwanHeight(x, z, sd)); }
+  const sd = landSD(x, z); if (sd > -2) best = Math.max(best, taiwanHeight(x, z, sd));
   return best;
 }
 
@@ -610,17 +596,6 @@ if (trunkGeos.length) {
   scene.add(tm, lm);
 }
 {
-  const geos = rocks.map((r) => {
-    const g = new THREE.DodecahedronGeometry(r.r, 0);
-    g.scale(1, 0.75, 1); g.rotateY(rand(0, 6)); g.translate(r.x, r.r * 0.15, r.z);
-    return g;
-  });
-  if (geos.length) {
-    const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: '#6d6a64', roughness: 1, flatShading: true }));
-    m.castShadow = true; scene.add(m);
-  }
-}
-if (TW_GRID) {
   const { STEP, nx, nz, sd } = TW_GRID;
   const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3);
   const cSand = new THREE.Color('#e3cf98'), cWet = new THREE.Color('#a8926a'), cField = new THREE.Color('#7fb04e'),
@@ -656,227 +631,323 @@ if (TW_GRID) {
   scene.add(m);
 }
 
-const lighthouse = (() => {
-  const is = TOUR
-    ? (() => { const p = geo(120.853, 21.905); return { x: p.x, z: p.z, h: terrainHeight(p.x, p.z) + 0.3 }; })() // Eluanbi
-    : islands.find((i) => i.lighthouse);
+// ---------- landmarks, towns & trees ----------
+const _m0 = new THREE.Matrix4(), _q0 = new THREE.Quaternion(), _s0 = new THREE.Vector3(), _p0 = new THREE.Vector3(), _up0 = new THREE.Vector3(0, 1, 0);
+// coast incl. outlying islands: + on land
+function coastSD(x, z) {
+  let s = landSD(x, z);
+  for (const is of islands) {
+    const dx = x - is.x, dz = z - is.z;
+    s = Math.max(s, islandR(is, Math.atan2(dz, dx)) - Math.hypot(dx, dz));
+  }
+  return s;
+}
+function coastGrad(x, z) {
+  const e = 3, gx = coastSD(x + e, z) - coastSD(x - e, z), gz = coastSD(x, z + e) - coastSD(x, z - e), l = Math.hypot(gx, gz) || 1;
+  return { x: gx / l, z: gz / l }; // points inland
+}
+// slide a point along the coast normal until it sits `d` units inland (negative = offshore)
+function shore(p, d = 6) {
+  let x = p.x, z = p.z;
+  for (let k = 0; k < 80; k++) {
+    const sd = coastSD(x, z), err = d - sd;
+    if (Math.abs(err) < 0.5) break;
+    const g = coastGrad(x, z), s = clamp(err * 0.7, -8, 8);
+    x += g.x * s; z += g.z * s;
+  }
+  const g = coastGrad(x, z);
+  return { x, z, nx: -g.x, nz: -g.z }; // n = toward the sea
+}
+const spotGeo = (id) => { const d = TOUR_DATA.find((t) => t[0] === id); return geo(d[3], d[4]); };
+const groundY = (x, z) => Math.max(terrainHeight(x, z), 0.3);
+const LMM = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+const MAT = {
+  white: LMM('#f4f1ea', { roughness: 0.55 }), red: LMM('#c8412f', { roughness: 0.6 }), black: LMM('#2b2d31'),
+  rock: LMM('#8f897c', { flatShading: true, roughness: 1 }), rockD: LMM('#6f6a60', { flatShading: true, roughness: 1 }),
+  sandstone: LMM('#c9a46a', { flatShading: true, roughness: 1 }), grass: LMM('#5f9b45', { flatShading: true }),
+  brick: LMM('#a5502f', { roughness: 0.9 }), concrete: LMM('#d8d4ca'), salt: LMM('#fbfaf6', { roughness: 0.9 }),
+  steel: LMM('#eef1f3', { roughness: 0.35 }), coral: LMM('#e76f51'), ink: LMM('#1f2a37'),
+};
+const animated = []; // per-frame callbacks (turbine blades …)
+const beacons = []; // lighthouse lamps / beams, dimmed by updateEnvironment
+const mesh = (g, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+function placeGroup(g, x, z, yaw = 0, y = groundY(x, z)) { g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; }
+// local +X → world direction (nx, nz)
+const yawTo = (nx, nz) => Math.atan2(-nz, nx);
+// rocky plinth so a landmark never floats where the coarse coastline puts it offshore
+const plinth = (g, r, depth = 16) => mesh(new THREE.CylinderGeometry(r, r * 1.35, depth, 9), MAT.rock, g, 0, -depth / 2 + 0.3, 0);
+
+function lighthouse(p, { h = 22, r = 2.6, body = MAT.white, band = MAT.red, bands = 0, seg = 16, cap = MAT.red } = {}) {
   const g = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.6 });
-  const red = new THREE.MeshStandardMaterial({ color: '#c8322b', roughness: 0.6 });
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.4, 24, 16), white); tower.position.y = 12; g.add(tower);
-  for (let i = 0; i < 3; i++) {
-    const y0 = 3 + i * 7;
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(lerp(3.4, 2.2, (y0 + 1.4) / 24) + 0.05, lerp(3.4, 2.2, (y0 - 1.4) / 24) + 0.05, 2.8, 16), red);
-    s.position.y = y0; g.add(s);
+  plinth(g, r * 2.4);
+  mesh(new THREE.CylinderGeometry(r * 2, r * 2.2, 1.2, seg), MAT.concrete, g, 0, 0.6, 0);
+  mesh(new THREE.BoxGeometry(r * 2.4, 3, r * 2.4), MAT.white, g, r * 2.2, 1.5, 0); // keeper's house
+  mesh(new THREE.BoxGeometry(r * 2.6, 0.4, r * 2.6), cap, g, r * 2.2, 3.2, 0);
+  const R = (y) => lerp(r, r * 0.72, y / h);
+  mesh(new THREE.CylinderGeometry(R(h), R(0), h, seg), body, g, 0, 1.2 + h / 2, 0);
+  for (let i = 0; i < bands; i++) {
+    const y0 = (h / bands) * i + h / bands / 2, bh = h / bands / 2;
+    mesh(new THREE.CylinderGeometry(R(y0 + bh) + 0.06, R(y0) + 0.06, bh, seg), band, g, 0, 1.2 + y0 + bh / 2, 0);
   }
-  const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.5, 16), red); deck.position.y = 24.2; g.add(deck);
+  const top = 1.2 + h;
+  mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.5, seg), cap, g, 0, top + 0.25, 0);
   const lampMat = new THREE.MeshStandardMaterial({ color: '#fff7d0', emissive: '#ffe9a0', emissiveIntensity: 1 });
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 2.8, 12), lampMat); lamp.position.y = 25.9; g.add(lamp);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.4, 12), red); cap.position.y = 28.5; g.add(cap);
-  const beamGeo = new THREE.ConeGeometry(14, 220, 24, 1, true); beamGeo.translate(0, -110, 0); beamGeo.rotateZ(Math.PI / 2);
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff1b8', transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const beam = new THREE.Group(); beam.position.y = 25.9;
-  const b1 = new THREE.Mesh(beamGeo, beamMat), b2 = new THREE.Mesh(beamGeo, beamMat); b2.rotation.y = Math.PI;
-  beam.add(b1, b2); g.add(beam);
-  tower.castShadow = true;
-  g.position.set(is.x, is.h - 0.3, is.z);
-  scene.add(g);
-  return { beam, beamMat, lampMat };
-})();
+  mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 2.6, 12), lampMat, g, 0, top + 1.8, 0);
+  mesh(new THREE.ConeGeometry(r * 0.85, 2, seg), cap, g, 0, top + 4.1, 0);
+  const beamGeo = new THREE.ConeGeometry(12, 180, 20, 1, true); beamGeo.translate(0, -90, 0); beamGeo.rotateZ(Math.PI / 2);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff1b8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beam = new THREE.Group(); beam.position.y = top + 1.8;
+  const b2 = new THREE.Mesh(beamGeo, beamMat); b2.rotation.y = Math.PI;
+  beam.add(new THREE.Mesh(beamGeo, beamMat), b2); g.add(beam);
+  beacons.push({ beam, beamMat, lampMat, ph: rand(0, 6) });
+  return placeGroup(g, p.x, p.z, rand(0, 6));
+}
 
-// ---------- battleship Yamato ----------
-const SHIP_LEN = 72;
+{
+  // lighthouses
+  lighthouse(shore(spotGeo('fugui'), 4), { h: 16, seg: 8, body: MAT.white, band: MAT.black, bands: 4, cap: MAT.black });
+  lighthouse(shore(spotGeo('sandiao'), 6), { h: 18 });
+  lighthouse(shore(spotGeo('bitou'), 5), { h: 12, r: 2.2 });
+  lighthouse(shore(spotGeo('eluanbi'), 6), { h: 24, r: 3.2 });
+  lighthouse(shore(spotGeo('cijin'), 4), { h: 12, seg: 6, r: 2.2 });
+  { const is = islandByName('綠島'); lighthouse({ x: is.x - is.r * 0.15, z: is.z - is.r * 0.72 }, { h: 15, r: 2.2 }); }
+
+  // 三仙台: eight-arch footbridge out to the islet
+  {
+    const p = shore(spotGeo('sanxiantai'), 2), g = new THREE.Group();
+    const archGeo = new THREE.TorusGeometry(4.2, 0.55, 6, 18, Math.PI);
+    for (let i = 0; i < 8; i++) {
+      mesh(archGeo, MAT.concrete, g, 4.2 + i * 8.4, 0, 0);
+      mesh(new THREE.CylinderGeometry(0.9, 1.2, 4, 8), MAT.rockD, g, i * 8.4, -1.6, 0);
+    }
+    const islet = mesh(new THREE.DodecahedronGeometry(13, 1), MAT.rock, g, 8 * 8.4 + 11, -2, 0); islet.scale.set(1, 0.6, 0.8);
+    mesh(new THREE.SphereGeometry(10, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), MAT.grass, g, 8 * 8.4 + 11, 3.4, 0).scale.set(1, 0.45, 0.75);
+    [[-3, 0], [3, 3], [6, -3]].forEach(([dx, dz], k) => { const s = mesh(new THREE.DodecahedronGeometry(2.6 + k * 0.4, 0), MAT.rockD, g, 8 * 8.4 + 14 + dx, 7 + k, dz); s.scale.y = 1.8; });
+    placeGroup(g, p.x, p.z, yawTo(p.nx, p.nz), 0.4);
+  }
+
+  // 高美濕地: a row of wind turbines along the tidal flats
+  {
+    const p = shore(spotGeo('gaomei'), 0), tx = -p.nz, tz = p.nx;
+    const bladeGeo = new THREE.BoxGeometry(0.9, 14, 0.25); bladeGeo.translate(0, 7.4, 0);
+    for (let i = 0; i < 7; i++) {
+      const x = p.x + tx * (i - 3) * 24 - p.nx * 2, z = p.z + tz * (i - 3) * 24 - p.nz * 2;
+      const g = new THREE.Group();
+      mesh(new THREE.CylinderGeometry(0.45, 0.85, 30, 10), MAT.steel, g, 0, 15, 0);
+      mesh(new THREE.BoxGeometry(1.4, 1.4, 3.2), MAT.steel, g, 0, 30.4, 0);
+      const rotor = new THREE.Group(); rotor.position.set(0, 30.4, 1.8); g.add(rotor);
+      mesh(new THREE.SphereGeometry(0.8, 10, 8), MAT.steel, rotor);
+      for (let k = 0; k < 3; k++) mesh(bladeGeo, MAT.steel, rotor).rotation.z = (k / 3) * Math.PI * 2;
+      const sp = rand(0.9, 1.3), ph = rand(0, 6);
+      animated.push(() => { rotor.rotation.z = -time * sp + ph; });
+      placeGroup(g, x, z, Math.atan2(p.nx, p.nz), Math.max(groundY(x, z), 0) - 0.5);
+    }
+  }
+
+  // 安平古堡: brick bastion with the white lookout tower
+  {
+    const p = shore(spotGeo('anping'), 16), g = new THREE.Group();
+    plinth(g, 15, 6);
+    mesh(new THREE.BoxGeometry(24, 5, 24), MAT.brick, g, 0, 2.5, 0);
+    for (let i = -5; i <= 5; i++) for (const s of [-1, 1]) {
+      mesh(new THREE.BoxGeometry(1.2, 1, 1.2), MAT.brick, g, i * 2.2, 5.5, s * 11.4);
+      mesh(new THREE.BoxGeometry(1.2, 1, 1.2), MAT.brick, g, s * 11.4, 5.5, i * 2.2);
+    }
+    mesh(new THREE.BoxGeometry(14, 3, 14), MAT.brick, g, 0, 6.5, 0);
+    mesh(new THREE.BoxGeometry(6, 8, 6), MAT.white, g, 0, 12, 0);
+    mesh(new THREE.CylinderGeometry(2.4, 2.4, 3, 12), MAT.white, g, 0, 17.5, 0);
+    mesh(new THREE.ConeGeometry(3.4, 3.2, 12), MAT.red, g, 0, 20.6, 0);
+    mesh(new THREE.ConeGeometry(5.4, 2.2, 4), MAT.red, g, 0, 17.1, 0).rotation.y = Math.PI / 4;
+    placeGroup(g, p.x, p.z, yawTo(p.nx, p.nz));
+  }
+
+  // 七股鹽山: salt mountains and salt pans
+  {
+    const p = shore(spotGeo('qigu'), 12), g = new THREE.Group();
+    const cone = (r, h, x, z) => { const c = new THREE.ConeGeometry(r, h, 14, 3); const a = c.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) < h / 2 - 0.1) { a.setX(i, a.getX(i) * (1 + Math.sin(i * 1.7) * 0.06)); a.setZ(i, a.getZ(i) * (1 + Math.cos(i * 2.3) * 0.06)); } c.computeVertexNormals(); mesh(c, MAT.salt, g, x, h / 2, z); };
+    cone(17, 15, 0, 0); cone(9, 7, -20, 8); cone(7, 5, 14, -14);
+    const pan = new THREE.MeshStandardMaterial({ color: '#cfe8ef', roughness: 0.15, metalness: 0.1 });
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) mesh(new THREE.BoxGeometry(9, 0.3, 7), pan, g, -30 + i * 10.5, 0.2, 18 + j * 8.5);
+    placeGroup(g, p.x, p.z, yawTo(p.nx, p.nz));
+  }
+
+  // 淡水: white cable-stayed footbridge over the river mouth
+  {
+    const p = shore(spotGeo('tamsui'), -4), g = new THREE.Group();
+    mesh(new THREE.BoxGeometry(0.8, 1.2, 50), MAT.steel, g, 0, 5, 0);
+    mesh(new THREE.BoxGeometry(4, 0.5, 50), MAT.white, g, 0, 4.6, 0);
+    for (const z of [-24, 24]) mesh(new THREE.CylinderGeometry(1, 1.3, 7, 8), MAT.concrete, g, 0, 1, z);
+    const mast = mesh(new THREE.CylinderGeometry(0.5, 0.9, 30, 10), MAT.white, g, 0, 17, -14); mast.rotation.x = -0.32;
+    const topP = new THREE.Vector3(0, 31, -9.3);
+    for (const z of [-22, -16, -4, 4, 12, 20]) {
+      const a = new THREE.Vector3(0, 5.2, z), d = topP.clone().sub(a), L = d.length();
+      const c = mesh(new THREE.CylinderGeometry(0.08, 0.08, L, 4), MAT.steel, g, 0, 0, 0);
+      c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    }
+    placeGroup(g, p.x, p.z, Math.atan2(-p.nz, p.nx) + Math.PI / 2, 0);
+  }
+
+  // 澎湖跨海大橋: 白沙 ↔ 西嶼, with a raised navigation span in the middle
+  {
+    const A = islandByName('白沙'), Bi = islandByName('西嶼');
+    let dx = Bi.x - A.x, dz = Bi.z - A.z; const D = Math.hypot(dx, dz); dx /= D; dz /= D;
+    const a = { x: A.x + dx * A.r * 0.8, z: A.z + dz * A.r * 0.8 }, b = { x: Bi.x - dx * Bi.r * 0.8, z: Bi.z - dz * Bi.r * 0.8 };
+    const L = Math.hypot(b.x - a.x, b.z - a.z), g = new THREE.Group();
+    const N = 28, Y = (t) => 5 + 22 * Math.pow(Math.sin(Math.PI * t), 4);
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N, y0 = Y(t0), y1 = Y(t1), seg = Math.hypot(L / N, y1 - y0);
+      const d = mesh(new THREE.BoxGeometry(seg + 0.3, 0.8, 4.2), MAT.concrete, g, (t0 + t1) / 2 * L, (y0 + y1) / 2, 0);
+      d.rotation.z = Math.atan2(y1 - y0, L / N);
+      for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(seg + 0.3, 0.7, 0.2), MAT.coral, g, (t0 + t1) / 2 * L, (y0 + y1) / 2 + 0.7, s * 2).rotation.z = d.rotation.z;
+      if (y0 < 9) mesh(new THREE.CylinderGeometry(0.7, 0.9, y0 + 4, 8), MAT.concrete, g, t0 * L, (y0 - 4) / 2, 0);
+    }
+    placeGroup(g, a.x, a.z, yawTo(dx, dz), 0);
+  }
+
+  // 小琉球: 花瓶岩 (vase rock) just offshore
+  {
+    const is = islandByName('小琉球'), g = new THREE.Group();
+    const prof = [[0, -6], [3.2, -6], [2.2, 0], [1.5, 3], [2.4, 6], [4.4, 9], [4.8, 10.5], [3.6, 11.6], [0, 12]].map(([r, y]) => new THREE.Vector2(r, y));
+    mesh(new THREE.LatheGeometry(prof, 9), MAT.rock, g);
+    mesh(new THREE.SphereGeometry(4, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2), MAT.grass, g, 0, 11.2, 0).scale.y = 0.5;
+    placeGroup(g, is.x + is.r * 0.95, is.z - is.r * 0.75, 0, 0);
+  }
+
+  // 野柳: mushroom (hoodoo) rocks and the Queen's Head
+  {
+    const p = shore(spotGeo('yehliu'), -3), g = new THREE.Group();
+    mesh(new THREE.CylinderGeometry(16, 19, 3, 10), MAT.sandstone, g, 0, 0, 0);
+    [[-8, -6, 4.5], [-2, 5, 5.5], [6, -4, 4], [9, 7, 3.5], [-10, 6, 3]].forEach(([x, z, h]) => {
+      mesh(new THREE.CylinderGeometry(0.9, 1.4, h, 7), MAT.sandstone, g, x, 1.5 + h / 2, z);
+      mesh(new THREE.SphereGeometry(2.4, 8, 6), MAT.sandstone, g, x, 1.5 + h + 0.8, z).scale.set(1, 0.65, 1);
+    });
+    const neck = mesh(new THREE.CylinderGeometry(0.7, 1.6, 7, 7), MAT.sandstone, g, 2, 5, -10); neck.rotation.z = 0.15;
+    const head = mesh(new THREE.SphereGeometry(2, 8, 6), MAT.sandstone, g, 2.8, 9.4, -10); head.scale.set(1.5, 1.1, 1);
+    placeGroup(g, p.x, p.z, rand(0, 6), 0.3);
+  }
+
+  // 蘭嶼: Tao plank boats pulled up on the beach
+  {
+    const is = islandByName('蘭嶼');
+    const hull = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hull.scale(1.3, 1.1, 5);
+    const redM = LMM('#b3261e'), blackM = LMM('#1b1b1b');
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI * 0.9 + k * 0.16, R = islandR(is, a) * 0.98;
+      const x = is.x + Math.cos(a) * R, z = is.z + Math.sin(a) * R, g = new THREE.Group();
+      mesh(hull, MAT.white, g, 0, 1.1, 0);
+      for (const s of [-1, 1]) {
+        mesh(new THREE.BoxGeometry(0.12, 0.35, 8), redM, g, s * 1.3, 0.75, 0);
+        mesh(new THREE.BoxGeometry(0.12, 0.2, 8), blackM, g, s * 1.32, 0.45, 0);
+        const prow = mesh(new THREE.BoxGeometry(0.3, 3.2, 0.8), MAT.white, g, 0, 2, s * 4.8); prow.rotation.x = s * 0.35;
+      }
+      g.scale.setScalar(1.8);
+      placeGroup(g, x, z, a, groundY(x, z) + 0.2);
+    }
+  }
+
+  // 和平島: tofu-block rock platform; 石梯坪: wave-cut terraces; 貓鼻頭: the crouching-cat rock
+  {
+    const p = shore(spotGeo('heping'), -3), g = new THREE.Group();
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) mesh(new THREE.BoxGeometry(3.6, 1.2 + rng() * 0.6, 3.6), MAT.rock, g, (i - 2.5) * 4.2, 0.3, (j - 1.5) * 4.2);
+    placeGroup(g, p.x, p.z, rand(0, 6), 0.2);
+  }
+  {
+    const p = shore(spotGeo('shitiping'), -2), g = new THREE.Group();
+    [[16, 1.6, 0], [11, 3, 3], [6, 4.4, 5]].forEach(([r, y, o]) => mesh(new THREE.CylinderGeometry(r, r + 1, 1.6, 7), MAT.rock, g, o, y - 0.6, -o));
+    placeGroup(g, p.x, p.z, rand(0, 6), 0);
+  }
+  {
+    const p = shore(spotGeo('maobitou'), -6), g = new THREE.Group();
+    const body = mesh(new THREE.DodecahedronGeometry(7, 1), MAT.rockD, g, 0, 2, 0); body.scale.set(1.3, 0.8, 1);
+    mesh(new THREE.DodecahedronGeometry(3.6, 0), MAT.rockD, g, 7, 6.5, 0);
+    for (const s of [-1, 1]) mesh(new THREE.ConeGeometry(1.1, 2.6, 4), MAT.rockD, g, 7.6, 10, s * 1.6);
+    placeGroup(g, p.x, p.z, yawTo(-p.nz, p.nx), 0);
+  }
+}
+
+// towns: instanced houses with tiled roofs, clustered around coastal cities
+const towns = [];
+{
+  const CITIES = [
+    [121.74, 25.13, 80, 2.2], [121.44, 25.17, 55, 1.6], [120.97, 24.80, 40, 1.4], [120.56, 24.25, 45, 1.3],
+    [120.22, 23.00, 80, 1.6], [120.30, 22.63, 100, 2.4], [120.75, 22.00, 30, 1], [121.14, 22.76, 50, 1.3],
+    [121.60, 23.98, 60, 1.4], [121.80, 24.86, 40, 1.1], [121.86, 24.59, 25, 1], [121.37, 23.10, 20, 0.8],
+    [119.57, 23.56, 40, 1], [120.37, 22.34, 16, 0.7], [121.48, 22.66, 12, 0.6], [121.56, 22.06, 10, 0.6], [120.27, 22.60, 22, 1],
+  ];
+  const WALLS = ['#f4efe4', '#ebdcc3', '#f8f5ee', '#dfe7ea', '#efe0c6', '#f1d7c4', '#e4ebe0'].map((h) => new THREE.Color(h));
+  const ROOFS = ['#b8432f', '#c96a3b', '#3f6f8f', '#8d4b3a', '#5e7f62', '#9aa1a8'].map((h) => new THREE.Color(h));
+  const houses = [];
+  for (const [lon, lat, n, tall] of CITIES) {
+    const c = geo(lon, lat);
+    for (let k = 0, tries = 0; k < n && tries < n * 30; tries++) {
+      const a = rand(0, Math.PI * 2), d = Math.sqrt(rng()) * 32 * Math.sqrt(n / 30);
+      const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+      const sd = coastSD(x, z);
+      if (sd < 4 || sd > 70) continue;
+      const y = terrainHeight(x, z);
+      if (y > 30 || houses.some((h) => Math.abs(h.x - x) < 4.5 && Math.abs(h.z - z) < 4.5)) continue;
+      const hgt = rng() < 0.18 * tall ? rand(7, 12) * (0.6 + 0.4 * tall) : rand(2.6, 4.6);
+      houses.push({ x, z, y, w: rand(3, 5), d: rand(3, 5), h: hgt, yaw: rand(0, Math.PI) });
+      k++;
+    }
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
+  const roof = new THREE.ConeGeometry(0.75, 1, 4); roof.rotateY(Math.PI / 4); roof.translate(0, 0.5, 0);
+  const wallMat = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: '#ffc070', emissiveIntensity: 0 });
+  const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true });
+  const walls = new THREE.InstancedMesh(box, wallMat, houses.length), roofs = new THREE.InstancedMesh(roof, roofMat, houses.length);
+  houses.forEach((h, i) => {
+    _q0.setFromAxisAngle(_up0, h.yaw);
+    walls.setMatrixAt(i, _m0.compose(_p0.set(h.x, h.y - 1, h.z), _q0, _s0.set(h.w, h.h + 1, h.d)));
+    const flat = h.h > 6;
+    roofs.setMatrixAt(i, _m0.compose(_p0.set(h.x, h.y + h.h, h.z), _q0, _s0.set(h.w * 1.08, flat ? 0.01 : h.w * 0.45, h.d * 1.08)));
+    walls.setColorAt(i, WALLS[i % WALLS.length]);
+    roofs.setColorAt(i, ROOFS[Math.floor(rng() * ROOFS.length)]);
+  });
+  walls.castShadow = roofs.castShadow = true; walls.receiveShadow = true;
+  scene.add(walls, roofs);
+  towns.push(wallMat);
+}
+
+// trees: instanced low-poly forest on Taiwan and the islands
+{
+  const crown = new THREE.ConeGeometry(1.7, 4.2, 6); crown.translate(0, 4.4, 0);
+  const ball = new THREE.IcosahedronGeometry(1.9, 0); ball.translate(0, 3.6, 0);
+  const trunk = new THREE.CylinderGeometry(0.22, 0.3, 2.6, 5); trunk.translate(0, 1.3, 0);
+  const colorize = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); const cc = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const pine = mergeGeometries([colorize(crown.toNonIndexed(), '#ffffff'), colorize(trunk.toNonIndexed(), '#6b4a2f')]);
+  const broad = mergeGeometries([colorize(ball.toNonIndexed(), '#ffffff'), colorize(trunk.toNonIndexed(), '#6b4a2f')]);
+  const GREENS = ['#4f8f3a', '#3f7d34', '#5f9e45', '#356b2e', '#6aa84f', '#2f5f2c'].map((h) => new THREE.Color(h));
+  const pts = { pine: [], broad: [] };
+  const x0 = Math.min(TW_BOX.x0, ...islands.map((i) => i.x - i.r)), x1 = Math.max(TW_BOX.x1, ...islands.map((i) => i.x + i.r));
+  const z0 = Math.min(TW_BOX.z0, ...islands.map((i) => i.z - i.r)), z1 = Math.max(TW_BOX.z1, ...islands.map((i) => i.z + i.r));
+  for (let t = 0; t < 90000 && pts.pine.length + pts.broad.length < 9000; t++) {
+    const x = rand(x0, x1), z = rand(z0, z1);
+    const sd = coastSD(x, z);
+    if (sd < 5) continue;
+    const y = terrainHeight(x, z);
+    if (y < 1.5 || y > 112) continue;
+    const clump = Math.sin(x * 0.045 + z * 0.02) * Math.sin(z * 0.05 - x * 0.015);
+    if (clump < -0.15 && y < 40) continue;
+    (y > 55 ? pts.pine : rng() < 0.75 ? pts.broad : pts.pine).push({ x, y, z, s: rand(0.8, 1.5) * (y > 55 ? 1.2 : 1) });
+  }
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  for (const [geoT, list] of [[pine, pts.pine], [broad, pts.broad]]) {
+    const im = new THREE.InstancedMesh(geoT, mat, list.length);
+    list.forEach((p, i) => {
+      _q0.setFromAxisAngle(_up0, rand(0, 6));
+      im.setMatrixAt(i, _m0.compose(_p0.set(p.x, p.y - 0.4, p.z), _q0, _s0.set(p.s, p.s * rand(0.85, 1.2), p.s)));
+      im.setColorAt(i, GREENS[Math.floor(rng() * GREENS.length)]);
+    });
+    im.receiveShadow = true;
+    scene.add(im);
+  }
+}
+
+// ---------- sightseeing cruise ship ----------
 const ship = new THREE.Group();
-const parts = { turrets: [], muzzles: [] };
-if (!TOUR) {
-  const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra });
-  const gray = M('#8e979f'), grayD = M('#737b83'), grayL = M('#a4acb3');
-  const deckM = M('#a68b5f', { roughness: 0.9, metalness: 0 });
-  const redM = M('#7d2b23', { roughness: 0.8 });
-  const black = M('#1b1e22', { roughness: 0.7 });
-  const add = (geo, mat, x, y, z, parent = ship) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
-
-  // planform — Yamato's wide beam and long, flared bow
-  const outline = new THREE.Shape();
-  outline.moveTo(0, 36);
-  outline.quadraticCurveTo(3.6, 27, 5.0, 14);
-  outline.lineTo(5.4, 2);
-  outline.lineTo(5.2, -16);
-  outline.quadraticCurveTo(4.9, -30, 2.6, -35);
-  outline.quadraticCurveTo(0, -36.6, -2.6, -35);
-  outline.quadraticCurveTo(-4.9, -30, -5.2, -16);
-  outline.lineTo(-5.4, 2);
-  outline.lineTo(-5.0, 14);
-  outline.quadraticCurveTo(-3.6, 27, 0, 36);
-  const sheer = (z) => (z > 6 ? Math.pow((z - 6) / 30, 2) * 2.6 : 0) + (z < -24 ? -0.6 * ((-24 - z) / 12) : 0);
-
-  // upper hull (grey), vertical sides with bow sheer
-  const upper = new THREE.ExtrudeGeometry(outline, { depth: 4.6, bevelEnabled: false, curveSegments: 18 });
-  upper.rotateX(Math.PI / 2); upper.translate(0, 4.6, 0);
-  {
-    const p = upper.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > 2) p.setY(i, p.getY(i) + sheer(p.getZ(i)));
-    upper.computeVertexNormals();
-  }
-  add(upper, gray, 0, 0, 0);
-  // lower hull (anti-fouling red), narrowing to the keel
-  const lower = new THREE.ExtrudeGeometry(outline, { depth: 3.8, bevelEnabled: false, curveSegments: 18 });
-  lower.rotateX(Math.PI / 2); lower.translate(0, 0.02, 0);
-  {
-    const p = lower.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) < -1) { p.setX(i, p.getX(i) * 0.72); p.setZ(i, p.getZ(i) * 0.96); }
-    lower.computeVertexNormals();
-  }
-  add(lower, redM, 0, 0, 0);
-  // deck: a subdivided strip that follows the sheer
-  {
-    const pts = outline.getSpacedPoints(160);
-    const rows = 90, g = new THREE.PlaneGeometry(1, 1, 8, rows);
-    const p = g.attributes.position;
-    const halfW = (z) => {
-      let w = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i], b = pts[i + 1];
-        if ((a.y - z) * (b.y - z) <= 0 && a.y !== b.y) w = Math.max(w, Math.abs(lerp(a.x, b.x, (z - a.y) / (b.y - a.y))));
-      }
-      return w;
-    };
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) * 2, v = p.getY(i) + 0.5; // u -1..1, v 0..1
-      const z = lerp(-36.4, 35.8, v);
-      const w = halfW(z) * 0.985;
-      p.setXYZ(i, u * w, 4.62 + sheer(z), z);
-    }
-    g.computeVertexNormals();
-    const n = g.attributes.normal;
-    for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-    const deck = new THREE.Mesh(g, deckM); deck.receiveShadow = true;
-    deck.material.side = THREE.DoubleSide;
-    ship.add(deck);
-  }
-  // breakwater + anchor chain area
-  add(box(7.2, 0.8, 0.3), gray, 0, 5.2 + sheer(24), 24);
-  // chrysanthemum crest on the bow
-  const crest = add(cyl(0.55, 0.55, 0.15, 16), M('#e0b03a', { metalness: 0.8, roughness: 0.3, emissive: '#5a3c00', emissiveIntensity: 0.4 }), 0, 6.2, 35.4);
-  crest.rotation.x = Math.PI / 2 - 0.35;
-
-  // main armament turret (46cm triple)
-  function turret(z, y, base, scale = 1, main = true) {
-    const grp = new THREE.Group(); grp.position.set(0, y, z); ship.add(grp);
-    const s = scale;
-    add(cyl(3.3 * s, 3.4 * s, (y - 4.6) + 0.9, 20), grayD, 0, -((y - 4.6) + 0.9) / 2 + 0.45, 0, grp);
-    const yawG = new THREE.Group(); yawG.rotation.y = base; grp.add(yawG);
-    // turret house with sloped front
-    const shape = new THREE.Shape();
-    shape.moveTo(-3.6 * s, 0); shape.lineTo(3.0 * s, 0); shape.lineTo(3.9 * s, 1.0 * s); shape.lineTo(3.9 * s, 1.5 * s); shape.lineTo(2.0 * s, 2.5 * s); shape.lineTo(-3.6 * s, 2.5 * s); shape.closePath();
-    const hg = new THREE.ExtrudeGeometry(shape, { depth: 5.8 * s, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 1 });
-    hg.translate(0, 0, -2.9 * s); hg.rotateY(-Math.PI / 2);
-    add(hg, gray, 0, 0.5, 0, yawG);
-    if (main) add(box(7.5 * s, 0.35, 0.8), grayL, 0, 2.6 * s + 0.6, -2.4 * s, yawG); // rangefinder arms
-    const pitch = new THREE.Group(); pitch.position.set(0, 1.3 * s + 0.5, 3.2 * s); yawG.add(pitch);
-    const bl = main ? 11 : 6;
-    const bgeo = new THREE.CylinderGeometry(0.2 * s + 0.04, 0.34 * s + 0.04, bl, 10); bgeo.rotateX(Math.PI / 2); bgeo.translate(0, 0, bl / 2);
-    const muzzles = [];
-    for (const bx of [-1.6, 0, 1.6]) {
-      add(bgeo, grayD, bx * s, 0, 0, pitch);
-      const mz = new THREE.Object3D(); mz.position.set(bx * s, 0, bl + 0.3); pitch.add(mz); muzzles.push(mz);
-    }
-    const t = { grp, yawG, pitch, base, yaw: 0, elev: 0.05, main, muzzles };
-    parts.turrets.push(t);
-    return t;
-  }
-  turret(19.5, 4.6 + sheer(19.5) * 0.9, 0);
-  turret(11.5, 7.0, 0);
-  turret(-20.5, 4.6, Math.PI);
-  turret(4.8, 9.6, 0, 0.55, false);
-  turret(-13.8, 8.4, Math.PI, 0.55, false);
-
-  // central superstructure
-  add(box(9.5, 3.6, 26), gray, 0, 6.4, -4);
-  add(box(8, 1.0, 22), grayL, 0, 8.6, -4.5);
-  // AA platforms + guns along the sides
-  for (const sx of [-1, 1]) {
-    add(box(2.2, 0.4, 24), grayL, sx * 5.3, 8.4, -4.5);
-    for (let z = -15; z <= 6; z += 3) {
-      const tub = add(cyl(0.6, 0.7, 0.6, 8), grayD, sx * 5.6, 8.9, z);
-      for (const bz of [-0.18, 0.18]) {
-        const b = add(cyl(0.05, 0.06, 1.6, 5), black, sx * 5.6 + bz, 9.5, z + 0.5, ship);
-        b.rotation.x = Math.PI / 2 - 0.6;
-      }
-      void tub;
-    }
-    // 12.7cm twin AA mounts
-    for (const z of [-9, -3, 3]) {
-      const m = add(box(1.6, 1.0, 1.8), gray, sx * 4.6, 9.6, z);
-      for (const bz of [-0.3, 0.3]) { const b = add(cyl(0.08, 0.1, 2.2, 6), grayD, sx * 4.6 + bz, 9.9, z + 1.6); b.rotation.x = Math.PI / 2 - 0.25; }
-      void m;
-    }
-  }
-  // pagoda tower
-  add(box(6.2, 3.0, 6.0), gray, 0, 10.6, 2.4);
-  add(box(5.0, 3.0, 4.6), gray, 0, 13.6, 2.6);
-  add(box(4.0, 2.6, 3.8), grayL, 0, 16.4, 2.8);
-  add(box(4.6, 1.5, 3.2), gray, 0, 18.4, 3.0);
-  add(box(4.65, 0.45, 3.25), black, 0, 18.6, 3.0); // bridge windows
-  add(box(3.0, 1.4, 2.4), gray, 0, 19.9, 2.6);
-  add(box(10.5, 0.8, 1.0), grayL, 0, 21.0, 2.4); // 15m rangefinder
-  add(cyl(1.3, 1.4, 1.4, 12), gray, 0, 21.0, 2.4);
-  add(cyl(0.12, 0.18, 6, 6), black, 0, 24.5, 1.8); // mast
-  add(box(3.4, 0.08, 0.08), black, 0, 25.6, 1.8);
-  // funnel, raked aft
-  const funnel = add(cyl(1.7, 2.3, 8.5, 18), gray, 0, 12.0, -5.6);
-  funnel.scale.set(0.82, 1, 1); funnel.rotation.x = -0.32;
-  const cap = add(cyl(1.75, 1.75, 0.6, 18), black, 0, 16.0, -7.0);
-  cap.scale.set(0.82, 1, 1); cap.rotation.x = -0.32;
-  parts.funnelTop = new THREE.Object3D(); parts.funnelTop.position.set(0, 16.6, -7.3); ship.add(parts.funnelTop);
-  // aft tripod mast + secondary bridge
-  add(box(4.2, 2.2, 4), gray, 0, 9.6, -16.4);
-  add(cyl(0.18, 0.28, 13, 6), black, 0, 15.0, -11.5);
-  for (const sx of [-1, 1]) { const leg = add(cyl(0.1, 0.16, 11, 6), black, sx * 1.4, 13.4, -12.6); leg.rotation.z = sx * 0.13; leg.rotation.x = 0.1; }
-  add(box(4.2, 0.08, 0.08), black, 0, 19.5, -11.5);
-  // ship's boats
-  for (const sx of [-1, 1]) {
-    const b = add(new THREE.CapsuleGeometry(0.6, 3.0, 3, 8), M('#e8e6de'), sx * 3.6, 9.4, -9.5);
-    b.rotation.x = Math.PI / 2;
-  }
-  // stern: catapults + crane
-  for (const sx of [-1, 1]) {
-    const cat = add(box(0.6, 0.35, 9), black, sx * 2.8, 4.7, -31);
-    cat.rotation.y = sx * 0.35;
-  }
-  const crane = add(cyl(0.18, 0.25, 6.5, 6), black, 0, 7.6, -33.4); crane.rotation.x = 0.5;
-  // small floatplane on the catapult
-  {
-    const pl = new THREE.Group(); pl.position.set(2.8, 5.4, -31); pl.rotation.y = 0.35; ship.add(pl);
-    const pm = M('#6a8a5a');
-    add(new THREE.CapsuleGeometry(0.35, 2.4, 3, 8), pm, 0, 0.3, 0, pl).rotation.x = Math.PI / 2;
-    add(box(5.6, 0.08, 0.9), pm, 0, 0.55, 0.2, pl);
-    add(box(0.25, 0.5, 2.6), M('#d0d0c8'), 0, -0.3, 0.2, pl);
-  }
-  // ensign (hinomaru) at the stern
-  {
-    const c = document.createElement('canvas'); c.width = 96; c.height = 64;
-    const g = c.getContext('2d'); g.fillStyle = '#f5f5f0'; g.fillRect(0, 0, 96, 64);
-    g.fillStyle = '#c8102e'; g.beginPath(); g.arc(48, 32, 19, 0, Math.PI * 2); g.fill();
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    add(cyl(0.06, 0.08, 4.5, 6), black, 0, 6.6, -35.6);
-    const fg = new THREE.PlaneGeometry(2.4, 1.6, 8, 1); fg.translate(-1.2, 0, 0);
-    const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 }));
-    flag.position.set(0, 8.1, -35.6); flag.rotation.y = Math.PI / 2;
-    ship.add(flag); parts.flag = flag;
-  }
-  // nav lights + searchlight
-  const navMat = (c) => new THREE.SpriteMaterial({ map: softTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
-  parts.navGlow = [navMat('#ff4040'), navMat('#40ff80'), navMat('#ffffff')];
-  [[5.2, 9.0, 3.5], [-5.2, 9.0, 3.5], [0, 26.0, 1.8]].forEach((p, i) => { const s = new THREE.Sprite(parts.navGlow[i]); s.scale.setScalar(3); s.position.set(...p); ship.add(s); });
-  const spot = new THREE.SpotLight(0xfff1d0, 0, 500, 0.28, 0.5, 1.0);
-  spot.position.set(0, 17.2, 5.2); spot.target.position.set(0, -6, 120);
-  ship.add(spot, spot.target); parts.searchlight = spot;
-  ship.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-} else {
-  // ---------- sightseeing cruise ship (tour world) ----------
+const parts = {};
+{
   const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...extra });
   const white = M('#f3f5f7'), whiteD = M('#dfe4e8'), navy = M('#1d3557', { roughness: 0.7 }), teal = M('#18a3a8');
   const glass = M('#22344a', { roughness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0.12 });
@@ -978,7 +1049,7 @@ scene.add(ship);
 // aim reticle on the water
 const reticle = new THREE.Mesh(
   (() => { const g = new THREE.RingGeometry(7, 9, 40); g.rotateX(-Math.PI / 2); return g; })(),
-  new THREE.MeshBasicMaterial({ color: '#ff5a3d', transparent: true, opacity: 0.8, depthWrite: false, fog: false })
+  new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.85, depthWrite: false, fog: false })
 );
 const reticleIn = new THREE.Mesh(
   (() => { const g = new THREE.RingGeometry(0.8, 1.8, 20); g.rotateX(-Math.PI / 2); return g; })(),
@@ -987,74 +1058,13 @@ const reticleIn = new THREE.Mesh(
 reticle.add(reticleIn);
 scene.add(reticle);
 
-// next-gate arrow
+// arrow pointing at the next stop
 const arrow = new THREE.Mesh(
   (() => { const g = new THREE.ConeGeometry(2.2, 6, 4); g.rotateX(Math.PI / 2); return g; })(),
-  new THREE.MeshBasicMaterial({ color: '#39e1ff', transparent: true, opacity: 0.85, fog: false })
+  new THREE.MeshBasicMaterial({ color: '#ff7a59', transparent: true, opacity: 0.9, fog: false })
 );
 scene.add(arrow);
 
-// ---------- gates ----------
-const gateMeshes = gates.map((g, i) => {
-  const grp = new THREE.Group();
-  const isStart = i === 0;
-  const mat = new THREE.MeshStandardMaterial({ color: isStart ? '#ffcf4a' : '#ffffff', emissive: isStart ? '#ff9d00' : '#39e1ff', emissiveIntensity: 0.2, roughness: 0.4 });
-  grp.add(new THREE.Mesh(new THREE.TorusGeometry(GATE_R, 1.1, 12, 64), mat));
-  const buoyMat = new THREE.MeshStandardMaterial({ color: '#e2362f', roughness: 0.5 });
-  for (const s of [-1, 1]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 4.4, 14), buoyMat); b.position.set(s * (GATE_R + 1.5), 0.8, 0); grp.add(b);
-    const t = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe680' })); t.position.set(s * (GATE_R + 1.5), 3.6, 0); grp.add(t);
-  }
-  const beamMat = new THREE.MeshBasicMaterial({ color: isStart ? '#ffcf4a' : '#39e1ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 400, 16, 1, true), beamMat); beam.position.y = 200;
-  grp.add(beam);
-  grp.rotation.order = 'YXZ';
-  grp.position.set(g.x, 0, g.z); grp.rotation.y = g.yaw;
-  scene.add(grp);
-  return { grp, mat, beamMat };
-});
-
-// ---------- coins (supply drops) ----------
-const coinGeo = new THREE.CylinderGeometry(2.6, 2.6, 0.6, 24); coinGeo.rotateX(Math.PI / 2);
-const coinMat = new THREE.MeshStandardMaterial({ color: '#ffcc33', emissive: '#a86a00', emissiveIntensity: 0.6, metalness: 0.55, roughness: 0.3 });
-const coinGlowMat = new THREE.SpriteMaterial({ map: softTex, color: '#ffd35a', blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 });
-const coins = [];
-for (let i = 0; i < 40; i++) {
-  const m = new THREE.Mesh(coinGeo, coinMat); m.castShadow = true;
-  const glow = new THREE.Sprite(coinGlowMat); glow.scale.setScalar(12); m.add(glow);
-  let p;
-  if (i < 16) {
-    const a = gates[i % N_GATES], b = gates[(i + 1) % N_GATES];
-    p = { x: lerp(a.x, b.x, 0.5) + rand(-25, 25), z: lerp(a.z, b.z, 0.5) + rand(-25, 25) };
-  } else p = freeSpot();
-  m.position.set(p.x, 0, p.z);
-  scene.add(m);
-  coins.push({ m, x: p.x, z: p.z, alive: true, respawn: 0, phase: rand(0, 6) });
-}
-
-// ---------- target barges ----------
-const targets = [];
-{
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  for (let i = 5; i > 0; i--) { g.fillStyle = i % 2 ? '#d22' : '#fff'; g.beginPath(); g.arc(64, 64, i * 12.5, 0, Math.PI * 2); g.fill(); }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const boardMat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 });
-  const hullMat = new THREE.MeshStandardMaterial({ color: '#3d4a3a', roughness: 0.8 });
-  const frameMat = new THREE.MeshStandardMaterial({ color: '#222', roughness: 0.8 });
-  for (let i = 0; i < 12; i++) {
-    const grp = new THREE.Group();
-    const h = new THREE.Mesh(new THREE.BoxGeometry(8, 2.2, 16), hullMat); h.position.y = 0.4; grp.add(h);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), boardMat); board.position.y = 7; grp.add(board);
-    const board2 = board.clone(); board2.rotation.y = Math.PI / 2; grp.add(board2);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 12, 6), frameMat); post.position.y = 6; grp.add(post);
-    grp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    grp.rotation.order = 'YXZ';
-    scene.add(grp);
-    const p = freeSpot(40);
-    targets.push({ grp, x: p.x, z: p.z, yaw: rand(0, 6), alive: true, respawn: 0, sink: 0, vx: rand(-1, 1), vz: rand(-1, 1) });
-  }
-}
 
 // ---------- particles: wake (instanced foam decals) ----------
 const WAKE_N = 1100;
@@ -1114,15 +1124,6 @@ function splashBurst(x, z, n, power, ring = 5) {
   }
   for (let i = 0; i < ring; i++) spawnWake(x + rand(-3, 3), z + rand(-3, 3), rand(-2, 2), rand(-2, 2), 6, 6, 4, 0.7);
 }
-// shell impact column — the iconic tall white splash
-function shellSplash(x, z) {
-  const y = waterHeight(x, z);
-  for (let i = 0; i < 140; i++) {
-    const a = rand(0, Math.PI * 2), r = rand(0, 3.5);
-    spawnSpray(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * rand(0.5, 4), rand(14, 34), Math.sin(a) * rand(0.5, 4), rand(1.6, 3.2), 0.95, 0.97, 1, 0.4);
-  }
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; spawnWake(x, z, Math.cos(a) * 7, Math.sin(a) * 7, 6, 5, 5, 0.9); }
-}
 
 // ---------- smoke / fire sprites ----------
 const SMOKE_N = 260;
@@ -1139,27 +1140,6 @@ function spawnSmoke(x, y, z, vx, vy, vz, s0, grow, life, op, color = '#555', add
   p.mat.color.set(color); p.mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending; p.mat.rotation = rng() * 6.28;
   p.s.visible = true;
 }
-function explosion(x, y, z, big = 1) {
-  for (let i = 0; i < 6; i++) spawnSmoke(x + rand(-2, 2), y + rand(0, 3), z + rand(-2, 2), rand(-3, 3), rand(3, 9), rand(-3, 3), 6 * big, 10 * big, 0.6, 1, '#ffb040', true);
-  for (let i = 0; i < 8; i++) spawnSmoke(x + rand(-3, 3), y + rand(0, 4), z + rand(-3, 3), rand(-2, 2), rand(2, 5), rand(-2, 2), 6 * big, 9 * big, rand(4, 7), 0.75, '#3a3a3a');
-  for (let i = 0; i < 60; i++) spawnSpray(x, y + 1, z, rand(-14, 14), rand(5, 22), rand(-14, 14), rand(0.8, 1.8), 1, rand(0.4, 0.7), 0.15);
-  flashLight.position.set(x, y + 6, z); flashLight.intensity = 60000 * big;
-}
-
-// ---------- shells ----------
-const shells = [];
-{
-  const geo = new THREE.SphereGeometry(0.5, 8, 6);
-  const mat = new THREE.MeshBasicMaterial({ color: '#ffd28a', fog: false });
-  for (let i = 0; i < 40; i++) {
-    const m = new THREE.Mesh(geo, mat); m.visible = false;
-    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: '#ffaa55', blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 }));
-    g.scale.setScalar(4); m.add(g);
-    scene.add(m);
-    shells.push({ m, alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0 });
-  }
-}
-const SHELL_V = 150, G = 9.8;
 
 // ---------- rain ----------
 const RAIN_N = 2200;
@@ -1217,7 +1197,7 @@ const sfx = {
     const c = (this.ctx = new C());
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.6; this.master.connect(c.destination);
     const comp = c.createDynamicsCompressor(); comp.connect(this.master); this.out = comp;
-    // engine: deep turbine rumble
+    // engine: low diesel rumble
     this.elp = c.createBiquadFilter(); this.elp.type = 'lowpass'; this.elp.frequency.value = 200; this.elp.Q.value = 1.5;
     this.eg = c.createGain(); this.eg.gain.value = 0;
     this.o1 = c.createOscillator(); this.o1.type = 'sawtooth';
@@ -1269,23 +1249,11 @@ const sfx = {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(this.out); o.start(t); o.stop(t + dur + 0.05);
   },
-  cannon(main) {
-    if (main) { this.burst(2.2, 260, 1.0); this.burst(0.25, 2200, 0.5, 'highpass'); this.tone(48, 1.0, 0.9, 'sine', 0, 0.45); }
-    else { this.burst(0.9, 600, 0.6); this.tone(90, 0.4, 0.4, 'sine', 0, 0.5); }
-  },
-  distSplash(dist) { this.burst(1.2, 500, clamp(0.5 - dist / 3000, 0.03, 0.5), 'lowpass', dist / 340 * 0.5); },
-  boom(dist) { this.burst(1.8, 300, clamp(0.9 - dist / 2500, 0.05, 0.9), 'lowpass', dist / 340 * 0.5); },
   splash(v) { this.burst(0.6 + v * 0.6, 500 + v * 500, 0.15 + v * 0.35); },
   crash() { this.burst(1.2, 200, 0.9); this.tone(40, 0.8, 0.7, 'sine', 0, 0.5); this.burst(0.6, 1500, 0.3, 'bandpass'); },
-  coin() { this.tone(988, 0.12, 0.25, 'square'); this.tone(1318, 0.3, 0.22, 'square', 0.08); },
-  gate() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.25, 0.18, 'triangle', i * 0.06)); },
-  lap() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 0.2, 'triangle', i * 0.1)); },
+  chime() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.25, 0.18, 'triangle', i * 0.06)); },
+  stamp() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 0.2, 'triangle', i * 0.1)); },
   horn() { this.tone(110, 1.6, 0.35, 'sawtooth'); this.tone(165, 1.6, 0.2, 'sawtooth'); },
-  enemyGun(dist) { this.burst(1.1, 360, clamp(0.6 - dist / 2600, 0.04, 0.55), 'lowpass', (dist / 340) * 0.5); this.tone(70, 0.6, clamp(0.4 - dist / 3000, 0.02, 0.4), 'sine', (dist / 340) * 0.5, 0.5); },
-  whistle() { this.tone(1500, 1.15, 0.07, 'sine', 0, 0.3); },
-  hit() { this.burst(1.5, 700, 1.0); this.tone(55, 1.0, 0.9, 'sine', 0, 0.4); this.burst(0.35, 3000, 0.45, 'highpass'); },
-  alarm() { [880, 660, 880].forEach((f, i) => this.tone(f, 0.16, 0.1, 'square', i * 0.18)); },
-  launch(dist) { this.burst(0.5, 1200, clamp(0.35 - dist / 2500, 0.02, 0.35), 'bandpass', (dist / 340) * 0.5); },
   fwLaunch(small) { this.tone(small ? 900 : 500, small ? 0.8 : 1.6, 0.05, 'sine', 0, small ? 2.2 : 3.2); this.burst(0.3, 1500, 0.15, 'bandpass'); },
   fwBoom(dist, small) {
     const d = (dist / 340) * 0.6, v = clamp((small ? 0.5 : 0.9) - dist / 2500, 0.05, 0.9);
@@ -1307,21 +1275,20 @@ const touch = { active: false, steer: 0, thr: 0, boost: false };
 const mouse = { x: 0, y: 0.15, has: false };
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
-  if (state.mode === 'menu' && e.code === 'Enter') { startGame(TOUR ? 'tour' : 'battle'); return; }
-  if (state.game === 'tour' && state.mode === 'play') {
+  if (e.repeat) return;
+  if (state.mode === 'menu' && e.code === 'Enter') { startGame(); return; }
+  if (state.mode === 'play') {
     if (e.code === 'KeyL') { toggleTourList(); return; }
     if (e.code === 'Escape' && closeTourUI()) return;
   }
-  if (BT.over && e.code === 'Enter') { startGame('battle'); return; }
   if (state.mode !== 'play' && state.mode !== 'pause') return;
   switch (e.code) {
     case 'KeyC': cycleCam(); break;
     case 'KeyT': cycleWeather(); break;
     case 'KeyN': skipTime(); break;
     case 'KeyM': sfx.toggle(); break;
-    case 'KeyR': if (BT.on) { if (BT.over) startGame('battle'); } else if (state.game === 'race') resetShip(); break;
+    case 'KeyR': returnToPort(); break;
     case 'KeyH': sfx.horn(); break;
     case 'KeyP': case 'Escape': togglePause(); break;
   }
@@ -1335,14 +1302,15 @@ canvas.addEventListener('pointermove', (e) => {
   mouse.has = true;
 });
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' && e.button === 0 && state.mode === 'play') fireMain();
-  if (e.pointerType === 'mouse' && e.button === 2 && state.mode === 'play') fireSecondary();
+  if (e.pointerType !== 'mouse' || state.mode !== 'play') return;
+  if (e.button === 0) fireBig();
+  if (e.button === 2) fireSmall();
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.querySelectorAll('#toolbar button').forEach((b) => b.addEventListener('click', (e) => {
   e.currentTarget.blur();
-  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: () => (BT.on ? startGame('battle') : resetShip()) })[b.dataset.act]();
+  ({ cam: cycleCam, weather: cycleWeather, time: skipTime, sound: () => sfx.toggle(), reset: returnToPort, pause: togglePause })[b.dataset.act]();
 }));
 
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -1366,21 +1334,20 @@ if (isTouch) {
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
   };
   hold($('tBoost'), 'boost');
-  $('tFire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireMain(); });
+  $('tFire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireBig(); });
 }
 
-// ---------- game state ----------
+// ---------- voyage state ----------
 const state = {
-  mode: 'menu', game: TOUR ? 'tour' : 'battle', camMode: 0, weather: 0,
+  mode: 'menu', camMode: 0, weather: 0,
   tod: 16.4, todSpeed: 24 / 480, skip: 0,
   storm: 0, cloud: 0.35, shake: 0, flash: 0, nextLightning: 6,
-  coins: 0, kills: 0, reload: 1, reload2: 1,
-  race: { next: 0, started: false, startT: 0, best: store.get('tb_best_yamato', null) },
+  reload: 1, reload2: 1,
 };
 const WEATHERS = [
   { name: '晴朗', amp: 0.42, cloud: 0.32, storm: 0 },
-  { name: '起浪', amp: 0.8, cloud: 0.6, storm: 0.25 },
-  { name: '暴風雨', amp: 1.2, cloud: 0.98, storm: 1 },
+  { name: '起風', amp: 0.8, cloud: 0.6, storm: 0.25 },
+  { name: '颱風天', amp: 1.2, cloud: 0.98, storm: 1 },
 ];
 const B = {
   x: START.x, z: START.z, y: 0, vy: 0, yaw: START.yaw, yawRate: 0,
@@ -1392,78 +1359,30 @@ let aimValid = false;
 
 function resetShip() {
   Object.assign(B, { x: START.x, z: START.z, y: waterHeight(START.x, START.z) - 0.4, vy: 0, yaw: START.yaw, yawRate: 0, vx: 0, vz: 0, pitch: 0, roll: 0 });
-  state.race.next = 0; state.race.started = false;
   snapCamera();
 }
-function cycleCam() { state.camMode = (state.camMode + 1) % 4; toast(['追蹤視角', '近距離', '艦橋視角', '電影視角'][state.camMode], '', 'cyan', 900); }
-function cycleWeather() { state.weather = (state.weather + 1) % 3; toast(WEATHERS[state.weather].name, state.weather === 2 ? '小心大浪！' : '', state.weather === 2 ? 'hot' : 'cyan', 1400); }
-function skipTime() { state.skip = 3; toast('時間快轉 ⏩', '', 'cyan', 900); }
+function returnToPort() { resetShip(); toast('回到基隆港', '從頭出發也沒關係，集章紀錄都還在', 'cyan', 1600); }
+function cycleCam() { state.camMode = (state.camMode + 1) % 4; toast(['跟隨視角', '近距離', '駕駛台視角', '環繞鏡頭'][state.camMode], '', 'cyan', 900); }
+function cycleWeather() { state.weather = (state.weather + 1) % 3; toast(WEATHERS[state.weather].name, state.weather === 2 ? '浪很大，慢慢開' : '', state.weather === 2 ? 'hot' : 'cyan', 1400); }
+function skipTime() { state.skip = 3; toast('時間快轉', '', 'cyan', 900); }
 function togglePause() {
   if (state.mode === 'play') { state.mode = 'pause'; $('pause').classList.remove('hidden'); if (sfx.ctx) sfx.ctx.suspend(); }
   else if (state.mode === 'pause') { state.mode = 'play'; $('pause').classList.add('hidden'); if (sfx.ctx) sfx.ctx.resume(); }
 }
-function setGameKind(kind) {
-  state.game = kind;
-  BT.on = kind === 'battle';
-  $('race').classList.toggle('hidden', kind !== 'race');
-  $('battle').classList.toggle('hidden', kind !== 'battle');
-  $('tour').classList.toggle('hidden', kind !== 'tour');
-  if (kind !== 'tour') closeTourUI();
-  for (const t of targets) { const on = kind === 'race'; t.alive = on; t.sink = 0; t.respawn = 0; t.grp.visible = on; t.grp.rotation.z = 0; }
-  if (!BT.on) clearBattle();
-}
-function startGame(kind = 'battle') {
+function startGame() {
   sfx.init();
   state.mode = 'play';
   $('menu').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('pause').classList.add('hidden');
   if (isTouch) $('touch').classList.remove('hidden');
-  setGameKind(kind);
-  if (BT.on) {
-    resetBattle();
-    toast('大和 出擊！', '敵艦隊來襲 · 準星靠近敵艦會自動鎖定並計算提前量', 'gold', 3200);
-  } else if (kind === 'tour') {
-    resetShip();
-    startTour();
-  } else {
-    resetShip();
-    toast('大和 出擊！', '穿過金色浮環開始計時 · 滑鼠瞄準、左鍵開砲', 'gold', 2600);
-  }
+  resetShip();
+  startTour();
   sfx.horn();
 }
-function backToMenu() {
-  clearBattle();
-  BT.on = false; BT.over = false;
-  state.mode = 'menu';
-  $('hud').classList.add('hidden');
-  $('touch').classList.add('hidden');
-  $('menu').classList.remove('hidden');
-}
-if (TOUR) {
-  document.title = '台灣環島遊輪';
-  document.querySelector('#menu h1').innerHTML = 'CRUISE<span>台灣環島遊輪</span>';
-  document.querySelector('#menu .controls').innerHTML = [
-    ['<kbd>W</kbd><kbd>S</kbd>', '前進 / 倒車'], ['<kbd>A</kbd><kbd>D</kbd>', '轉舵'],
-    ['<kbd>滑鼠</kbd>', '選擇煙火位置'], ['<kbd>左鍵</kbd><kbd>F</kbd>', '放大煙火'],
-    ['<kbd>右鍵</kbd>', '小煙火'], ['<kbd>Shift</kbd>', '加速'],
-    ['<kbd>L</kbd>', '景點地圖'], ['<kbd>C</kbd>', '視角 &nbsp;<kbd>H</kbd> 汽笛'],
-    ['<kbd>T</kbd>', '天氣 &nbsp;<kbd>N</kbd> 時間'], ['<kbd>R</kbd>', '回基隆 &nbsp;<kbd>P</kbd> 暫停'],
-  ].map(([k, t]) => `<div>${k} ${t}</div>`).join('');
-  document.querySelectorAll('.barrow span')[2].textContent = '煙火';
-  $('tFire').textContent = '煙火';
-  $('kicker').textContent = 'TAIWAN COAST TOUR · 台灣環島';
-  $('menuSub').innerHTML = '搭乘觀光遊輪環繞台灣：從基隆出港，沿著海岸線拜訪 22 個海岸與離島景點。<br/>開到金色光柱就算抵達，可以打開官方觀光網站和 Google 地圖，晚上記得放煙火！';
-  $('startBtn').textContent = '出航 SET SAIL';
-  $('raceBtn').textContent = '海戰模式 BATTLE';
-  $('tourBtn').textContent = '計時賽 TIME TRIAL';
-  $('menuHint').textContent = '按 L 打開全台景點地圖、點選下一站 · 集章紀錄會保存在這台裝置';
-}
-$('startBtn').addEventListener('click', () => startGame(TOUR ? 'tour' : 'battle'));
-$('raceBtn').addEventListener('click', () => (TOUR ? (location.href = location.pathname) : startGame('race')));
-$('tourBtn').addEventListener('click', () => (TOUR ? startGame('race') : (location.href = location.pathname + '?tour')));
-$('retryBtn').addEventListener('click', () => startGame('battle'));
-$('menuBtn').addEventListener('click', backToMenu);
+$('startBtn').addEventListener('click', () => startGame());
+$('passportBtn').addEventListener('click', () => { startGame(); toggleTourList(true); });
+$('pause').addEventListener('click', togglePause);
 
 let toastTimer = 0;
 function toast(text, sub = '', cls = '', ms = 1500) {
@@ -1472,7 +1391,6 @@ function toast(text, sub = '', cls = '', ms = 1500) {
   void t.offsetWidth; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
-const fmt = (s) => { if (s == null) return '--'; const m = Math.floor(s / 60), r = s - m * 60; return `${String(m).padStart(2, '0')}:${r.toFixed(2).padStart(5, '0')}`; };
 
 // ---------- environment ----------
 const C = (h) => new THREE.Color(h);
@@ -1543,9 +1461,8 @@ function updateEnvironment(dt) {
   parts.searchlight.intensity = lights * 12000;
   parts.navGlow.forEach((m) => (m.opacity = lights));
   oceanUniforms.uHeadOn.value = lights;
-  lighthouse.beamMat.opacity = lights * 0.1;
-  lighthouse.lampMat.emissiveIntensity = 0.3 + lights * 3;
-  lighthouse.beam.rotation.y = time * 0.7;
+  for (const b of beacons) { b.beamMat.opacity = lights * 0.08; b.lampMat.emissiveIntensity = 0.3 + lights * 3; b.beam.rotation.y = time * 0.7 + b.ph; }
+  for (const m of towns) m.emissiveIntensity = lights * 0.07;
   renderer.toneMappingExposure = lerp(0.95, 1.15, nightF);
 
   rainMat.opacity = smooth(0.5, 1, st) * 0.55;
@@ -1560,21 +1477,21 @@ function updateEnvironment(dt) {
 }
 
 // ---------- ship physics ----------
-// tuned for a heavy battleship: ~27 kn flank, ~40 kn on "boiler overdrive"
+// a big, unhurried cruise ship: ~27 kn flank, ~40 kn with the boost
 const ACC = 4.0, DRAG = 0.0094, LIN = 0.05;
 const HULL_CIRCLES = [[-28, 4.2], [-14, 5.4], [0, 5.6], [14, 5.2], [27, 3.6]];
 let wakeTimer = 0, sprayTimer = 0, smokeTimer = 0;
 function updateShip(dt) {
   const playing = state.mode === 'play';
   let thrIn = 0, steerIn = 0, boostIn = false;
-  if (playing && !BT.over) {
+  if (playing) {
     thrIn = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
     steerIn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     boostIn = !!(keys.ShiftLeft || keys.ShiftRight || touch.boost);
     if (touch.active) { thrIn = clamp(touch.thr * 1.3, -1, 1); steerIn = clamp(touch.steer * 1.2, -1, 1); }
-    if (keys.KeyF || keys.Space) fireMain();
+    if (keys.KeyF || keys.Space) fireBig();
   } else if (!playing) { thrIn = 0.6; steerIn = 0.35; }
-  // engine telegraph is slow on a battleship
+  // engine telegraph is slow on a big ship
   B.throttle = damp(B.throttle, thrIn, 1.3, dt);
   B.steer = damp(B.steer, steerIn, 1.6, dt);
 
@@ -1602,7 +1519,7 @@ function updateShip(dt) {
     if (ex > 0 || ez > 0) {
       B.vx -= Math.sign(B.x) * ex * 0.06 * dt * 60 * dt; B.vz -= Math.sign(B.z) * ez * 0.06 * dt * 60 * dt;
       B.x -= Math.sign(B.x) * Math.min(ex, 6 * dt); B.z -= Math.sign(B.z) * Math.min(ez, 6 * dt);
-      if (playing && !state._edgeWarned) { state._edgeWarned = true; toast('離開作戰海域', '請返航', 'hot', 1200); setTimeout(() => (state._edgeWarned = false), 3000); }
+      if (playing && !state._edgeWarned) { state._edgeWarned = true; toast('已到航行範圍邊界', '洋流把船推回來了', 'hot', 1200); setTimeout(() => (state._edgeWarned = false), 3000); }
     }
   }
   B.speed = Math.hypot(B.vx, B.vz); B.vF = vF;
@@ -1620,7 +1537,7 @@ function updateShip(dt) {
         B.vx -= nx * vn * 1.2; B.vz -= nz * vn * 1.2;
         B.vx *= 0.8; B.vz *= 0.8;
         B.yawRate += (oz > 0 ? 1 : -1) * (nx * rx + nz * rz) * vn * 0.004;
-        if (-vn > 1.5) { state.shake = Math.min(1, -vn / 8); sfx.crash(); splashBurst(px - nx * 3, pz - nz * 3, 50, 7); if (playing) toast('擱淺！', '小心島嶼', 'hot', 900); }
+        if (-vn > 1.5) { state.shake = Math.min(1, -vn / 8); sfx.crash(); splashBurst(px - nx * 3, pz - nz * 3, 50, 7); if (playing) toast('小心觸礁！', '離岸邊遠一點', 'hot', 900); }
       }
     };
     for (const is of islands) {
@@ -1628,8 +1545,7 @@ function updateShip(dt) {
       if (Math.abs(dx) > is.r * 1.4 + 10 || Math.abs(dz) > is.r * 1.4 + 10) continue;
       solve(is.x, is.z, islandR(is, Math.atan2(dz, dx)) * 0.98 + rad);
     }
-    for (const r of rocks) solve(r.x, r.z, r.r + rad);
-    if (TOUR) {
+    {
       const sd = landSD(px, pz);
       if (sd > -rad) {
         // treat the coast locally as a huge circle whose edge passes through the contact point
@@ -1638,7 +1554,6 @@ function updateShip(dt) {
         solve(px - nx * (Rv - pen), pz - nz * (Rv - pen), Rv);
       }
     }
-    for (const t of targets) if (t.alive) solve(t.x, t.z, 6 + rad);
   }
 
   // buoyancy & orientation (long hull averages the short chop)
@@ -1659,15 +1574,8 @@ function updateShip(dt) {
 
   ship.position.set(B.x, B.y, B.z);
   ship.rotation.set(-B.pitch, B.yaw, B.roll);
-  if (BT.over) {
-    // going down by the bow, listing to port
-    const k = Math.min(BT.overT, 14);
-    ship.position.y -= k * k * 0.09;
-    ship.rotation.z += k * 0.045;
-    ship.rotation.x += k * 0.018;
-  }
 
-  // ensign flutter
+  // pennant flutter
   const fp = parts.flag.geometry.attributes.position;
   for (let i = 0; i < fp.count; i++) { const x = fp.getX(i); fp.setZ(i, Math.sin(x * 3 + time * (6 + B.speed * 0.3)) * 0.15 * x); }
   fp.needsUpdate = true;
@@ -1712,847 +1620,46 @@ function updateShip(dt) {
   sfx.update(sp, B.throttle, B.boosting ? 1 : 0, state.storm);
 }
 
-// ---------- gunnery ----------
+// ---------- fireworks aiming ----------
 const raycaster = new THREE.Raycaster();
 const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _ndc = new THREE.Vector2();
-const MAX_RANGE = 1900;
+const AIM_MIN = 80, AIM_MAX = 350;
 function updateAim(dt) {
   aimValid = false;
   if (state.mode !== 'play') { reticle.visible = false; return; }
-  if (state.camMode === 3) { reticle.visible = false; }
   if (mouse.has && !isTouch) _ndc.set(mouse.x, mouse.y); else _ndc.set(0, 0.12);
   raycaster.setFromCamera(_ndc, camera);
   const hit = raycaster.ray.intersectPlane(waterPlane, tmpV);
   let dx, dz;
   if (hit) { dx = tmpV.x - B.x; dz = tmpV.z - B.z; }
-  else { dx = raycaster.ray.direction.x; dz = raycaster.ray.direction.z; const l = Math.hypot(dx, dz) || 1; dx = dx / l * MAX_RANGE; dz = dz / l * MAX_RANGE; }
+  else { dx = raycaster.ray.direction.x; dz = raycaster.ray.direction.z; const l = Math.hypot(dx, dz) || 1; dx = dx / l * AIM_MAX; dz = dz / l * AIM_MAX; }
   let dist = Math.hypot(dx, dz);
-  if (dist > MAX_RANGE) { dx *= MAX_RANGE / dist; dz *= MAX_RANGE / dist; dist = MAX_RANGE; }
-  if (dist < 80) { const l = dist || 1; dx = dx / l * 80; dz = dz / l * 80; dist = 80; }
-  if (TOUR && dist > 350) { dx *= 350 / dist; dz *= 350 / dist; dist = 350; }
+  if (dist > AIM_MAX) { dx *= AIM_MAX / dist; dz *= AIM_MAX / dist; dist = AIM_MAX; }
+  if (dist < AIM_MIN) { const l = dist || 1; dx = dx / l * AIM_MIN; dz = dz / l * AIM_MIN; dist = AIM_MIN; }
   aim.set(B.x + dx, 0, B.z + dz);
-  // lock-on: snap to the nearest enemy near the cursor and lead it
-  const lockE = findLock(aim, dist);
-  BT.lock = lockE;
-  if (lockE) {
-    leadPoint(lockE, aim);
-    dist = Math.hypot(aim.x - B.x, aim.z - B.z);
-  }
   aim.y = waterHeight(aim.x, aim.z) + 0.3;
-  reticle.material.color.set(lockE || TOUR ? '#ffcf4a' : '#ff5a3d');
   reticle.visible = state.camMode !== 3;
   reticle.position.copy(aim);
-  const sc = 1 + dist / 300;
-  reticle.scale.setScalar(sc);
+  reticle.scale.setScalar(1 + dist / 300);
   reticle.rotation.y += dt * 0.8;
   aimValid = true;
-
-  // turret training
-  const shipYaw = B.yaw;
-  let readyCount = 0;
-  for (const t of parts.turrets) {
-    t.grp.getWorldPosition(_p);
-    const ddx = aim.x - _p.x, ddz = aim.z - _p.z;
-    const worldYaw = Math.atan2(ddx, ddz);
-    let rel = wrapAngle(worldYaw - shipYaw - t.base);
-    const limit = 2.55;
-    const inArc = Math.abs(rel) < limit;
-    rel = clamp(rel, -limit, limit);
-    const step = (t.main ? 0.75 : 1.2) * dt;
-    t.yaw += clamp(wrapAngle(rel - t.yaw), -step, step);
-    t.yawG.rotation.y = t.base + t.yaw;
-    const d = Math.hypot(ddx, ddz);
-    const elev = solveElev(d, t.main ? SHELL_V : SHELL_V * 0.9, Math.max(1, _p.y + 2 - aim.y));
-    t.elev = damp(t.elev, elev, 3, dt);
-    t.pitch.rotation.x = -t.elev;
-    t.ready = inArc && Math.abs(wrapAngle(rel - t.yaw)) < 0.05;
-    if (t.main && t.ready) readyCount++;
-  }
-  state.mainReady = readyCount;
-  if (TOUR) { $('aimInfo').textContent = `🎆 煙火 · ${Math.round(dist)} m`; return; }
-  $('aimInfo').textContent = `${lockE ? '🎯 鎖定 ' + lockE.T.name + ' · ' : ''}${Math.round(dist)} m · ${readyCount}/3 砲塔`;
+  $('aimInfo').textContent = `煙火落點 ${Math.round(dist)} m`;
 }
-function fireTurret(t) {
-  const shipYaw = B.yaw;
-  const yawW = shipYaw + t.base + t.yaw;
-  t.muzzles.forEach((mz, i) => {
-    const s = shells.find((s) => !s.alive);
-    mz.getWorldPosition(_p);
-    const delay = i * 0.06;
-    const el = t.elev + rand(-0.004, 0.004);
-    const yw = yawW + rand(-0.006, 0.006);
-    const v = (t.main ? SHELL_V : SHELL_V * 0.9) * (1 + rand(-0.008, 0.008));
-    if (s) {
-      Object.assign(s, { alive: true, x: _p.x, y: _p.y, z: _p.z, vx: Math.sin(yw) * Math.cos(el) * v + B.vx, vy: Math.sin(el) * v, vz: Math.cos(yw) * Math.cos(el) * v + B.vz, t: -delay, main: t.main });
-      s.m.position.set(_p.x, _p.y, _p.z); s.m.visible = false;
-    }
-    // muzzle blast: flash + smoke cloud
-    const dx = Math.sin(yw), dz = Math.cos(yw);
-    const big = t.main ? 1 : 0.45;
-    spawnSmoke(_p.x + dx * 3, _p.y, _p.z + dz * 3, dx * 30 * big, 2, dz * 30 * big, 4 * big, 18 * big, 0.25, 1, '#ffc060', true);
-    for (let k = 0; k < 3; k++) spawnSmoke(_p.x + dx * (4 + k * 4) * big, _p.y + rand(-1, 1), _p.z + dz * (4 + k * 4) * big, dx * rand(6, 14) * big + rand(-1, 1), rand(0.5, 2), dz * rand(6, 14) * big + rand(-1, 1), 5 * big, 9 * big, rand(3, 5), 0.6, '#d8d4cc');
-    // pressure wave flattens the sea under the guns
-    if (t.main) spawnWake(_p.x + dx * 10, _p.z + dz * 10, dx * 3, dz * 3, 12, 8, 2.5, 0.6);
-  });
-  flashLight.position.copy(_p); flashLight.intensity = t.main ? 80000 : 15000;
-  if (t.main) {
-    // recoil heels the ship away from the broadside
-    const side = Math.sin(t.base + t.yaw);
-    B.rollKick += side * 0.035;
-    state.shake = Math.max(state.shake, 0.35);
-  }
+function fireBig() {
+  if (state.mode !== 'play' || state.reload < 1 || !aimValid) return;
+  state.reload = 0; launchFirework(false);
 }
-function fireMain() {
-  if (state.mode !== 'play' || BT.over || state.reload < 1 || !aimValid) return;
-  if (TOUR) { state.reload = 0; launchFirework(false); return; }
-  const ready = parts.turrets.filter((t) => t.main && t.ready);
-  if (!ready.length) { if (!state._warned) { toast('砲塔尚未就位', '把準星移到砲塔射界內', 'hot', 900); state._warned = true; setTimeout(() => (state._warned = false), 1500); } return; }
-  state.reload = 0;
-  ready.forEach(fireTurret);
-  sfx.cannon(true);
+function fireSmall() {
+  if (state.mode !== 'play' || state.reload2 < 1 || !aimValid) return;
+  state.reload2 = 0; launchFirework(true);
 }
-function fireSecondary() {
-  if (state.mode !== 'play' || BT.over || state.reload2 < 1 || !aimValid) return;
-  if (TOUR) { state.reload2 = 0; launchFirework(true); return; }
-  const ready = parts.turrets.filter((t) => !t.main && t.ready);
-  if (!ready.length) return;
-  state.reload2 = 0;
-  ready.forEach(fireTurret);
-  sfx.cannon(false);
-}
-function updateShells(dt) {
-  state.reload = Math.min(1, state.reload + dt / (TOUR ? 1.1 : 3.0));
-  state.reload2 = Math.min(1, state.reload2 + dt / (TOUR ? 0.45 : 1.2));
-  for (const s of shells) {
-    if (!s.alive) continue;
-    s.t += dt;
-    if (s.t < 0) continue;
-    s.m.visible = true;
-    s.vy -= G * dt;
-    s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    s.m.position.set(s.x, s.y, s.z);
-    if (rng() < 0.6) spawnSpray(s.x, s.y, s.z, rand(-0.5, 0.5), rand(-0.5, 0.5), rand(-0.5, 0.5), 0.5, 0.9, 0.55, 0.25);
-    const dist = Math.hypot(s.x - camera.position.x, s.z - camera.position.z);
-    // enemy warships & torpedoes
-    let done = shellVsEnemies(s, dist);
-    if (!done) for (const t of targets) {
-      if (!t.alive) continue;
-      const r = s.main ? 14 : 9;
-      if (Math.hypot(s.x - t.x, s.z - t.z) < r && s.y < waterHeight(t.x, t.z) + 14) {
-        t.alive = false; t.sink = 0; t.respawn = 25;
-        explosion(t.x, waterHeight(t.x, t.z) + 2, t.z, 1.2);
-        shellSplash(s.x, s.z);
-        sfx.boom(dist);
-        state.kills++;
-        toast('命中！', `擊沉標靶 ${state.kills}`, 'gold', 1400);
-        B.nitro = Math.min(1, B.nitro + 0.15);
-        done = true; break;
-      }
-    }
-    if (!done) {
-      const th = terrainHeight(s.x, s.z);
-      if (th > -Infinity && s.y < th) {
-        explosion(s.x, th, s.z, s.main ? 1 : 0.5); sfx.boom(dist); done = true;
-      } else if (s.y < waterHeight(s.x, s.z)) {
-        if (s.main) shellSplash(s.x, s.z); else splashBurst(s.x, s.z, 40, 10, 4);
-        sfx.distSplash(dist); done = true;
-      }
-    }
-    if (done || s.t > 30) { s.alive = false; s.m.visible = false; }
-  }
-}
-
-// ---------- naval combat (battle mode) ----------
-// Elevation that lands a shell fired from height h at horizontal distance D.
-function solveElev(D, v, h) {
-  let lo = -0.06, hi = 0.785;
-  for (let i = 0; i < 22; i++) {
-    const m = (lo + hi) / 2, vs = v * Math.sin(m), vc = v * Math.cos(m);
-    const R = (vc * (vs + Math.sqrt(Math.max(0, vs * vs + 2 * G * h)))) / G;
-    if (R < D) lo = m; else hi = m;
-  }
-  return (lo + hi) / 2;
-}
-// distance from a point to a hull's keel line (capsule test)
-function keelDist(px, pz, cx, cz, fx, fz, half) {
-  const dx = px - cx, dz = pz - cz;
-  const along = clamp(dx * fx + dz * fz, -half, half);
-  return Math.hypot(dx - fx * along, dz - fz * along);
-}
-const playerKeel = (x, z) => keelDist(x, z, B.x, B.z, Math.sin(B.yaw), Math.cos(B.yaw), 33);
-
-const ETYPES = {
-  dd: { key: 'dd', name: '驅逐艦', len: 26, beam: 2.6, hp: 2, speed: 14, turn: 0.32, range: [240, 470], gunEvery: 3.6, gunN: 1, gunDmg: 3, gunV: 115, torpEvery: 12, score: 100, col: '#56606a' },
-  ca: { key: 'ca', name: '巡洋艦', len: 40, beam: 3.6, hp: 5, speed: 10.5, turn: 0.2, range: [420, 720], gunEvery: 5.5, gunN: 3, gunDmg: 6, gunV: 135, torpEvery: 0, score: 250, col: '#646c73' },
-  bb: { key: 'bb', name: '敵旗艦', len: 60, beam: 5.0, hp: 26, speed: 7.5, turn: 0.12, range: [520, 880], gunEvery: 6.5, gunN: 6, gunDmg: 8, gunV: 150, torpEvery: 0, score: 1500, col: '#4b5258' },
-};
-const enemyTemplates = {};
-function enemyTemplate(T) {
-  if (enemyTemplates[T.key]) return enemyTemplates[T.key];
-  const grp = new THREE.Group();
-  const L = T.len, W = T.beam, h = L / 2, hh = 1.6 + L * 0.04, deckY = hh - 1.2;
-  const M = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
-  const hullM = M(T.col), darkM = M('#24282c'), lightM = M('#8f979e'), redM = M('#6e2a22');
-  const add = (geo, mat, x, y, z, parent = grp) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  const box = (w, hgt, d) => new THREE.BoxGeometry(w, hgt, d);
-  const cyl = (a, b, hgt, s = 10) => new THREE.CylinderGeometry(a, b, hgt, s);
-  const sh = new THREE.Shape();
-  sh.moveTo(0, h);
-  sh.quadraticCurveTo(W * 0.85, h * 0.55, W, h * 0.1);
-  sh.lineTo(W * 0.95, -h * 0.7);
-  sh.quadraticCurveTo(W * 0.7, -h, 0, -h);
-  sh.quadraticCurveTo(-W * 0.7, -h, -W * 0.95, -h * 0.7);
-  sh.lineTo(-W, h * 0.1);
-  sh.quadraticCurveTo(-W * 0.85, h * 0.55, 0, h);
-  const hg = new THREE.ExtrudeGeometry(sh, { depth: hh, bevelEnabled: false, curveSegments: 10 });
-  hg.rotateX(Math.PI / 2); hg.translate(0, deckY, 0);
-  add(hg, hullM, 0, 0, 0);
-  const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 10 });
-  bg.rotateX(Math.PI / 2); bg.scale(1.02, 1, 1.005); bg.translate(0, -0.05, 0);
-  add(bg, redM, 0, 0, 0); // boot-top stripe at the waterline
-  // superstructure
-  const sH = L * 0.06 + 1;
-  add(box(W * 1.1, sH, L * 0.24), hullM, 0, deckY + sH / 2, L * 0.06);
-  add(box(W * 0.95, 1.6, L * 0.07), lightM, 0, deckY + sH + 0.8, L * 0.14);
-  add(box(W * 0.97, 0.4, L * 0.072), darkM, 0, deckY + sH + 1.1, L * 0.14);
-  if (T.key !== 'dd') add(box(W * 0.7, 2.6 + L * 0.03, L * 0.06), hullM, 0, deckY + sH + 2.9, L * 0.12);
-  add(cyl(0.12, 0.16, L * 0.2, 6), darkM, 0, deckY + sH + L * 0.12, L * 0.11);
-  const funnels = T.key === 'dd' ? [-L * 0.02, -L * 0.12] : [-L * 0.06];
-  for (const fz of funnels) {
-    const f = add(cyl(W * 0.26, W * 0.32, L * 0.1 + 1.5, 12), hullM, 0, deckY + sH + L * 0.03, fz);
-    f.rotation.x = -0.2;
-    add(cyl(W * 0.27, W * 0.27, 0.4, 12), darkM, 0, deckY + sH + L * 0.08 + 0.7, fz - 0.4).rotation.x = -0.2;
-  }
-  // turrets that train on the player
-  const tz = T.key === 'dd' ? [h * 0.58, -h * 0.62] : [h * 0.62, h * 0.4, -h * 0.6];
-  const nb = T.key === 'dd' ? 1 : T.key === 'ca' ? 2 : 3;
-  const ts = T.key === 'bb' ? 1.25 : 1;
-  tz.forEach((z, i) => {
-    const raised = T.key !== 'dd' && i === 1 ? 1.2 : 0;
-    const g = new THREE.Group(); g.position.set(0, deckY + raised, z); grp.add(g);
-    g.userData.turret = true; g.userData.base = z < 0 ? Math.PI : 0;
-    g.rotation.y = g.userData.base;
-    add(box(W * 0.9 * ts, 1.2 * ts, W * 1.05 * ts), hullM, 0, 0.6 * ts, 0, g);
-    for (let b = 0; b < nb; b++) {
-      const bx = (b - (nb - 1) / 2) * 0.55 * ts;
-      const bl = L * 0.07 + 2;
-      const bar = add(cyl(0.12 * ts, 0.17 * ts, bl, 6), darkM, bx, 0.75 * ts, W * 0.5 * ts + bl / 2, g);
-      bar.rotation.x = Math.PI / 2 - 0.05;
-    }
-  });
-  grp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  enemyTemplates[T.key] = grp;
-  return grp;
-}
-
-const enemies = [];
-const BT = {
-  on: false, phase: 'break', timer: 0, wave: 0, hp: 100, maxHp: 100,
-  score: 0, combo: 1, comboT: 0, best: store.get('tb_battle_best', 0), bestWave: store.get('tb_battle_wave', 0),
-  over: false, overT: 0, hurt: 0, lock: null, ramCd: 0, fireT: 0, torpWarn: 0, alarmCd: 0, hitFlash: 0,
-};
-
-// enemy shells (red tracers) with impact-warning rings on the water
-const eshells = [];
-const RING_GEO = (() => { const g = new THREE.RingGeometry(0.82, 1, 36); g.rotateX(-Math.PI / 2); return g; })();
-{
-  const geo = new THREE.SphereGeometry(0.45, 8, 6);
-  const mat = new THREE.MeshBasicMaterial({ color: '#ff9a8a', fog: false });
-  for (let i = 0; i < 60; i++) {
-    const m = new THREE.Mesh(geo, mat); m.visible = false;
-    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: '#ff4a2a', blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95 }));
-    g.scale.setScalar(5); m.add(g);
-    scene.add(m);
-    const ringMat = new THREE.MeshBasicMaterial({ color: '#ff3a24', transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
-    const ring = new THREE.Mesh(RING_GEO, ringMat); ring.visible = false; scene.add(ring);
-    eshells.push({ m, ring, ringMat, alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, T: 1, dmg: 0, tx: 0, tz: 0, whistled: false });
-  }
-}
-function fireEnemyShell(fx, fy, fz, tx, tz, v, dmg, delay) {
-  const s = eshells.find((q) => !q.alive); if (!s) return;
-  const dx = tx - fx, dz = tz - fz, D = Math.hypot(dx, dz);
-  const el = solveElev(D, v, Math.max(1, fy));
-  const yw = Math.atan2(dx, dz);
-  Object.assign(s, {
-    alive: true, x: fx, y: fy, z: fz, t: -delay, dmg, tx, tz, whistled: false,
-    vx: Math.sin(yw) * Math.cos(el) * v, vy: Math.sin(el) * v, vz: Math.cos(yw) * Math.cos(el) * v,
-    T: D / (v * Math.cos(el)) + delay,
-  });
-  s.m.position.set(fx, fy, fz); s.m.visible = false;
-  s.ring.visible = true; s.ringMat.opacity = 0;
-}
-function killEShell(s) { s.alive = false; s.m.visible = false; s.ring.visible = false; }
-
-// torpedoes: hard to see, leave a bubbling track
-const torps = [];
-{
-  const geo = new THREE.CylinderGeometry(0.35, 0.35, 6, 8); geo.rotateX(Math.PI / 2);
-  const mat = new THREE.MeshStandardMaterial({ color: '#1d2228', roughness: 0.5 });
-  for (let i = 0; i < 30; i++) {
-    const m = new THREE.Mesh(geo, mat); m.visible = false; scene.add(m);
-    torps.push({ m, alive: false, x: 0, z: 0, dx: 0, dz: 1, v: 17, life: 0, bub: 0, warned: false });
-  }
-}
-function launchTorpedo(x, z, ang) {
-  const t = torps.find((q) => !q.alive); if (!t) return;
-  Object.assign(t, { alive: true, x, z, dx: Math.sin(ang), dz: Math.cos(ang), v: 17 + BT.wave * 0.3, life: 40, bub: 0, warned: false });
-  t.m.visible = true; t.m.rotation.y = ang;
-}
-
-// DOM markers for enemies (on-screen tag or edge arrow)
-const markerRoot = $('markers');
-function makeMarker() {
-  const d = document.createElement('div'); d.className = 'mk';
-  d.innerHTML = '<div class="arr"></div><div class="tag"><span class="nm"></span> <span class="ds"></span></div><div class="hpb"><i></i></div>';
-  markerRoot.appendChild(d);
-  return { el: d, nm: d.querySelector('.nm'), ds: d.querySelector('.ds'), hp: d.querySelector('.hpb i'), arr: d.querySelector('.arr') };
-}
-
-function spawnEnemy(key) {
-  const T = ETYPES[key];
-  const grp = enemyTemplate(T).clone(true);
-  grp.rotation.order = 'YXZ';
-  const turrets = [];
-  grp.traverse((o) => { if (o.userData.turret) turrets.push({ g: o, base: o.userData.base }); });
-  let x = 0, z = 0, ok = false;
-  for (let t = 0; t < 160 && !ok; t++) {
-    const a = rand(0, Math.PI * 2), d = rand(780, 1100);
-    x = B.x + Math.cos(a) * d; z = B.z + Math.sin(a) * d;
-    if (Math.abs(x) > WORLD_X * 0.95 || Math.abs(z) > WORLD_Z * 0.95) continue;
-    if (islands.some((o) => Math.hypot(o.x - x, o.z - z) < o.r * 1.35 + T.len)) continue;
-    if (rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + T.len)) continue;
-    if (enemies.some((o) => o.alive && Math.hypot(o.x - x, o.z - z) < 120)) continue;
-    ok = true;
-  }
-  if (!ok) { const p = freeSpot(60); x = p.x; z = p.z; }
-  scene.add(grp);
-  const hp = T.hp * (1 + Math.max(0, BT.wave - 5) * 0.08);
-  const e = {
-    T, grp, turrets, x, z, y: 0, yaw: Math.atan2(B.x - x, B.z - z), speed: T.speed * 0.6, pitch: 0, roll: 0,
-    hp, maxHp: hp, alive: true, sinkT: 0, side: rng() < 0.5 ? -1 : 1, sideT: rand(15, 30),
-    gunT: rand(3, T.gunEvery + 3), torpT: rand(5, 9), wakeT: 0, mk: makeMarker(),
-  };
-  e.mk.nm.textContent = T.name;
-  if (key === 'bb') e.mk.el.classList.add('boss');
-  enemies.push(e);
-  return e;
-}
-function removeEnemy(e) {
-  scene.remove(e.grp);
-  if (e.mk) e.mk.el.remove();
-  const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1);
-}
-function waveRoster(n) {
-  if (n % 5 === 0) {
-    const r = ['bb']; for (let i = 0; i < Math.min(4, 1 + n / 5); i++) r.push('dd');
-    if (n >= 10) r.push('ca');
-    return r;
-  }
-  const dd = Math.min(5, 1 + Math.floor((n + 1) / 2)), ca = Math.min(3, Math.floor(n / 2));
-  const r = [];
-  for (let i = 0; i < dd; i++) r.push('dd');
-  for (let i = 0; i < ca; i++) r.push('ca');
-  return r;
-}
-
-// player shells vs enemies / torpedoes. returns true if the shell was consumed.
-function shellVsEnemies(s, camDist) {
-  if (!BT.on) return false;
-  const wy = waterHeight(s.x, s.z);
-  for (const e of enemies) {
-    if (!e.alive) continue;
-    const T = e.T;
-    if (Math.abs(s.x - e.x) > T.len && Math.abs(s.z - e.z) > T.len) continue;
-    const kd = keelDist(s.x, s.z, e.x, e.z, Math.sin(e.yaw), Math.cos(e.yaw), T.len / 2);
-    if (kd < T.beam + (s.main ? 5 : 3) && s.y < wy + T.len * 0.12 + 6) {
-      damageEnemy(e, s.main ? 1 : 0.4, s.x, Math.max(wy + 2, s.y), s.z);
-      sfx.boom(camDist);
-      return true;
-    }
-  }
-  if (s.y < wy + 2) {
-    for (const t of torps) {
-      if (!t.alive) continue;
-      if (Math.hypot(t.x - s.x, t.z - s.z) < (s.main ? 14 : 10)) {
-        t.alive = false; t.m.visible = false;
-        splashBurst(t.x, t.z, 60, 9, 6); explosion(t.x, wy, t.z, 0.5);
-        BT.score += 25; toast('擊毀魚雷', '+25', 'cyan', 800);
-        return false; // shell still splashes normally
-      }
-    }
-  }
-  return false;
-}
-function damageEnemy(e, dmg, x, y, z) {
-  e.hp -= dmg;
-  explosion(x, y, z, 0.7);
-  BT.hitFlash = 1;
-  sfx.tone(1600, 0.08, 0.12, 'square');
-  if (e.hp <= 0 && e.alive) killEnemy(e);
-}
-function killEnemy(e) {
-  e.alive = false; e.sinkT = 0;
-  const wy = waterHeight(e.x, e.z);
-  explosion(e.x, wy + 4, e.z, e.T.key === 'bb' ? 2.4 : 1.6);
-  setTimeout(() => explosion(e.x + rand(-8, 8), wy + 3, e.z + rand(-8, 8), 1.2), 350);
-  sfx.boom(Math.hypot(e.x - camera.position.x, e.z - camera.position.z) * 0.5);
-  BT.combo = BT.comboT > 0 ? Math.min(BT.combo + 1, 8) : 1;
-  BT.comboT = 12;
-  const pts = e.T.score * BT.combo;
-  BT.score += pts; state.kills++;
-  toast(`擊沉${e.T.name}！`, `+${pts}${BT.combo > 1 ? `　連擊 x${BT.combo}` : ''}`, 'gold', 1600);
-  B.nitro = Math.min(1, B.nitro + 0.3);
-  // drop a supply crate where she went down
-  const c = coins.find((q) => !q.alive) || coins[Math.floor(rng() * coins.length)];
-  c.x = e.x + rand(-6, 6); c.z = e.z + rand(-6, 6); c.alive = true; c.m.visible = true; c.respawn = 0;
-  if (e.mk) e.mk.el.style.display = 'none';
-}
-function hurtPlayer(dmg, x, y, z) {
-  if (!BT.on || BT.over) return;
-  BT.hp = Math.max(0, BT.hp - dmg);
-  BT.hurt = Math.min(1, BT.hurt + 0.45 + dmg / 30);
-  state.shake = Math.max(state.shake, 0.45 + dmg / 25);
-  B.rollKick += rand(-0.03, 0.03);
-  explosion(x, y, z, 0.6 + dmg / 20);
-  sfx.hit();
-  if (BT.hp <= 0) gameOver();
-}
-function gameOver() {
-  BT.over = true; BT.overT = 0; BT.lock = null;
-  const rec = BT.score > BT.best;
-  if (rec) { BT.best = BT.score; store.set('tb_battle_best', BT.score); }
-  if (BT.wave > BT.bestWave) { BT.bestWave = BT.wave; store.set('tb_battle_wave', BT.wave); }
-  $('overScore').textContent = BT.score;
-  $('overWave').textContent = BT.wave;
-  $('overKills').textContent = state.kills;
-  $('overBest').textContent = rec ? `${BT.best}（新紀錄！）` : BT.best;
-  toast('大和 沉沒…', '艦體已無法維持', 'hot', 3200);
-  sfx.horn();
-}
-function clearBattle() {
-  while (enemies.length) removeEnemy(enemies[0]);
-  for (const s of eshells) killEShell(s);
-  for (const t of torps) { t.alive = false; t.m.visible = false; }
-  $('over').classList.add('hidden');
-  $('warn').classList.add('hidden');
-}
-function resetBattle() {
-  clearBattle();
-  Object.assign(BT, { phase: 'break', timer: 3, wave: 0, hp: BT.maxHp, score: 0, combo: 1, comboT: 0, over: false, overT: 0, hurt: 0, lock: null, torpWarn: 0 });
-  state.kills = 0; state.reload = 1; B.nitro = 1;
-  resetShip();
-}
-
-function findLock(p, dist) {
-  if (!BT.on || BT.over) return null;
-  let best = null, bd = Infinity;
-  for (const e of enemies) {
-    if (!e.alive) continue;
-    const de = Math.hypot(e.x - B.x, e.z - B.z);
-    if (de > MAX_RANGE) continue;
-    const d = Math.hypot(e.x - p.x, e.z - p.z);
-    const thr = 45 + de * 0.07 + (BT.lock === e ? 45 : 0);
-    if (d < thr && d < bd) { bd = d; best = e; }
-  }
-  void dist;
-  return best;
-}
-// where to aim so a main-battery shell meets enemy e (shells inherit our own velocity)
-function leadPoint(e, out) {
-  const evx = Math.sin(e.yaw) * e.speed, evz = Math.cos(e.yaw) * e.speed;
-  let px = e.x, pz = e.z;
-  for (let k = 0; k < 4; k++) {
-    const D = Math.hypot(px - B.x, pz - B.z);
-    const el = solveElev(D, SHELL_V, 12);
-    const tf = D / (SHELL_V * Math.cos(el));
-    px = e.x + (evx - B.vx) * tf; pz = e.z + (evz - B.vz) * tf;
-  }
-  out.set(px, 0, pz);
-}
-
-function updateEnemy(e, dt) {
-  const T = e.T;
-  const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
-  if (!e.alive) {
-    e.sinkT += dt;
-    e.grp.position.set(e.x, waterHeight(e.x, e.z) - 0.4 - e.sinkT * e.sinkT * 0.12, e.z);
-    e.grp.rotation.set(-e.pitch - e.sinkT * 0.05, e.yaw, e.roll + e.sinkT * 0.09 * e.side);
-    if (e.sinkT < 7 && rng() < 0.5) {
-      spawnSmoke(e.x + fx * rand(-T.len / 3, T.len / 3), waterHeight(e.x, e.z) + 3, e.z + fz * rand(-T.len / 3, T.len / 3), rand(-1, 1), rand(3, 5), rand(-1, 1), 4, 7, rand(4, 6), 0.55, '#262626');
-      if (rng() < 0.3) spawnSmoke(e.x, waterHeight(e.x, e.z) + 2, e.z, 0, 3, 0, 2, 4, 0.6, 0.9, '#ff8030', true);
-    }
-    if (e.sinkT > 10) removeEnemy(e);
-    return;
-  }
-  const dx = B.x - e.x, dz = B.z - e.z, d = Math.hypot(dx, dz) || 1;
-  const ux = dx / d, uz = dz / d;
-  const [rmin, rmax] = T.range;
-  e.sideT -= dt; if (e.sideT <= 0) { e.sideT = rand(15, 30); e.side *= -1; }
-  const px = -uz * e.side, pz = ux * e.side;
-  let tx, tz;
-  if (BT.over) { tx = px; tz = pz; }
-  else if (d > rmax) { tx = ux * 0.9 + px * 0.3; tz = uz * 0.9 + pz * 0.3; }
-  else if (d < rmin) { tx = -ux * 0.6 + px * 0.8; tz = -uz * 0.6 + pz * 0.8; }
-  else { const k = ((d - (rmin + rmax) / 2) / (rmax - rmin)) * 0.8; tx = px + ux * k; tz = pz + uz * k; }
-  // island / rock avoidance using a look-ahead point
-  const ax = e.x + fx * (T.len + 60), az = e.z + fz * (T.len + 60);
-  for (const o of islands) {
-    const R = o.r * 1.35 + 40 + T.len * 0.5;
-    for (const [qx, qz, w] of [[e.x, e.z, 2], [ax, az, 1.4]]) {
-      const ox = qx - o.x, oz = qz - o.z, od = Math.hypot(ox, oz);
-      if (od < R) { const s = ((R - od) / R) * w * 3; tx += (ox / od) * s; tz += (oz / od) * s; }
-    }
-  }
-  for (const o of rocks) {
-    const ox = ax - o.x, oz = az - o.z, od = Math.hypot(ox, oz);
-    if (od < o.r + 40) { tx += (ox / od) * 1.5; tz += (oz / od) * 1.5; }
-  }
-  for (const o of enemies) {
-    if (o === e || !o.alive) continue;
-    const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz);
-    if (od < 90 && od > 0.01) { tx += (ox / od) * (90 - od) / 45; tz += (oz / od) * (90 - od) / 45; }
-  }
-  if (Math.abs(e.x) > WORLD_X * 0.92) tx -= Math.sign(e.x) * 2;
-  if (Math.abs(e.z) > WORLD_Z * 0.92) tz -= Math.sign(e.z) * 2;
-  const want = Math.atan2(tx, tz);
-  const turn = T.turn * (0.4 + 0.6 * clamp(e.speed / T.speed, 0, 1));
-  e.yaw = wrapAngle(e.yaw + clamp(wrapAngle(want - e.yaw), -turn * dt, turn * dt));
-  e.speed = damp(e.speed, T.speed * (1 + Math.min(BT.wave, 15) * 0.015), 0.4, dt);
-  e.x += Math.sin(e.yaw) * e.speed * dt; e.z += Math.cos(e.yaw) * e.speed * dt;
-  // hard collision with islands
-  for (const o of islands) {
-    const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), R = islandR(o, Math.atan2(oz, ox)) + T.beam + 4;
-    if (od < R) { e.x = o.x + (ox / od) * R; e.z = o.z + (oz / od) * R; e.speed *= 0.95; }
-  }
-  // ramming / contact with the player
-  const nfx = Math.sin(e.yaw), nfz = Math.cos(e.yaw);
-  if (!BT.over) {
-    for (const k of [-0.33, 0, 0.33]) {
-      const cx = e.x + nfx * T.len * k, cz = e.z + nfz * T.len * k;
-      const pd = playerKeel(cx, cz), R = 5.6 + T.beam + 1;
-      if (pd < R) {
-        const ox = cx - B.x, oz = cz - B.z, ol = Math.hypot(ox, oz) || 1;
-        e.x += (ox / ol) * (R - pd) * 0.8; e.z += (oz / ol) * (R - pd) * 0.8;
-        B.x -= (ox / ol) * (R - pd) * 0.2; B.z -= (oz / ol) * (R - pd) * 0.2;
-        const rel = Math.hypot(B.vx - nfx * e.speed, B.vz - nfz * e.speed);
-        if (BT.ramCd <= 0 && rel > 3) {
-          BT.ramCd = 1.5;
-          sfx.crash(); state.shake = Math.max(state.shake, 0.7);
-          toast('衝撞！', `${T.name}受到重創`, 'gold', 1000);
-          hurtPlayer(T.key === 'bb' ? 10 : 3, cx, waterHeight(cx, cz) + 3, cz);
-          damageEnemy(e, T.key === 'bb' ? 3 : rel > 8 ? 99 : 2, cx, waterHeight(cx, cz) + 3, cz);
-          if (!e.alive) return;
-        }
-        break;
-      }
-    }
-  }
-  // float on the waves
-  const hb = waterHeight(e.x + nfx * T.len * 0.4, e.z + nfz * T.len * 0.4);
-  const hs = waterHeight(e.x - nfx * T.len * 0.4, e.z - nfz * T.len * 0.4);
-  const hc = waterHeight(e.x, e.z);
-  e.y = damp(e.y, (hb + hs + hc) / 3 - 0.3, 5, dt);
-  e.pitch = damp(e.pitch, Math.atan2(hb - hs, T.len * 0.8), 2, dt);
-  e.roll = damp(e.roll, Math.sin(time * 0.9 + e.side) * 0.04 * (1 + waveAmp), 2, dt);
-  e.grp.position.set(e.x, e.y, e.z);
-  e.grp.rotation.set(-e.pitch, e.yaw, e.roll);
-  // turrets track the player
-  for (const t of e.turrets) {
-    t.g.rotation.y = damp(t.g.rotation.y, t.base + wrapAngle(Math.atan2(dx, dz) - e.yaw - t.base), 2, dt);
-  }
-  // wake
-  e.wakeT -= dt;
-  if (e.wakeT <= 0 && Math.abs(e.x - camera.position.x) < 900 && Math.abs(e.z - camera.position.z) < 900) {
-    e.wakeT = 0.18;
-    const rx = -nfz, rz = nfx, h2 = T.len / 2;
-    spawnWake(e.x - nfx * h2, e.z - nfz * h2, -nfx, -nfz, T.beam * 1.6, 2, rand(5, 7), 0.6);
-    for (const s of [-1, 1]) spawnWake(e.x + nfx * h2 * 0.8 + rx * s * T.beam, e.z + nfz * h2 * 0.8 + rz * s * T.beam, rx * s * (1 + e.speed * 0.12), rz * s * (1 + e.speed * 0.12), 2.5, 1.8, rand(4, 6), 0.5);
-  }
-  if (BT.over) return;
-  // guns
-  const acc = Math.max(0.6, 1.35 - BT.wave * 0.06);
-  e.gunT -= dt;
-  if (e.gunT <= 0 && d < rmax * 1.3 && d > 60) {
-    e.gunT = T.gunEvery * rand(0.85, 1.2);
-    const v = T.gunV;
-    const lead = rand(0.15, 1.1);
-    for (let i = 0; i < T.gunN; i++) {
-      const tr = e.turrets[i % e.turrets.length];
-      tr.g.getWorldPosition(_p); _p.y += 1.5;
-      let ax2 = B.x, az2 = B.z;
-      for (let k = 0; k < 3; k++) {
-        const D = Math.hypot(ax2 - _p.x, az2 - _p.z);
-        const el = solveElev(D, v, _p.y);
-        const tf = D / (v * Math.cos(el));
-        ax2 = B.x + B.vx * tf * lead; az2 = B.z + B.vz * tf * lead;
-      }
-      const sc = (12 + d * 0.04) * acc, a = rand(0, Math.PI * 2), r = sc * Math.sqrt(rng());
-      fireEnemyShell(_p.x, _p.y, _p.z, ax2 + Math.cos(a) * r, az2 + Math.sin(a) * r, v, T.gunDmg, i * 0.15);
-      const yw = Math.atan2(B.x - _p.x, B.z - _p.z), mdx = Math.sin(yw), mdz = Math.cos(yw);
-      spawnSmoke(_p.x + mdx * 4, _p.y, _p.z + mdz * 4, mdx * 12, 1, mdz * 12, 2.5, 8, 0.25, 1, '#ffb050', true);
-      spawnSmoke(_p.x + mdx * 6, _p.y, _p.z + mdz * 6, mdx * 4, 1, mdz * 4, 3, 6, rand(2, 3), 0.5, '#cfcac0');
-    }
-    flashLight.position.set(e.x, e.y + 8, e.z); flashLight.intensity = Math.max(flashLight.intensity, 20000);
-    sfx.enemyGun(Math.hypot(e.x - camera.position.x, e.z - camera.position.z));
-  }
-  // torpedoes
-  if (T.torpEvery) {
-    e.torpT -= dt;
-    if (e.torpT <= 0 && d < 700 && d > 110) {
-      e.torpT = T.torpEvery * rand(0.8, 1.25) * Math.max(0.6, 1 - BT.wave * 0.03);
-      const tv = 17 + BT.wave * 0.3;
-      let qx = B.x, qz = B.z;
-      for (let k = 0; k < 3; k++) { const tf = Math.hypot(qx - e.x, qz - e.z) / tv; qx = B.x + B.vx * tf; qz = B.z + B.vz * tf; }
-      const base = Math.atan2(qx - e.x, qz - e.z);
-      const n = BT.wave >= 6 ? 4 : 3;
-      for (let k = 0; k < n; k++) {
-        const a = base + (k - (n - 1) / 2) * 0.07;
-        launchTorpedo(e.x + Math.sin(a) * (T.beam + 3), e.z + Math.cos(a) * (T.beam + 3), a);
-      }
-      sfx.launch(Math.hypot(e.x - camera.position.x, e.z - camera.position.z));
-    }
-  }
-}
-
-function updateBattle(dt) {
-  if (!BT.on) return;
-  if (state.mode !== 'play') return;
-  BT.hurt = Math.max(0, BT.hurt - dt * 1.4);
-  BT.hitFlash = Math.max(0, BT.hitFlash - dt * 4);
-  BT.ramCd -= dt; BT.alarmCd -= dt;
-  if (BT.comboT > 0) { BT.comboT -= dt; if (BT.comboT <= 0) BT.combo = 1; }
-  $('hurt').style.opacity = (BT.hurt * 0.85 + (BT.hp < 30 && !BT.over ? 0.18 + Math.sin(time * 5) * 0.08 : 0)).toFixed(3);
-
-  // waves
-  if (!BT.over) {
-    if (BT.phase === 'break') {
-      BT.timer -= dt;
-      if (BT.timer <= 0) {
-        BT.wave++; BT.phase = 'fight';
-        const roster = waveRoster(BT.wave);
-        roster.forEach(spawnEnemy);
-        const boss = BT.wave % 5 === 0;
-        toast(boss ? `第 ${BT.wave} 波 · 敵旗艦出現！` : `第 ${BT.wave} 波 來襲`, `敵艦 ${roster.length} 艘 · 看小地圖紅點`, boss ? 'hot' : 'cyan', 2400);
-        sfx.alarm();
-      }
-    } else if (!enemies.some((e) => e.alive)) {
-      BT.phase = 'break'; BT.timer = 7;
-      const bonus = BT.wave * 200, heal = Math.min(BT.maxHp - BT.hp, 35);
-      BT.score += bonus; BT.hp += heal;
-      toast(`第 ${BT.wave} 波 殲滅！`, `獎勵 +${bonus}${heal > 0 ? `　艦體修復 +${Math.round(heal)}` : ''}`, 'gold', 2800);
-      sfx.lap();
-    }
-  } else {
-    BT.overT += dt;
-    if (BT.overT > 3 && $('over').classList.contains('hidden')) $('over').classList.remove('hidden');
-  }
-
-  for (let i = enemies.length - 1; i >= 0; i--) updateEnemy(enemies[i], dt);
-
-  // enemy shells
-  const fx = Math.sin(B.yaw), fz = Math.cos(B.yaw);
-  for (const s of eshells) {
-    if (!s.alive) continue;
-    s.t += dt;
-    const p = clamp(s.t / s.T, 0, 1);
-    s.ring.position.set(s.tx, waterHeight(s.tx, s.tz) + 0.5, s.tz);
-    s.ring.scale.setScalar(lerp(34, 9, p));
-    s.ringMat.opacity = 0.15 + 0.65 * p * p;
-    if (s.t < 0) continue;
-    s.m.visible = true;
-    s.vy -= G * dt;
-    s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    s.m.position.set(s.x, s.y, s.z);
-    if (rng() < 0.5) spawnSpray(s.x, s.y, s.z, 0, 0, 0, 0.4, 1, 0.35, 0.2);
-    if (!s.whistled && s.T - s.t < 1.2 && playerKeel(s.tx, s.tz) < 90) { s.whistled = true; sfx.whistle(); }
-    const kd = playerKeel(s.x, s.z);
-    const wy = waterHeight(s.x, s.z);
-    if (!BT.over && kd < 7 && s.y < B.y + 15 && s.y > wy - 1) {
-      hurtPlayer(s.dmg, s.x, Math.max(s.y, B.y + 5), s.z); killEShell(s); continue;
-    }
-    const th = terrainHeight(s.x, s.z);
-    if (th > -Infinity && s.y < th) { explosion(s.x, th, s.z, 0.5); killEShell(s); continue; }
-    if (s.y < wy) {
-      if (!BT.over && kd < 9.5) hurtPlayer(Math.ceil(s.dmg * 0.6), s.x, wy + 2, s.z);
-      shellSplash(s.x, s.z);
-      sfx.distSplash(Math.hypot(s.x - camera.position.x, s.z - camera.position.z));
-      if (kd < 40) state.shake = Math.max(state.shake, 0.25);
-      killEShell(s);
-    }
-    if (s.t > 40) killEShell(s);
-  }
-
-  // torpedoes
-  let danger = false;
-  for (const t of torps) {
-    if (!t.alive) continue;
-    t.life -= dt;
-    t.x += t.dx * t.v * dt; t.z += t.dz * t.v * dt;
-    const wy = waterHeight(t.x, t.z);
-    t.m.position.set(t.x, wy - 0.25, t.z);
-    t.bub -= dt;
-    if (t.bub <= 0) {
-      t.bub = 0.06;
-      spawnWake(t.x - t.dx * 3, t.z - t.dz * 3, 0, 0, 1.8, 1.4, 5, 1);
-      spawnSpray(t.x, wy + 0.1, t.z, rand(-0.4, 0.4), rand(0.8, 1.6), rand(-0.4, 0.4), 0.5);
-    }
-    const kd = playerKeel(t.x, t.z);
-    if (!BT.over && kd < 6.5) {
-      t.alive = false; t.m.visible = false;
-      shellSplash(t.x, t.z); shellSplash(t.x + fx * 4, t.z + fz * 4);
-      toast('魚雷命中！', '', 'hot', 1000);
-      hurtPlayer(15, t.x, wy + 3, t.z);
-      continue;
-    }
-    // will it cross our path soon?
-    const rx = B.x - t.x, rz = B.z - t.z, rvx = t.dx * t.v - B.vx, rvz = t.dz * t.v - B.vz;
-    const rv2 = rvx * rvx + rvz * rvz || 1, tc = clamp((rx * rvx + rz * rvz) / rv2, 0, 20);
-    const miss = Math.hypot(rx - rvx * tc, rz - rvz * tc);
-    if (miss < 40 && tc < 14 && tc > 0) danger = true;
-    if (t.life <= 0 || terrainHeight(t.x, t.z) > wy - 1 || Math.abs(t.x) > WORLD_X * 1.1 || Math.abs(t.z) > WORLD_Z * 1.1) {
-      if (terrainHeight(t.x, t.z) > wy - 1) explosion(t.x, wy + 1, t.z, 0.5);
-      t.alive = false; t.m.visible = false;
-    }
-  }
-  if (danger && !BT.over) {
-    BT.torpWarn = 0.5;
-    if (BT.alarmCd <= 0) { BT.alarmCd = 2.5; sfx.alarm(); }
-  } else BT.torpWarn -= dt;
-  $('warn').classList.toggle('hidden', BT.torpWarn <= 0);
-
-  // burning when badly damaged
-  if (BT.hp < 50 || BT.over) {
-    BT.fireT -= dt;
-    if (BT.fireT <= 0) {
-      BT.fireT = BT.over ? 0.05 : lerp(0.08, 0.4, BT.hp / 50);
-      const o = rand(-28, 24);
-      const x = B.x + fx * o + -fz * rand(-3, 3), z = B.z + fz * o + fx * rand(-3, 3), y = ship.position.y + 6;
-      spawnSmoke(x, y, z, B.vx * 0.8 + rand(-1, 1), rand(3, 6), B.vz * 0.8 + rand(-1, 1), 3, 7, rand(3, 5), 0.6, '#1e1e1e');
-      if (rng() < 0.6) spawnSmoke(x, y, z, B.vx * 0.9, rand(2, 4), B.vz * 0.9, 1.5, 3, 0.5, 0.9, '#ff7a2a', true);
-    }
-  }
-
-  updateMarkers();
-  updateBattleHUD();
-}
-
-const _mv = new THREE.Vector3();
-function updateMarkers() {
-  const W = window.innerWidth, H = window.innerHeight;
-  for (const e of enemies) {
-    const mk = e.mk; if (!mk) continue;
-    if (!e.alive) { mk.el.style.display = 'none'; continue; }
-    mk.el.style.display = '';
-    _mv.set(e.x, e.y + e.T.len * 0.18 + 10, e.z).project(camera);
-    let x = _mv.x, y = _mv.y;
-    const behind = _mv.z > 1;
-    if (behind) { x = -x; y = -y; }
-    const on = !behind && Math.abs(x) < 0.94 && Math.abs(y) < 0.9;
-    const d = Math.hypot(e.x - B.x, e.z - B.z);
-    if (!on) {
-      const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.82, 1e-3); x /= m; y /= m;
-      if (behind && Math.abs(y) < 0.5) { y = -0.82; }
-      mk.arr.style.transform = `rotate(${Math.atan2(x, y)}rad)`;
-    }
-    mk.el.classList.toggle('off', !on);
-    mk.el.classList.toggle('lock', BT.lock === e);
-    mk.el.style.transform = `translate(${((x + 1) / 2) * W}px, ${((1 - y) / 2) * H}px)`;
-    mk.ds.textContent = `${Math.round(d)}m`;
-    mk.hp.style.width = `${clamp(e.hp / e.maxHp, 0, 1) * 100}%`;
-  }
-}
-let lastHudKey = '';
-function updateBattleHUD() {
-  const left = enemies.filter((e) => e.alive).length;
-  const key = `${BT.wave}|${BT.score}|${left}|${BT.combo}|${Math.ceil(BT.hp)}|${BT.best}|${BT.phase}|${Math.ceil(BT.timer)}`;
-  if (key === lastHudKey) return;
-  lastHudKey = key;
-  $('waveNum').textContent = BT.wave || '-';
-  $('score').textContent = BT.score;
-  $('enemyLeft').textContent = BT.phase === 'break' && !BT.over ? `下一波 ${Math.max(0, Math.ceil(BT.timer))}s` : left;
-  $('combo').textContent = `x${BT.combo}`;
-  $('battleBest').textContent = BT.best;
-  const f = BT.hp / BT.maxHp;
-  $('hp').style.width = `${f * 100}%`;
-  $('hp').style.background = f > 0.5 ? '' : f > 0.25 ? 'linear-gradient(90deg,#ffcf4a,#ff9b3d)' : 'linear-gradient(90deg,#ff3d3d,#ff6a3d)';
-  $('hpTxt').textContent = Math.ceil(BT.hp);
-}
-function drawBattleMinimap(ctx, proj, sy, cyw) {
-  for (const t of torps) {
-    if (!t.alive) continue;
-    const [x, y] = proj(t.x, t.z);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 1, 2, 2);
-  }
-  for (const s of eshells) {
-    if (!s.alive) continue;
-    const [x, y] = proj(s.tx, s.tz);
-    ctx.strokeStyle = 'rgba(255,80,60,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.stroke();
-  }
-  for (const e of enemies) {
-    if (!e.alive) continue;
-    const [x, y] = proj(e.x, e.z);
-    const rel = e.yaw - B.yaw;
-    const s = e.T.key === 'bb' ? 7 : e.T.key === 'ca' ? 5.5 : 4.5;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-rel);
-    ctx.fillStyle = BT.lock === e ? '#ffcf4a' : '#ff4a3d';
-    ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.55, s * 0.7); ctx.lineTo(-s * 0.55, s * 0.7); ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-  void sy; void cyw;
+function updateReload(dt) {
+  state.reload = Math.min(1, state.reload + dt / 1.1);
+  state.reload2 = Math.min(1, state.reload2 + dt / 0.45);
 }
 
 // ---------- Taiwan coast tour ----------
-const SITE = {
-  necoast: 'https://www.necoast-nsa.gov.tw/',
-  northguan: 'https://www.northguan-nsa.gov.tw/',
-  eastcoast: 'https://www.eastcoast-nsa.gov.tw/',
-  swcoast: 'https://www.swcoast-nsa.gov.tw/',
-  penghu: 'https://www.penghu-nsa.gov.tw/',
-  dapeng: 'https://www.dbnsa.gov.tw/',
-  kenting: 'https://www.ktnp.gov.tw/',
-  taroko: 'https://www.taroko.gov.tw/',
-  keelung: 'https://tour.klcg.gov.tw/',
-  newtaipei: 'https://newtaipei.travel/',
-  hualien: 'https://tour-hualien.hl.gov.tw/',
-  kaohsiung: 'https://khh.travel/',
-  tainan: 'https://www.twtainan.net/',
-  taichung: 'https://travel.taichung.gov.tw/',
-};
-// id, name, region, lon, lat, description, official site, Google Maps query
-const TOUR_DATA = [
-  ['heping', '和平島公園', '基隆市', 121.763, 25.160, '海蝕平台、豆腐岩與萬人堆奇岩，還有面向大海的天然海水泳池。', SITE.keelung, '和平島地質公園'],
-  ['bitou', '鼻頭角步道', '新北市瑞芳區', 121.920, 25.128, '東北角最突出的岬角，步道沿著海崖而行，可眺望鼻頭角燈塔與太平洋。', SITE.necoast, '鼻頭角步道'],
-  ['sandiao', '三貂角燈塔', '新北市貢寮區', 122.003, 25.007, '臺灣本島最東端的燈塔，有「臺灣的眼睛」之稱。', SITE.necoast, '三貂角燈塔'],
-  ['waiao', '外澳・烏石港', '宜蘭縣頭城鎮', 121.842, 24.873, '衝浪勝地外澳沙灘與烏石港，也是出海賞鯨、登龜山島的港口。', SITE.necoast, '烏石港'],
-  ['guishan', '龜山島', '宜蘭縣頭城鎮', 121.951, 24.843, '宜蘭外海的火山島，形似浮龜，周邊海域是熱門的賞鯨地點。', SITE.necoast, '龜山島'],
-  ['qingshui', '清水斷崖', '花蓮縣秀林鄉', 121.689, 24.215, '太魯閣國家公園的海岸絕壁，高聳山壁直落太平洋。', SITE.taroko, '清水斷崖'],
-  ['qixing', '七星潭', '花蓮縣新城鄉', 121.627, 24.030, '新月形的礫石海灣，可以看日出、看星空，海水湛藍。', SITE.hualien, '七星潭風景區'],
-  ['shitiping', '石梯坪', '花蓮縣豐濱鄉', 121.512, 23.486, '海蝕平台與壺穴地形，岩岸潮間帶生態豐富。', SITE.eastcoast, '石梯坪'],
-  ['sanxiantai', '三仙台', '臺東縣成功鎮', 121.414, 23.123, '八拱跨海步橋連接離岸小島，是東海岸的代表地景。', SITE.eastcoast, '三仙台'],
-  ['lyudao', '綠島', '臺東縣綠島鄉', 121.490, 22.660, '朝日溫泉的海底溫泉、珊瑚礁浮潛與哈巴狗岩。', SITE.eastcoast, '綠島'],
-  ['lanyu', '蘭嶼', '臺東縣蘭嶼鄉', 121.550, 22.050, '達悟族的島嶼，有拼板舟、飛魚季與壯闊的海岸。', SITE.eastcoast, '蘭嶼'],
-  ['eluanbi', '鵝鑾鼻燈塔', '屏東縣恆春鎮', 120.853, 21.902, '臺灣最南端的燈塔，被譽為「東亞之光」。', SITE.kenting, '鵝鑾鼻燈塔'],
-  ['maobitou', '貓鼻頭', '屏東縣恆春鎮', 120.732, 21.922, '臺灣海峽與巴士海峽的分界點，珊瑚礁海蝕地形。', SITE.kenting, '貓鼻頭公園'],
-  ['xiaoliuqiu', '小琉球', '屏東縣琉球鄉', 120.370, 22.340, '臺灣唯一的珊瑚礁島，花瓶岩與海龜是招牌。', SITE.dapeng, '小琉球'],
-  ['cijin', '旗津', '高雄市旗津區', 120.265, 22.610, '搭渡輪抵達的海港小島，有海水浴場、燈塔與海產街。', SITE.kaohsiung, '旗津海岸公園'],
-  ['anping', '安平古堡', '臺南市安平區', 120.161, 23.001, '建於 1624 年的熱蘭遮城遺址，臺灣歷史的起點之一。', SITE.tainan, '安平古堡'],
-  ['qigu', '七股鹽山', '臺南市七股區', 120.100, 23.153, '白色鹽山與鹽田景觀，訴說臺灣曬鹽產業的歷史。', SITE.swcoast, '七股鹽山'],
-  ['penghu', '澎湖馬公', '澎湖縣馬公市', 119.565, 23.565, '玄武岩地形、天后宮與跨海大橋，夏天還有海上花火節。', SITE.penghu, '馬公市 澎湖'],
-  ['gaomei', '高美濕地', '臺中市清水區', 120.549, 24.312, '潮間帶濕地與成排風車，以夕陽倒影聞名。', SITE.taichung, '高美濕地'],
-  ['tamsui', '淡水漁人碼頭', '新北市淡水區', 121.410, 25.183, '情人橋與淡水河口夕陽，北臺灣經典的看海景點。', SITE.newtaipei, '淡水漁人碼頭'],
-  ['fugui', '富貴角燈塔', '新北市石門區', 121.536, 25.298, '臺灣本島最北端，八角形黑白相間的燈塔。', SITE.northguan, '富貴角燈塔'],
-  ['yehliu', '野柳地質公園', '新北市萬里區', 121.690, 25.206, '女王頭與蕈狀岩，世界知名的海蝕奇景。', SITE.northguan, '野柳地質公園'],
-];
-// coast incl. outlying islands: + on land
-function coastSD(x, z) {
-  let s = landSD(x, z);
-  for (const is of islands) {
-    const dx = x - is.x, dz = z - is.z;
-    s = Math.max(s, islandR(is, Math.atan2(dz, dx)) - Math.hypot(dx, dz));
-  }
-  return s;
-}
 // walk from the landmark out to sea so the marker floats in navigable water
 function seaPointFor(lm) {
   let x = lm.x + 0.7, z = lm.z + 0.4;
@@ -2565,10 +1672,10 @@ function seaPointFor(lm) {
   }
   return { x, z };
 }
-const TOUR_SPOTS = TOUR ? TOUR_DATA.map(([id, name, region, lon, lat, desc, url, q]) => {
+const TOUR_SPOTS = TOUR_DATA.map(([id, name, region, lon, lat, desc, url, q]) => {
   const lm = geo(lon, lat);
   return { id, name, region, desc, url, maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, lm, sea: seaPointFor(lm) };
-}) : [];
+});
 const TOUR_KM = (u) => u / GEO.S;
 const tourState = {
   target: 0, visited: new Set(store.get('tb_tour_visited', [])), here: -1, listOpen: false, done: false,
@@ -2576,19 +1683,42 @@ const tourState = {
 const tourTarget = () => TOUR_SPOTS[tourState.target];
 const saveVisited = () => store.set('tb_tour_visited', [...tourState.visited]);
 
-// 3D: a buoy + light beam at each stop
+// DOM labels (map-pin tags) for the stops
+const markerRoot = $('markers');
+function makeMarker() {
+  const d = document.createElement('div'); d.className = 'mk';
+  d.innerHTML = '<div class="arr"></div><div class="tag"><span class="nm"></span><span class="ds"></span></div><div class="stem"></div>';
+  markerRoot.appendChild(d);
+  return { el: d, nm: d.querySelector('.nm'), ds: d.querySelector('.ds'), arr: d.querySelector('.arr') };
+}
+const _mv = new THREE.Vector3();
+const STAMP_COLS = ['#e76f51', '#2a9d8f', '#1e6091', '#c0392b', '#c98a12', '#6a4c93'];
+// 3D: a navigation buoy with a pennant and a ring on the water at each stop
+const PIN_COL = { target: '#e76f51', visited: '#2a9d8f', todo: '#f4f1ea' };
 const TOUR_RING_GEO = (() => { const g = new THREE.RingGeometry(0.97, 1, 64); g.rotateX(-Math.PI / 2); return g; })();
-const tourBeams = TOUR_SPOTS.map((sp) => {
-  const g = new THREE.Group();
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#ffcf4a', transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(5, 9, 220, 20, 1, true), beamMat); beam.position.y = 110; g.add(beam);
-  const buoyMat = new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#a86a00', emissiveIntensity: 0.6, roughness: 0.4 });
-  const buoy = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 4, 12), buoyMat); buoy.position.y = 1.5; g.add(buoy);
-  const ringMat = new THREE.MeshBasicMaterial({ color: '#ffcf4a', transparent: true, opacity: 0.5, depthWrite: false, fog: false });
+const BUOY_GEO = {
+  base: new THREE.CylinderGeometry(2.2, 2.8, 2.4, 14),
+  band: new THREE.CylinderGeometry(1.7, 2.1, 2.2, 14),
+  top: new THREE.ConeGeometry(1.6, 3, 14),
+  mast: new THREE.CylinderGeometry(0.12, 0.12, 6, 5),
+  flag: (() => { const g = new THREE.PlaneGeometry(3, 1.8); g.translate(1.5, 0, 0); return g; })(),
+};
+const tourBuoys = TOUR_SPOTS.map((sp) => {
+  const g = new THREE.Group(), buoy = new THREE.Group();
+  const colMat = new THREE.MeshStandardMaterial({ color: PIN_COL.todo, roughness: 0.5 });
+  const flagMat = new THREE.MeshStandardMaterial({ color: PIN_COL.todo, side: THREE.DoubleSide, roughness: 0.8 });
+  mesh(BUOY_GEO.base, colMat, buoy, 0, 0.6, 0);
+  mesh(BUOY_GEO.band, MAT.white, buoy, 0, 2.9, 0);
+  mesh(BUOY_GEO.top, colMat, buoy, 0, 5.5, 0);
+  mesh(BUOY_GEO.mast, MAT.ink, buoy, 0, 9, 0);
+  const flag = mesh(BUOY_GEO.flag, flagMat, buoy, 0, 11, 0);
+  buoy.scale.setScalar(1.5);
+  g.add(buoy);
+  const ringMat = new THREE.MeshBasicMaterial({ color: PIN_COL.todo, transparent: true, opacity: 0.3, depthWrite: false, fog: false });
   const ring = new THREE.Mesh(TOUR_RING_GEO, ringMat); ring.scale.setScalar(70); ring.position.y = 0.4; g.add(ring);
   g.position.set(sp.sea.x, 0, sp.sea.z);
   scene.add(g);
-  return { g, beam, beamMat, buoyMat, ringMat, ring };
+  return { g, buoy, flag, colMat, flagMat, ringMat, ring, kind: '' };
 });
 // DOM labels
 const tourLabels = TOUR_SPOTS.map((sp) => {
@@ -2619,9 +1749,9 @@ function startTour() {
   tourState.done = tourState.visited.size >= TOUR_SPOTS.length;
   const n = pickNextTarget(-1);
   tourState.target = n >= 0 ? n : 0;
-  toast('台灣環島 出航！', `第一站：${tourTarget().name} · 按 L 打開景點地圖`, 'gold', 3200);
+  toast('出航囉！', `第一站：${tourTarget().name} · 按 L 打開景點護照`, 'gold', 3200);
 }
-function showSpot(i) {
+function showSpot(i, fresh = false) {
   const sp = TOUR_SPOTS[i];
   tourState.here = i;
   $('spotRegion').textContent = sp.region;
@@ -2629,6 +1759,13 @@ function showSpot(i) {
   $('spotDesc').textContent = sp.desc;
   $('spotWeb').href = sp.url;
   $('spotMap').href = sp.maps;
+  const st = $('spotStamp');
+  st.style.setProperty('--c', STAMP_COLS[i % STAMP_COLS.length]);
+  st.querySelector('b').textContent = sp.name;
+  st.querySelector('b').style.fontSize = sp.name.length > 5 ? '13px' : sp.name.length > 4 ? '15px' : '';
+  st.querySelector('small').textContent = `No.${String(i + 1).padStart(2, '0')}`;
+  st.classList.remove('fresh'); void st.offsetWidth; st.classList.toggle('fresh', fresh);
+  $('spotCount').textContent = `護照集章 ${tourState.visited.size} / ${TOUR_SPOTS.length}`;
   const nx = pickNextTarget(i);
   $('spotNext').textContent = nx >= 0 ? `下一站：${TOUR_SPOTS[nx].name} →` : '全部景點都去過了 🎉';
   $('spotNext').disabled = nx < 0;
@@ -2664,35 +1801,45 @@ function renderTourList() {
   const pr = (x, z) => [ox + (x - x0) * sc, oz + (z - z0) * sc];
   tmapProj = { pr, sc };
   tctx.clearRect(0, 0, W, H);
-  tctx.fillStyle = '#0b3550'; tctx.fillRect(0, 0, W, H);
-  tctx.fillStyle = '#8fb36b'; tctx.beginPath();
+  tctx.fillStyle = '#cfe7ee'; tctx.fillRect(0, 0, W, H);
+  tctx.strokeStyle = 'rgba(30,96,145,0.13)'; tctx.lineWidth = 1;
+  for (let y = 10; y < H; y += 14) { tctx.beginPath(); for (let x = 0; x <= W; x += 6) tctx.lineTo(x, y + Math.sin(x * 0.09 + y) * 1.6); tctx.stroke(); }
+  tctx.fillStyle = '#f3e6c4'; tctx.strokeStyle = '#b89c66'; tctx.lineWidth = 1.5;
+  tctx.beginPath();
   TW_COAST.forEach((p, i) => { const [x, y] = pr(p.x, p.z); i ? tctx.lineTo(x, y) : tctx.moveTo(x, y); });
-  tctx.closePath(); tctx.fill();
-  for (const is of islands) { const [x, y] = pr(is.x, is.z); tctx.beginPath(); tctx.arc(x, y, Math.max(2.5, is.r * sc), 0, Math.PI * 2); tctx.fill(); }
+  tctx.closePath(); tctx.fill(); tctx.stroke();
+  for (const is of islands) { const [x, y] = pr(is.x, is.z); tctx.beginPath(); tctx.arc(x, y, Math.max(2.5, is.r * sc), 0, Math.PI * 2); tctx.fill(); tctx.stroke(); }
+  // dotted route ship → target
+  const tg = tourTarget(), [sx, sy] = pr(B.x, B.z), [gx, gy] = pr(tg.sea.x, tg.sea.z);
+  tctx.strokeStyle = '#e76f51'; tctx.lineWidth = 2; tctx.setLineDash([3, 5]);
+  tctx.beginPath(); tctx.moveTo(sx, sy); tctx.lineTo(gx, gy); tctx.stroke(); tctx.setLineDash([]);
   TOUR_SPOTS.forEach((sp, i) => {
     const [x, y] = pr(sp.sea.x, sp.sea.z);
     const v = tourState.visited.has(sp.id), t = i === tourState.target;
-    tctx.fillStyle = t ? '#ffcf4a' : v ? '#62f0a8' : '#ffffff';
+    tctx.fillStyle = t ? '#e76f51' : v ? '#2a9d8f' : '#ffffff';
     tctx.beginPath(); tctx.arc(x, y, t ? 7 : 5, 0, Math.PI * 2); tctx.fill();
-    tctx.strokeStyle = 'rgba(0,0,0,0.5)'; tctx.lineWidth = 1.5; tctx.stroke();
+    tctx.strokeStyle = t || v ? '#ffffff' : '#1f2a37'; tctx.lineWidth = 1.5; tctx.stroke();
   });
-  const [sx, sy] = pr(B.x, B.z);
   tctx.save(); tctx.translate(sx, sy); tctx.rotate(Math.PI - B.yaw);
-  tctx.fillStyle = '#ff6a3d'; tctx.beginPath(); tctx.moveTo(0, -9); tctx.lineTo(5, 6); tctx.lineTo(-5, 6); tctx.closePath(); tctx.fill();
+  tctx.fillStyle = '#1f2a37'; tctx.beginPath(); tctx.moveTo(0, -9); tctx.lineTo(5, 6); tctx.lineTo(-5, 6); tctx.closePath(); tctx.fill();
   tctx.restore();
-  // list
+  // passport stamps
   const ul = $('tourItems');
   ul.innerHTML = '';
   TOUR_SPOTS.forEach((sp, i) => {
-    const li = document.createElement('button');
-    const v = tourState.visited.has(sp.id);
-    li.className = 'ti' + (v ? ' v' : '') + (i === tourState.target ? ' t' : '');
+    const b = document.createElement('button');
+    const v = tourState.visited.has(sp.id), t = i === tourState.target;
+    b.className = 'stamp' + (v ? ' v' : '') + (t ? ' t' : '');
+    b.style.setProperty('--c', STAMP_COLS[i % STAMP_COLS.length]);
+    b.style.setProperty('--r', `${((i * 47) % 19) - 9}deg`);
     const d = TOUR_KM(Math.hypot(sp.sea.x - B.x, sp.sea.z - B.z));
-    li.innerHTML = `<span class="st">${v ? '✓' : i + 1}</span><span class="tn"><b></b><small></small></span><span class="td">${d.toFixed(0)} km</span>`;
-    li.querySelector('b').textContent = sp.name;
-    li.querySelector('small').textContent = sp.region;
-    li.addEventListener('click', () => { setTourTarget(i); toggleTourList(false); });
-    ul.appendChild(li);
+    b.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><b></b><small></small><em>${t ? '目的地' : v ? '已集章' : d.toFixed(0) + ' km'}</em>`;
+    b.querySelector('b').textContent = sp.name;
+    if (sp.name.length > 5) b.querySelector('b').style.fontSize = '12px';
+    b.querySelector('small').textContent = sp.region.replace(/(縣|市).*/, '$1');
+    b.title = `${sp.name} · ${sp.region}`;
+    b.addEventListener('click', () => { setTourTarget(i); toggleTourList(false); });
+    ul.appendChild(b);
   });
   $('tourListCount').textContent = `${tourState.visited.size} / ${TOUR_SPOTS.length}`;
 }
@@ -2711,23 +1858,22 @@ function toggleTourList(force) {
 }
 
 function updateTour(dt) {
-  if (!TOUR) return;
-  const active = state.game === 'tour' && state.mode === 'play';
+  const active = state.mode === 'play';
   const W = window.innerWidth, H = window.innerHeight;
   TOUR_SPOTS.forEach((sp, i) => {
-    const b = tourBeams[i], v = tourState.visited.has(sp.id), t = i === tourState.target && active;
-    const col = t ? '#ffcf4a' : v ? '#62f0a8' : '#9fe8ff';
-    b.beamMat.color.set(col); b.ringMat.color.set(col); b.buoyMat.color.set(col);
-    const camNear = smooth(60, 260, Math.hypot(sp.sea.x - camera.position.x, sp.sea.z - camera.position.z));
-    b.beamMat.opacity = (t ? 0.22 + Math.sin(time * 3) * 0.05 : v ? 0.06 : 0.1) * (0.25 + 0.75 * camNear);
-    b.ringMat.opacity = t ? 0.45 : 0.18;
+    const b = tourBuoys[i], v = tourState.visited.has(sp.id), t = i === tourState.target && active;
+    const kind = t ? 'target' : v ? 'visited' : 'todo';
+    if (b.kind !== kind) { b.kind = kind; for (const mt of [b.colMat, b.flagMat, b.ringMat]) mt.color.set(PIN_COL[kind]); }
+    b.ringMat.opacity = t ? 0.55 : 0.22;
     b.ring.scale.setScalar(70 + (t ? Math.sin(time * 2) * 4 : 0));
     b.g.position.y = waterHeight(sp.sea.x, sp.sea.z);
+    b.buoy.rotation.set(Math.sin(time * 1.1 + i) * 0.08, 0, Math.cos(time * 1.3 + i) * 0.08);
+    b.flag.rotation.y = Math.sin(time * 3 + i) * 0.3;
     // label
     const m = tourLabels[i];
     const d = Math.hypot(sp.sea.x - B.x, sp.sea.z - B.z);
     if (!active || (!t && d > 1400)) { m.el.style.display = 'none'; return; }
-    _mv.set(sp.sea.x, b.g.position.y + 26, sp.sea.z).project(camera);
+    _mv.set(sp.sea.x, b.g.position.y + 30, sp.sea.z).project(camera);
     let x = _mv.x, y = _mv.y;
     const behind = _mv.z > 1;
     if (behind) { x = -x; y = -y; }
@@ -2755,12 +1901,12 @@ function updateTour(dt) {
     const first = !tourState.visited.has(sp.id);
     if (first) {
       tourState.visited.add(sp.id); saveVisited();
-      sfx.lap();
+      sfx.stamp();
       toast(`抵達 ${sp.name}！`, `集章 ${tourState.visited.size} / ${TOUR_SPOTS.length}`, 'gold', 2400);
       for (let k = 0; k < 40; k++) spawnSpray(sp.sea.x, waterHeight(sp.sea.x, sp.sea.z) + 2, sp.sea.z, rand(-8, 8), rand(6, 16), rand(-8, 8), rand(0.8, 1.6), 1, 0.85, 0.3);
-    } else { sfx.gate(); }
-    showSpot(near);
-    if (near === tourState.target) { const n = pickNextTarget(near); if (n >= 0) tourState.target = n; }
+    } else { sfx.chime(); }
+    showSpot(near, first);
+    if (near === tourState.target || first) { const n = pickNextTarget(near); if (n >= 0) tourState.target = n; }
     if (!tourState.done && tourState.visited.size >= TOUR_SPOTS.length) {
       tourState.done = true;
       setTimeout(() => toast('環島完成！🎉', `${TOUR_SPOTS.length} 個景點全部到齊`, 'gold', 4000), 2600);
@@ -2782,12 +1928,13 @@ function drawTourMinimap(ctx, proj) {
   TOUR_SPOTS.forEach((sp, i) => {
     const [x, y] = proj(sp.sea.x, sp.sea.z);
     const v = tourState.visited.has(sp.id), t = i === tourState.target;
-    ctx.fillStyle = t ? '#ffcf4a' : v ? '#62f0a8' : '#ffffff';
+    ctx.fillStyle = t ? '#e76f51' : v ? '#2a9d8f' : '#ffffff';
     ctx.beginPath(); ctx.arc(x, y, t ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1f2a37'; ctx.lineWidth = 1; ctx.stroke();
   });
 }
 
-// ---------- fireworks (tour mode "guns") ----------
+// ---------- fireworks ----------
 const FW_N = 5000;
 const fwPos = new Float32Array(FW_N * 3), fwCol = new Float32Array(FW_N * 3);
 const fwGeo = new THREE.BufferGeometry();
@@ -2886,90 +2033,14 @@ function updateFireworks(dt) {
   fwGeo.attributes.color.needsUpdate = true;
 }
 
-// ---------- race & pickups ----------
-function updateRace() {
-  if (state.mode !== 'play') return;
-  const R = state.race;
-  const g = gates[R.next];
-  if (state.game === 'race' && Math.hypot(B.x - g.x, B.z - g.z) < GATE_R + 2) {
-    if (R.next === 0) {
-      if (R.started) {
-        const lt = time - R.startT;
-        const rec = R.best == null || lt < R.best;
-        if (rec) { R.best = lt; store.set('tb_best_yamato', lt); toast('新紀錄！', fmt(lt), 'gold', 2600); }
-        else toast('完成一圈', `${fmt(lt)}  (最佳 ${fmt(R.best)})`, 'cyan', 2400);
-        sfx.lap();
-      } else { toast('計時開始！', '依序穿過藍色浮環', 'cyan', 1500); sfx.gate(); }
-      R.started = true; R.startT = time; R.next = 1;
-    } else {
-      sfx.gate();
-      toast(`檢查點 ${R.next}/${N_GATES - 1}`, fmt(time - R.startT), 'cyan', 900);
-      R.next = (R.next + 1) % N_GATES;
-    }
-  }
-  const fx = Math.sin(B.yaw), fz = Math.cos(B.yaw);
-  for (const c of coins) {
-    if (!c.alive) continue;
-    // anywhere along the hull counts
-    const dx = c.x - B.x, dz = c.z - B.z;
-    const along = clamp(dx * fx + dz * fz, -34, 34);
-    if (Math.hypot(dx - fx * along, dz - fz * along) < 10) {
-      c.alive = false; c.m.visible = false; c.respawn = 15;
-      state.coins++; B.nitro = Math.min(1, B.nitro + 0.25);
-      sfx.coin();
-      if (BT.on && !BT.over) { const before = BT.hp; BT.hp = Math.min(BT.maxHp, BT.hp + 12); if (BT.hp > before) toast('緊急修理', `艦體 +${Math.round(BT.hp - before)}`, 'cyan', 900); }
-      for (let i = 0; i < 24; i++) spawnSpray(c.x, c.m.position.y, c.z, rand(-6, 6), rand(2, 9), rand(-6, 6), rand(0.6, 1.2), 1, 0.8, 0.2);
-    }
-  }
-}
 function updateWorldObjects(dt) {
-  const R = state.race;
-  gateMeshes.forEach((gm, i) => {
-    const g = gates[i];
-    gm.grp.position.y = waterHeight(g.x, g.z) - 0.8;
-    gm.grp.rotation.z = Math.sin(time * 0.9 + i) * 0.03;
-    gm.grp.visible = state.game === 'race';
-    const isNext = i === R.next && state.mode === 'play';
-    gm.mat.emissiveIntensity = damp(gm.mat.emissiveIntensity, isNext ? 1.6 + Math.sin(time * 6) * 0.4 : 0.15, 6, dt);
-    gm.beamMat.opacity = damp(gm.beamMat.opacity, isNext ? 0.2 : 0, 4, dt);
-  });
-  for (const c of coins) {
-    if (!c.alive) {
-      c.respawn -= dt;
-      if (c.respawn <= 0) { const p = freeSpot(); c.x = p.x; c.z = p.z; c.alive = true; c.m.visible = true; }
-      continue;
-    }
-    if (Math.abs(c.x - camera.position.x) > 1200 || Math.abs(c.z - camera.position.z) > 1200) continue;
-    c.m.position.set(c.x, waterHeight(c.x, c.z) + 4 + Math.sin(time * 2 + c.phase) * 0.6, c.z);
-    c.m.rotation.y = time * 1.8 + c.phase;
-  }
-  for (const t of targets) {
-    if (state.game !== 'race') { t.grp.visible = false; continue; }
-    if (!t.alive) {
-      t.sink += dt;
-      if (t.sink < 6) {
-        t.grp.position.y -= dt * 2.5; t.grp.rotation.z += dt * 0.25;
-        if (rng() < 0.3) spawnSmoke(t.x, waterHeight(t.x, t.z) + 2, t.z, rand(-1, 1), rand(2, 4), rand(-1, 1), 4, 6, 4, 0.5, '#2e2e2e');
-      } else t.grp.visible = false;
-      t.respawn -= dt;
-      if (t.respawn <= 0) { const p = freeSpot(40); Object.assign(t, { x: p.x, z: p.z, alive: true }); t.grp.visible = true; t.grp.rotation.z = 0; }
-      continue;
-    }
-    t.x += t.vx * dt; t.z += t.vz * dt;
-    if (Math.abs(t.x) > WORLD_X || Math.abs(t.z) > WORLD_Z || islands.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < o.r * 1.3 + 15)) { t.vx *= -1; t.vz *= -1; }
-    const h = waterHeight(t.x, t.z);
-    t.grp.position.set(t.x, h - 0.3, t.z);
-    t.grp.rotation.set(Math.sin(time + t.yaw) * 0.05, t.yaw + time * 0.02, Math.cos(time * 0.8 + t.yaw) * 0.06);
-  }
-  // arrow to next gate
-  const g = state.game === 'tour' && tourTarget() ? tourTarget().sea : gates[R.next];
+  // arrow toward the next stop
+  const g = tourTarget().sea;
   const dx = g.x - B.x, dz = g.z - B.z;
-  arrow.visible = state.mode === 'play' && state.camMode !== 2 && state.game !== 'battle';
+  arrow.visible = state.mode === 'play' && state.camMode !== 2;
   arrow.position.set(B.x, B.y + 32 + Math.sin(time * 3) * 0.5, B.z);
   arrow.rotation.y = Math.atan2(dx, dz);
-  arrow.material.color.set(R.next === 0 || state.game === 'tour' ? '#ffcf4a' : '#39e1ff');
-  $('wrongWay').classList.toggle('hidden', state.mode !== 'play' || state.game !== 'race');
-  $('nextDist').textContent = Math.round(Math.hypot(dx, dz));
+  for (const f of animated) f(dt);
 
   // dolphins riding the bow wave
   podTimer -= dt;
@@ -3042,7 +2113,6 @@ function updateParticles(dt) {
   sprayGeo.attributes.position.needsUpdate = true;
   sprayGeo.attributes.color.needsUpdate = true;
 
-  const lightK = 0.25 + 0.75 * dayF;
   for (const p of smoke) {
     if (!p.s.visible) continue;
     p.age += dt;
@@ -3053,9 +2123,7 @@ function updateParticles(dt) {
     p.s.scale.setScalar(p.s0 + p.grow * Math.sqrt(p.age) * 2);
     const op = p.op * (1 - t) * Math.min(1, p.age * 6);
     p.mat.opacity = op;
-    if (p.mat.blending === THREE.NormalBlending) p.mat.color.offsetHSL(0, 0, 0); // keep
   }
-  void lightK;
   flashLight.intensity *= Math.exp(-14 * dt);
 
   if (rainMat.opacity > 0.01) {
@@ -3089,7 +2157,7 @@ function desiredCam(out, look) {
     const swing = mouse.has && !isTouch ? -mouse.x * 0.9 : 0;
     const cs = Math.cos(swing), sn = Math.sin(swing);
     const vx = fx * cs - fz * sn, vz = fz * cs + fx * sn;
-    const up = TOUR ? fwCam : 0;
+    const up = fwCam;
     out.set(B.x - vx * dist, B.y + h - up * h * 0.3, B.z - vz * dist);
     look.set(B.x + vx * (45 + up * 50), B.y + 6 + up * 30, B.z + vz * (45 + up * 50));
     return 2.2;
@@ -3115,7 +2183,7 @@ function updateCamera(dt) {
   camLook.x = damp(camLook.x, _look.x, rate * 1.5, dt);
   camLook.y = damp(camLook.y, _look.y, rate * 1.5, dt);
   camLook.z = damp(camLook.z, _look.z, rate * 1.5, dt);
-  const minY = waterHeight(camera.position.x, camera.position.z) + 2;
+  const minY = Math.max(waterHeight(camera.position.x, camera.position.z), terrainHeight(camera.position.x, camera.position.z) + 2) + 2;
   if (camera.position.y < minY) camera.position.y = minY;
   camera.lookAt(camLook);
   if (state.shake > 0) {
@@ -3130,27 +2198,20 @@ function updateCamera(dt) {
 
 // ---------- HUD ----------
 const mm = $('minimap'), mctx = mm.getContext('2d');
-let hudT = 0;
 function updateHUD(dt) {
   if (state.mode !== 'play') return;
-  hudT += dt;
-  const R = state.race;
   $('spd').textContent = Math.round(B.speed * 1.944);
   $('thr').style.width = `${Math.abs(B.throttle) * 100}%`;
-  $('thr').style.background = B.throttle < -0.02 ? 'linear-gradient(90deg,#ff9b3d,#ff5a3d)' : '';
+  $('thr').parentElement.classList.toggle('rev', B.throttle < -0.02);
   $('nit').style.width = `${B.nitro * 100}%`;
   $('nit').parentElement.classList.toggle('full', B.nitro > 0.98);
   $('rel').style.width = `${state.reload * 100}%`;
   $('rel').parentElement.classList.toggle('full', state.reload >= 1);
-  $('lapTime').textContent = R.started ? fmt(time - R.startT) : '--:--.--';
-  $('gateNum').textContent = R.next === 0 ? (R.started ? '終點 FINISH' : '起點 START') : `${R.next} / ${N_GATES - 1}`;
-  $('bestTime').textContent = fmt(R.best);
-  $('coins').textContent = state.coins;
-  $('kills').textContent = state.kills;
   let hdg = ((Math.PI - B.yaw) * 180) / Math.PI; hdg = ((hdg % 360) + 360) % 360;
-  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const dirs = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
   $('heading').textContent = `${dirs[Math.round(hdg / 45) % 8]} ${String(Math.round(hdg)).padStart(3, '0')}°`;
 
+  // round chart, heading-up
   const W = mm.width, cx = W / 2, cy = W / 2, S = (W / 2) / 1300;
   const sy = Math.sin(B.yaw), cyw = Math.cos(B.yaw);
   const proj = (x, z) => {
@@ -3161,69 +2222,49 @@ function updateHUD(dt) {
   mctx.clearRect(0, 0, W, W);
   mctx.save();
   mctx.beginPath(); mctx.arc(cx, cy, W / 2 - 1, 0, Math.PI * 2); mctx.clip();
-  const grd = mctx.createRadialGradient(cx, cy, 10, cx, cy, W / 2);
-  grd.addColorStop(0, 'rgba(20,90,130,0.85)'); grd.addColorStop(1, 'rgba(5,30,50,0.9)');
-  mctx.fillStyle = grd; mctx.fillRect(0, 0, W, W);
-  if (TOUR) {
-    mctx.fillStyle = '#9fbf7a'; mctx.beginPath();
-    TW_COAST.forEach((p, i) => { const [x, y] = proj(p.x, p.z); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
-    mctx.closePath(); mctx.fill();
-  }
-  if (state.game === 'race') {
-    mctx.strokeStyle = 'rgba(57,225,255,0.35)'; mctx.lineWidth = 2; mctx.setLineDash([4, 4]);
-    mctx.beginPath();
-    gates.forEach((g, i) => { const [x, y] = proj(g.x, g.z); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
-    mctx.closePath(); mctx.stroke(); mctx.setLineDash([]);
-  }
-  mctx.fillStyle = '#d9c78f';
-  for (const is of islands) { const [x, y] = proj(is.x, is.z); mctx.beginPath(); mctx.arc(x, y, Math.max(2, is.r * S * 1.05), 0, Math.PI * 2); mctx.fill(); }
-  mctx.fillStyle = '#8d8a80';
-  for (const r of rocks) { const [x, y] = proj(r.x, r.z); mctx.beginPath(); mctx.arc(x, y, 1.5, 0, Math.PI * 2); mctx.fill(); }
-  mctx.fillStyle = '#ffd35a';
-  for (const c of coins) { if (!c.alive) continue; const [x, y] = proj(c.x, c.z); mctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
-  mctx.fillStyle = '#ff4a3d';
-  for (const t of targets) { if (!t.alive) continue; const [x, y] = proj(t.x, t.z); mctx.beginPath(); mctx.moveTo(x, y - 4); mctx.lineTo(x + 3.5, y + 3); mctx.lineTo(x - 3.5, y + 3); mctx.fill(); }
-  if (state.game === 'battle') drawBattleMinimap(mctx, proj, sy, cyw);
-  else if (state.game === 'tour') drawTourMinimap(mctx, proj);
-  else gates.forEach((g, i) => {
-    const [x, y] = proj(g.x, g.z);
-    const next = i === R.next;
-    mctx.fillStyle = next ? (i === 0 ? '#ffcf4a' : '#39e1ff') : 'rgba(255,255,255,0.45)';
-    mctx.beginPath(); mctx.arc(x, y, next ? 5 + Math.sin(hudT * 8) * 1.2 : 2.5, 0, Math.PI * 2); mctx.fill();
-  });
-  if (aimValid) { const [x, y] = proj(aim.x, aim.z); mctx.strokeStyle = '#ff5a3d'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, 3.5, 0, Math.PI * 2); mctx.stroke(); }
-  if (pod.active) { mctx.fillStyle = '#9fd6ff'; const [x, y] = proj(pod.x, pod.z); mctx.beginPath(); mctx.arc(x, y, 2.5, 0, Math.PI * 2); mctx.fill(); }
+  mctx.fillStyle = '#cfe7ee'; mctx.fillRect(0, 0, W, W);
+  mctx.strokeStyle = 'rgba(30,96,145,0.18)'; mctx.lineWidth = 1;
+  for (const r of [0.33, 0.66]) { mctx.beginPath(); mctx.arc(cx, cy, (W / 2) * r, 0, Math.PI * 2); mctx.stroke(); }
+  mctx.fillStyle = '#f3e6c4'; mctx.strokeStyle = '#b89c66'; mctx.lineWidth = 1.2;
+  mctx.beginPath();
+  TW_COAST.forEach((p, i) => { const [x, y] = proj(p.x, p.z); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
+  mctx.closePath(); mctx.fill(); mctx.stroke();
+  for (const is of islands) { const [x, y] = proj(is.x, is.z); mctx.beginPath(); mctx.arc(x, y, Math.max(2, is.r * S * 1.05), 0, Math.PI * 2); mctx.fill(); mctx.stroke(); }
+  // dashed course line to the next stop
+  const tg = tourTarget().sea, [tx, ty] = proj(tg.x, tg.z);
+  mctx.strokeStyle = '#e76f51'; mctx.lineWidth = 1.5; mctx.setLineDash([4, 4]);
+  mctx.beginPath(); mctx.moveTo(cx, cy); mctx.lineTo(tx, ty); mctx.stroke(); mctx.setLineDash([]);
+  drawTourMinimap(mctx, proj);
+  if (aimValid) { const [x, y] = proj(aim.x, aim.z); mctx.strokeStyle = '#e76f51'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, 3.5, 0, Math.PI * 2); mctx.stroke(); }
+  if (pod.active) { mctx.fillStyle = '#1e6091'; const [x, y] = proj(pod.x, pod.z); mctx.beginPath(); mctx.arc(x, y, 2.5, 0, Math.PI * 2); mctx.fill(); }
   mctx.restore();
   const nAng = Math.PI - B.yaw;
-  const nxp = cx + Math.sin(-nAng) * (W / 2 - 12), nyp = cy - Math.cos(-nAng) * (W / 2 - 12);
-  mctx.fillStyle = '#ff6a3d'; mctx.font = 'bold 13px Rajdhani, sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-  mctx.fillText('N', nxp, nyp);
-  // ship silhouette
-  mctx.fillStyle = '#ffffff';
+  const nxp = cx + Math.sin(-nAng) * (W / 2 - 13), nyp = cy - Math.cos(-nAng) * (W / 2 - 13);
+  mctx.fillStyle = '#e76f51'; mctx.font = '700 13px "Noto Serif TC", serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  mctx.fillText('北', nxp, nyp);
+  // ship
+  mctx.fillStyle = '#1f2a37';
   mctx.beginPath(); mctx.moveTo(cx, cy - 9); mctx.lineTo(cx + 3.5, cy - 2); mctx.lineTo(cx + 3, cy + 8); mctx.lineTo(cx - 3, cy + 8); mctx.lineTo(cx - 3.5, cy - 2); mctx.closePath(); mctx.fill();
-  mctx.strokeStyle = 'rgba(160,220,255,0.35)'; mctx.lineWidth = 2;
-  mctx.beginPath(); mctx.arc(cx, cy, W / 2 - 1, 0, Math.PI * 2); mctx.stroke();
 }
 
 // ---------- main loop ----------
+function step(dt) {
+  time += dt;
+  updateEnvironment(dt);
+  updateShip(dt);
+  updateWorldObjects(dt);
+  updateCamera(dt);
+  updateAim(dt);
+  updateReload(dt);
+  updateTour(dt);
+  updateFireworks(dt);
+  updateParticles(dt);
+  updateHUD(dt);
+}
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
-  if (state.mode !== 'pause') {
-    time += dt;
-    updateEnvironment(dt);
-    updateShip(dt);
-    updateRace();
-    updateWorldObjects(dt);
-    updateCamera(dt);
-    updateAim(dt);
-    updateShells(dt);
-    updateBattle(dt);
-    updateTour(dt);
-    if (TOUR) updateFireworks(dt);
-    updateParticles(dt);
-    updateHUD(dt);
-  }
+  if (state.mode !== 'pause') step(dt);
   oceanUniforms.uTime.value = time;
   oceanUniforms.uAmp.value = waveAmp;
   oceanUniforms.uCam.value.copy(camera.position);
@@ -3246,27 +2287,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 
 // debug hook for automated checks
 window.__game = {
-  state, B, BT, TOUR, get tour() { return TOUR_SPOTS; }, landSD, enemies, torps, eshells, keys, mouse, camera, startGame, fireMain, fireSecondary,
+  state, B, tourState, landSD, coastSD, keys, mouse, camera, startGame, fireBig, fireSmall, toggleTourList, showSpot,
+  get tour() { return TOUR_SPOTS; },
   get time() { return time; },
   // advance the simulation without rendering (each(): optional per-step callback)
-  sim(sec, each, dt = 1 / 30) {
-    for (let t = 0; t < sec; t += dt) {
-      if (each) each();
-      time += dt;
-      updateEnvironment(dt); updateShip(dt); updateRace(); updateWorldObjects(dt); updateCamera(dt);
-      updateAim(dt); updateShells(dt); updateBattle(dt); updateTour(dt); if (TOUR) updateFireworks(dt); updateParticles(dt); updateHUD(dt);
-    }
-  },
+  sim(sec, each, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { if (each) each(); step(dt); } },
 };
 
 resetShip();
 B.y = waterHeight(B.x, B.z) - 0.4;
+{
+  const n = tourState.visited.size;
+  $('menuStamps').textContent = n ? `已集章 ${n} / ${TOUR_SPOTS.length}` : `共 ${TOUR_SPOTS.length} 個景點等你集章`;
+}
 // URL options, e.g. ?play&cam=3&tod=10&weather=2
 {
   const q = new URLSearchParams(location.search);
   if (q.has('tod')) state.tod = clamp(parseFloat(q.get('tod')) || 0, 0, 23.99);
   if (q.has('weather')) { state.weather = clamp(parseInt(q.get('weather'), 10) || 0, 0, 2); const W = WEATHERS[state.weather]; waveAmp = W.amp; state.cloud = W.cloud; state.storm = W.storm; }
-  if (q.has('play')) startGame(TOUR ? 'tour' : q.get('play') === 'race' ? 'race' : 'battle');
+  if (q.has('play')) startGame();
   if (q.has('cam')) state.camMode = clamp(parseInt(q.get('cam'), 10) || 0, 0, 3);
 }
 updateEnvironment(0);
