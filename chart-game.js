@@ -1,9 +1,11 @@
-import { showPoints, showLantern, stageSummary, battleGuide } from './scoreboard.js';
+import { showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
 // Heading-up nautical chart for devices without a WebGL context.
 // The same helm, shorelines, scoring and route planner run in both renderers.
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
-import { createRegatta } from './regatta.js';
+import { createDuel } from './duel.js';
+import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
+import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
 import { gameHeight } from './viewport.js';
 import { legReward } from './fleet.js';
 import { islets, isletSD, chapterGates, chapterStart } from './archipelago.js';
@@ -329,10 +331,10 @@ function miniChart(g, chart, b, goal, match, spec) {
   g.fillStyle = '#57887b';
   g.fill(chart.land);
   g.restore();
-  for (const p of [match?.rival, goal]) {
+  for (const p of [goal]) {
     if (!p) continue;
     const k = Math.min(scale, 78 / Math.max(distance(p, b), 1));
-    disk(g, (p.x - b.x) * k, (p.z - b.z) * k, 5, p === goal ? gold : red);
+    disk(g, (p.x - b.x) * k, (p.z - b.z) * k, 5, match ? red : gold);
   }
   label(g, 0, -69, '北');
   g.rotate(Math.PI - b.yaw);
@@ -353,8 +355,10 @@ let dispose, audio;
 export function startGame(options) {
   dispose?.();
   const { ship, voyage, stage, opponent } = options;
-  const match = voyage.battle ? createRegatta(options.stageIndex, ship, opponent) : null;
-  const world = voyage.story || match ? archipelago : taiwan;
+  const match = voyage.battle ? createDuel(options.stageIndex, ship, opponent) : null;
+  const flight = voyage.flight ? createFlight(voyage.limited) : null;
+  const engine = createHelm();
+  const world = voyage.story || flight || match ? archipelago : taiwan;
   const pilot = createAutopilot({ coastSD: world.coastSD, worldX: WORLD_X, worldZ: WORLD_Z });
   const stops = voyage.story
     ? chapterGates.map((sea, i) => ({
@@ -365,15 +369,19 @@ export function startGame(options) {
       }))
     : TOUR_SPOTS;
   let index = voyage.start;
-  const first = match
-    ? match.start
-    : voyage.story
-      ? chapterStart
-      : index
-        ? voyageStart(stops[index], coastSD)
-        : START;
+  const first = flight
+    ? deck
+    : match
+      ? match.start
+      : voyage.story
+        ? chapterStart
+        : index
+          ? voyageStart(stops[index], coastSD)
+          : START;
   const b = { ...first, vx: 0, vz: 0, vF: 0, speed: 0, yawRate: 0, throttle: 0, steer: 0, nitro: 1 };
+  if (flight) flight.restart(b);
   const chart = makeChart(world);
+  let impacts = [];
   let canvas = $('c');
   // A failed WebGL setup may already have claimed the original canvas.
   if (!canvas.getContext('2d')) {
@@ -414,7 +422,7 @@ export function startGame(options) {
     pixelRatio,
     finale = 0,
     shown;
-  const goal = () => (match ? match.goal : stops[index].sea);
+  const goal = () => (flight ? flight.goal : match ? match.rival : stops[index].sea);
 
   function resize() {
     width = window.innerWidth;
@@ -454,6 +462,7 @@ export function startGame(options) {
   function setAuto(value, notify = true) {
     pilot.reset();
     match?.resetPilot();
+    if (!value && !flight) engine.set(b.throttle);
     auto = value;
     if (auto) {
       manual = false;
@@ -461,22 +470,26 @@ export function startGame(options) {
     }
     $('autoSea').setAttribute('aria-checked', String(auto));
     $('autoSea').title = auto ? '切換手動駕駛 (G)' : match ? '切換自動戰鬥 (G)' : '切換自動航行 (G)';
-    $('autoLabelSea').textContent = match ? '自動戰鬥' : '自動航行';
+    if (flight) $('autoSea').title = '切換自動飛行 (G)';
     if (notify) {
       options.onMode(auto);
       toast(auto ? '已開啟自動模式' : '已接手駕駛');
     }
-    $('guide').textContent = match
-      ? battleGuide(auto, touch)
-      : touch
-        ? '拖曳船舵即可接手'
-        : 'WASD 掌舵　·　C 海圖縮放　·　空白鍵 煙火';
+    $('guide').textContent = flight
+      ? flightGuide(auto, touch)
+      : match
+        ? battleGuide(auto, touch)
+        : touch
+          ? '拖曳船舵即可接手'
+          : auto
+            ? 'WASD 接手 · C 海圖縮放 · 空白鍵 煙火'
+            : gearGuide;
     $('guide').hidden = false;
     guideUntil = elapsed + 5;
   }
   function finish(ok) {
     dispose();
-    options.onReturn(ok, elapsed - finale, clear, manual, match);
+    options.onReturn(ok, elapsed - finale, clear, manual, match || flight);
   }
   dispose = () => {
     controller.abort();
@@ -486,6 +499,14 @@ export function startGame(options) {
     $('markers').hidden = false;
     dispose = null;
   };
+  function changeOrder(change) {
+    if (flight) return;
+    if (auto) setAuto(false, false);
+    options.onMode(false);
+    engine.step(change);
+    toast('車鐘 · ' + engine.name);
+    sound(865);
+  }
   function act(action) {
     if (action === 'port') return finish(false);
     if (action === 'pause') {
@@ -493,15 +514,20 @@ export function startGame(options) {
       $('pause').hidden = !paused;
       if (paused) {
         clearInputs();
-        $('summary').textContent = match
-          ? stageSummary(options, match)
-          : ship.name + '　·　' + stops[index].name;
+        $('summary').textContent = flight
+          ? ship.name + ' · ' + voyage.name + ' · 通過 ' + flight.score + ' 環'
+          : match
+            ? stageSummary(options, match)
+            : ship.name + '　·　' + stops[index].name;
         $('resume').focus();
       }
       last = null;
       return;
     }
     if (paused || match?.result) return;
+    if (action === 'ahead') changeOrder(1);
+    if (action === 'astern') changeOrder(-1);
+    if (action === 'stop') changeOrder(0);
     if (action === 'auto') setAuto(!auto);
     if (action === 'fire') fire = true;
     if (action === 'cam') {
@@ -536,6 +562,11 @@ export function startGame(options) {
   listen(window, 'keydown', (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     if (paused && actions[e.code] !== 'pause') return;
+    if (!flight && e.code in gearKeys) {
+      e.preventDefault();
+      if (!e.repeat) changeOrder(gearKeys[e.code]);
+      return;
+    }
     if (helm.includes(e.code) || actions[e.code]) e.preventDefault();
     if (auto && helm.includes(e.code)) setAuto(false);
     keys.add(e.code);
@@ -548,7 +579,7 @@ export function startGame(options) {
   listen(document, 'visibilitychange', () => {
     if (document.hidden && !paused) act('pause');
   });
-  listen(canvas, 'pointerdown', () => act('fire'));
+  if (!flight) listen(canvas, 'pointerdown', () => act('fire'));
 
   function moveStick(e) {
     if (pointer !== e.pointerId || paused) return;
@@ -557,6 +588,7 @@ export function startGame(options) {
       y = ((e.clientY - rect.top) * 2) / rect.height - 1;
     const length = Math.max(1, Math.hypot(x, y));
     joy = { steer: x / length, thr: -y / length };
+    if (!flight && Math.abs(joy.thr) > 0.18) engine.set(joy.thr * 1.15);
     $('knob').style.transform = 'translate(' + joy.steer * 34 + 'px,' + -joy.thr * 34 + 'px)';
   }
   listen(stick, 'pointerdown', (e) => {
@@ -594,15 +626,32 @@ export function startGame(options) {
       if (finale >= 2.3) finish(true);
       return;
     }
+    const held = !!down('ShiftLeft', 'ShiftRight') || boost.classList.contains('on');
+    if (flight) {
+      if (fire) flight.restart(b);
+      fire = false;
+      const action = flight.step(b, dt, auto, {
+        steer: joy?.steer ?? down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+        thr: joy?.thr ?? down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
+        boost: held,
+      });
+      if (action === 'finished') return finish(true);
+      if (action === 'edge') toast('回轉至群島上空');
+      if (action === 'pass') {
+        sound(965);
+        toast('穿環成功 · ' + flight.score);
+      }
+      return;
+    }
     fire ||= keys.has('KeyF') || keys.has('Space');
     const input = auto
       ? match
         ? match.autoInput(b, dt)
         : pilot.steer(b, goal(), dt)
       : {
-          thr: joy?.thr ?? down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
+          thr: engine.thr,
           steer: joy?.steer ?? down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
-          boost: !!down('ShiftLeft', 'ShiftRight') || boost.classList.contains('on'),
+          boost: held,
         };
     advanceBoat(
       b,
@@ -614,12 +663,15 @@ export function startGame(options) {
       world,
     );
     if (match) {
-      for (const e of match.update(b, dt, auto, fire)) {
-        if (e.type === 'launch') light(e);
-        if (e.type === 'miss') toast('進入金圈再放煙火');
-        if (e.type === 'score') {
-          showPoints(match);
-          toast(e.side === 'rival' ? '電腦點燈 ＋1' : '點燈成功 ＋1');
+      for (const e of match.update(b, dt, auto, fire, input.boost || held)) {
+        impacts.push({ ...e, at: elapsed });
+        if (e.type === 'fire') sound(125, 0.3);
+        else {
+          hitNotice(e, toast);
+          if (e.type === 'hit') {
+            showPoints(match);
+            sound(75, 0.45);
+          }
         }
       }
     } else {
@@ -645,8 +697,9 @@ export function startGame(options) {
       d = distance(b, target);
     const cx = width / 2,
       cy = height * (width < 600 ? 0.535 : 0.58);
-    const scale = clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) * [1, 1.45, 0.68][zoom];
-    const angle = b.yaw - Math.PI,
+    const scale =
+      (flight ? 0.7 : 1) * clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) * [1, 1.45, 0.68][zoom];
+    const angle = (match ? Math.atan2(match.rival.x - b.x, match.rival.z - b.z) : b.yaw) - Math.PI,
       co = Math.cos(angle),
       si = Math.sin(angle);
     const project = (p) => [
@@ -684,32 +737,86 @@ export function startGame(options) {
       landmark(g, kind);
       g.restore();
     }
-    g.strokeStyle = '#fee7a8cc';
-    g.setLineDash([8, 8]);
-    g.lineDashOffset = -elapsed * 15;
-    g.lineWidth = 2 / scale;
-    g.beginPath();
-    g.moveTo(b.x, b.z);
-    for (const p of match?.route ?? pilot.route) g.lineTo(p.x, p.z);
-    g.lineTo(target.x, target.z);
-    g.stroke();
-    g.setLineDash([]);
     if (!match) {
-      for (let i = voyage.start; i <= voyage.end; i++) {
-        const p = stops[i].sea;
-        if (i !== index) disk(g, p.x, p.z, 6, i < index ? '#9ce5cc' : '#e4f4ee9a');
+      g.strokeStyle = '#fee7a8cc';
+      g.setLineDash([8, 8]);
+      g.lineDashOffset = -elapsed * 15;
+      g.lineWidth = 2 / scale;
+      g.beginPath();
+      g.moveTo(b.x, b.z);
+      for (const p of flight ? [] : pilot.route) g.lineTo(p.x, p.z);
+      g.lineTo(target.x, target.z);
+      g.stroke();
+      g.setLineDash([]);
+      if (!flight) {
+        for (let i = voyage.start; i <= voyage.end; i++) {
+          const p = stops[i].sea;
+          if (i !== index) disk(g, p.x, p.z, 6, i < index ? '#9ce5cc' : '#e4f4ee9a');
+        }
       }
+      const radius = flight ? 30 : 75;
+      disk(g, target.x, target.z, radius, d <= radius ? '#ffd97655' : '#ecc55f22');
+      g.strokeStyle = gold;
+      g.lineWidth = 2.4 / scale;
+      g.stroke();
+      disk(g, target.x, target.z, 16 + 4 * Math.sin(elapsed * 4), '#ffd5756e');
+      disk(g, target.x, target.z, 10, '#19384d');
+      disk(g, target.x, target.z, 6, gold);
     }
-    const radius = match?.radius ?? 75;
-    disk(g, target.x, target.z, radius, d <= radius ? '#ffd97655' : '#ecc55f22');
-    g.strokeStyle = gold;
-    g.lineWidth = 2.4 / scale;
-    g.stroke();
-    disk(g, target.x, target.z, 16 + 4 * Math.sin(elapsed * 4), '#ffd5756e');
-    disk(g, target.x, target.z, 10, '#19384d');
-    disk(g, target.x, target.z, 6, gold);
-    if (match) drawVessel(g, opponent, match.rival, red, elapsed);
-    drawVessel(g, ship, b, '#6de2ce', elapsed);
+    if (flight) {
+      drawVessel(g, ship, { ...deck, vF: 0, speed: 0 }, '#6ee8ff', elapsed);
+      g.save();
+      g.translate(b.x, b.z);
+      g.rotate(-angle);
+      g.scale(1 + b.y / 430, 1 + b.y / 430);
+      polygon(
+        g,
+        [
+          [0, -21],
+          [4, -6],
+          [22, 1],
+          [22, 5],
+          [4, 3],
+          [2, 14],
+          [8, 19],
+          [-8, 19],
+          [-2, 14],
+          [-4, 3],
+          [-22, 5],
+          [-22, 1],
+          [-4, -6],
+        ],
+        ivory,
+      );
+      disk(g, 0, -5, 3, '#e85332');
+      g.restore();
+    } else drawVessel(g, ship, b, '#6de2ce', elapsed);
+    if (match) {
+      drawVessel(g, opponent, match.rival, red, elapsed);
+      for (const s of match.shots) {
+        const k = s.age / s.duration;
+        for (let i = 10; i >= 0; i--) {
+          const u = Math.max(0, k - i * 0.015);
+          disk(
+            g,
+            s.from.x + (s.to.x - s.from.x) * u,
+            s.from.z + (s.to.z - s.from.z) * u,
+            6 - i * 0.5,
+            s.side === 'player' ? gold : red,
+          );
+        }
+      }
+      impacts = impacts.filter((e) => elapsed - e.at < 0.65);
+      for (const e of impacts) {
+        const u = (elapsed - e.at) / 0.65;
+        g.globalAlpha = 1 - u;
+        disk(g, e.x, e.z, (e.type === 'hit' ? 40 : 21) * u, e.type === 'miss' ? '#afedff88' : '#ff772470');
+        g.strokeStyle = e.type === 'miss' ? ivory : gold;
+        g.lineWidth = 3;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
     while (fireworks.length && elapsed - fireworks[0].at > 1.6) fireworks.shift();
     for (const f of fireworks) burst(g, f, elapsed - f.at);
     g.restore();
@@ -756,28 +863,24 @@ export function startGame(options) {
       const labelY = Math.abs(x) < 60 && y < 0 && y > -90 * scale ? 0 : y;
       label(g, cx + x, cy + labelY + 46 * scale + 14, '電腦 · ' + opponent.name, red);
     }
-    const beacon = match
-      ? showLantern(match, d, auto)
-      : voyage.story
-        ? '航點 0' + (index + 1)
-        : stops[index].name;
-    if (!match?.result) label(g, tx, ty + (dy > 0 ? 32 : -24), beacon, gold);
-
+    if (match) updateDuelHUD(match, touch);
+    else {
+      const beacon = flight ? flight.goal.name : voyage.story ? '航點 0' + (index + 1) : stops[index].name;
+      label(g, tx, ty + (dy > 0 ? 32 : -24), beacon, gold);
+    }
     miniChart(mini, chart, b, target, match, ship);
-    const hdg = (Math.round((-angle * 360) / tau) + 360) % 360;
+    const hdg = (Math.round(((Math.PI - b.yaw) * 360) / tau) + 360) % 360;
     $('heading').textContent =
       ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(hdg / 45) % 8] +
       ' ' +
       String(hdg).padStart(3, '0') +
       '°';
-    $('spd').textContent = Math.round(b.speed * 1.944);
-    $('thr').style.width = Math.abs(b.throttle) * 100 + '%';
-    $('thr').parentElement.classList.toggle('rev', b.throttle < -0.02);
-    $('nit').style.width = b.nitro * 100 + '%';
+    engine.render(b, auto, flight);
     $('weatherLabel').textContent = (night ? '夜間' : '日間') + '海圖 · ' + ['晴朗', '起風', '雨天'][weather];
     if (!match) $('fire').classList.remove('ready');
     $('fire').classList.toggle('cooling', (match?.cooldown ?? cooldown) > 0);
-    if (!match && shown !== index) {
+    if (flight) flightHUD(flight, b, ship);
+    else if (!match && shown !== index) {
       shown = index;
       const stop = stops[index],
         count = voyage.end - voyage.start + 1;
@@ -787,7 +890,7 @@ export function startGame(options) {
       $('chapter').textContent = stop.desc;
       $('progress').style.setProperty('--at', ((index - voyage.start) * 100) / count + '%');
     }
-    if (!match)
+    if (!match && !flight)
       $('tourDist').textContent = world === taiwan ? (d / GEO.S).toFixed(1) + ' km' : Math.round(d) + ' m';
     if (elapsed >= toastUntil) $('toast').classList.remove('show');
     $('guide').hidden = elapsed >= guideUntil;
@@ -807,8 +910,7 @@ export function startGame(options) {
     render();
   }
 
-  hud.classList.toggle('story', !match);
-  hud.classList.toggle('battle', !!match);
+  configureBridge(options, flight);
   for (const [act, title] of [
     ['cam', '海圖縮放 (C)'],
     ['time', '切換日夜 (N)'],
@@ -829,7 +931,7 @@ export function startGame(options) {
   $('mission').textContent = match
     ? '0' + (options.stageIndex + 1) + ' · ' + stage.short
     : ship.name + '　/　' + voyage.name;
-  $('chapter').hidden = !!match;
+  $('chapter').hidden = !!(match || flight);
   $('markers').hidden = $('opponentMark').hidden = $('pause').hidden = true;
   $('touch').hidden = !touch;
   $('toast').className = '';

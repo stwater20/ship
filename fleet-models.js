@@ -537,6 +537,7 @@ function flightDeck(m, cfg, anchor) {
   const {id,beam,sheer,bridge,floors,stacks,steel,band,top} = cfg;
   const side = id === 'akagi' || id === 'hiryu' ? 1 : -1;
   const d = beam*1.38, h = sheer+3.65, x = side*(d-.16);
+  anchor.deckY = h+.089;
   m.box(steel,0,sheer-.08,0,beam*1.8,3.14,43,1.35,.98);
   m.box(dark,0,h-.65,0,beam*2.06,.44,47,1.55);
   for (const s of sides) {
@@ -599,6 +600,7 @@ function flightDeck(m, cfg, anchor) {
   }
   const rear = mast(m,x,h,-18,3.16,1,false);
   m.rod(ink,rear,peak,.031);
+  if (cfg.launching) return;
   for (const s of sides) {
     for (let i = 0; i < (id === 'hosho' ? 2 : 3); i++)
       airplane(m,s*d*.476,h+.089,-21+i*4.81+(s>0 ? .96 : 0),Math.min(1,d*.18));
@@ -606,7 +608,7 @@ function flightDeck(m, cfg, anchor) {
   airplane(m,0,h+.089,10,1.09);
 }
 
-export function buildVessel(id, type, index = 0) {
+export function buildVessel(id, type, index = 0, launching = false) {
   const m = new Model();
   const group = new THREE.Group();
   group.name = id;
@@ -619,7 +621,7 @@ export function buildVessel(id, type, index = 0) {
     + (small ? Math.max(0,Math.min(1,(z-6)/6))*.48 : 0);
   const cfg = {id,beam,deck,sheer,bridge,floors,stacks,top,small,heavy,carrier,steel,hullColor,band};
   hull(m,cfg);
-  if (carrier) flightDeck(m,cfg,group.userData);
+  if (carrier) flightDeck(m,{...cfg, launching},group.userData);
   else superstructure(m,cfg,group.userData);
   group.add(m.finish());
   return group;

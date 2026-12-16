@@ -1,0 +1,548 @@
+/* Harbor and flight deck */
+.publisher {
+  display: block;
+  font: 650 12px/1.45 var(--ui);
+  letter-spacing: 0.13em;
+  color: #405a73;
+  text-decoration: none;
+  width: max-content;
+}
+.publisher:hover {
+  color: #be311c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#tryFlight {
+  position: absolute;
+  bottom: clamp(54px, 7vh, 96px);
+  right: var(--page);
+  text-align: left;
+  border-radius: 24px;
+  padding: 11px 16px;
+  gap: 12px;
+  color: white;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0.036em;
+  border: 1px solid #fffc;
+  box-shadow:
+    var(--satin),
+    0 7px 22px #081a3a35;
+  background: linear-gradient(130deg, #295373cc, #122f50b8);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  transition:
+    box-shadow 0.25s,
+    transform 0.25s;
+}
+#tryFlight small {
+  display: block;
+  color: #e8f8ff;
+  font-size: 12px;
+  letter-spacing: 0.055em;
+  font-weight: 550;
+}
+#tryFlight .icon:first-child {
+  width: 30px;
+  height: 30px;
+  transform: rotate(32deg);
+  color: #ffe9b6;
+  transition: transform 0.4s;
+}
+#tryFlight:hover {
+  box-shadow:
+    0 4px 25px #05163050,
+    var(--satin);
+  transform: translateY(-3px);
+}
+#tryFlight:hover .icon:first-child {
+  transform: translate(3px, -4px) rotate(24deg);
+}
+#tryFlight .icon:last-child {
+  width: 16px;
+}
+#deckTrial {
+  width: 100%;
+  height: 44px;
+  margin-top: 14px;
+}
+#panel .equipment {
+  margin-top: 18px;
+}
+#panel .equipment h3 {
+  font-size: 19px;
+  margin-bottom: 2px;
+}
+.equipment > div {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  line-height: 1.65;
+  font-size: 14px;
+  padding: 9px 0;
+  border-top: 1px solid #b3bcc852;
+}
+.equipment b {
+  color: #145477;
+}
+.equipment > small {
+  display: block;
+  margin-bottom: 8px;
+}
+#panel .moreGames {
+  display: block;
+  margin: 16px 0 0;
+  font-weight: 550;
+  text-decoration: none;
+}
+#panel .moreGames:hover {
+  text-decoration: underline;
+}
+#panel .hangar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+}
+.hangar button {
+  border-radius: 16px;
+  background: #fff8;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  overflow: hidden;
+  text-align: left;
+  gap: 0;
+  border: 1px solid #fff;
+  box-shadow: 0 2px 6px #0e2f4914;
+}
+.hangar button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #0e75d0,
+    0 5px 14px #145ea52b;
+  background: white;
+}
+.hangar button:hover img {
+  filter: brightness(1.13);
+}
+.hangar img {
+  width: 100%;
+  grid-column: 1/-1;
+  aspect-ratio: 2/1;
+  object-fit: cover;
+}
+.hangar strong {
+  padding: 7px 11px;
+  font-size: 18px;
+}
+#panel .hangar small {
+  margin-right: 11px;
+  color: #125778;
+  letter-spacing: 0.03em;
+}
+.flyHelp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 14px;
+  color: #294767;
+}
+#discover {
+  color: white;
+  background: linear-gradient(180deg, #0f263c, #0b1b2e);
+  padding: 42px max(6vw, 24px) calc(42px + var(--reserved-bottom, 0px));
+}
+#discover section {
+  max-width: 1480px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr 1fr;
+  gap: 6vw;
+}
+#discover p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #e0e8ef;
+}
+#discover h2,
+#discover h3 {
+  margin: 0 0 12px;
+  letter-spacing: 0.03em;
+}
+#discover small {
+  font: 600 12px Georgia;
+  display: block;
+  letter-spacing: 0.22em;
+  color: #dfc696;
+  margin-bottom: 10px;
+}
+#discover a {
+  display: block;
+  width: fit-content;
+  color: #b7e0ff;
+  margin-top: 10px;
+  font-size: 15px;
+  text-decoration: none;
+}
+#discover a:hover {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#port[hidden] + #discover {
+  display: none;
+}
+#painting {
+  transition: opacity 0.27s;
+}
+@media (min-width: 781px) and (min-aspect-ratio: 1.01/1) {
+  .short-page #tryFlight {
+    bottom: 38px;
+    right: 3.5vw;
+    padding: 7px 12px;
+    font-size: 14px;
+    border-radius: 18px;
+  }
+}
+@media (max-width: 780px), (max-aspect-ratio: 1/1) and (max-width: 1180px) {
+  #tryFlight {
+    top: calc(var(--nav) + 12px);
+    bottom: auto;
+    right: 14px;
+    gap: 7px;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 18px;
+  }
+  #tryFlight small {
+    font-size: 10px;
+  }
+  #tryFlight .icon:first-child {
+    width: 23px;
+    height: 23px;
+  }
+  #tryFlight .icon:last-child {
+    display: none;
+  }
+  .publisher {
+    font-size: 10px;
+  }
+  #discover section {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  #discover h2 {
+    font-size: 19px;
+  }
+  #discover {
+    padding-top: 30px;
+  }
+}
+@media (max-width: 550px) {
+  #panel .hangar {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .hangar strong {
+    font-size: 15px;
+    padding: 4px 8px;
+  }
+  #panel .hangar small {
+    font-size: 11px;
+    margin-right: 6px;
+  }
+  .flyHelp {
+    font-size: 12px;
+  }
+  .equipment > div {
+    display: block;
+  }
+  .equipment b {
+    display: block;
+  }
+  #panel .dialogActions #flyNow,
+  #panel .dialogActions #unlimited {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+/* Telegraph. The order remains engaged after the controls are released. */
+#hud #dashboard {
+  padding: 9px 14px;
+  gap: 14px;
+}
+#speed {
+  font-size: 13px;
+  white-space: nowrap;
+  min-width: 72px;
+}
+#spd {
+  font: 650 27px/1.2 var(--ui);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+#telegraph {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+#telegraph button:not(#order) {
+  width: 33px;
+  height: 36px;
+  font-weight: 500;
+  font-size: 19px;
+  border-radius: 13px;
+  background: #ffffff1a;
+  border: 1px solid #ffffff4a;
+  box-shadow: inset 0 1px 1px #fff2;
+}
+#telegraph button:not(#order):hover {
+  background: #ffffff33;
+}
+#order,
+#altimeter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 67px;
+  font-size: 14px;
+}
+#order small,
+#altimeter small {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #d3e5fb;
+}
+#order span {
+  width: 87%;
+  height: 3px;
+  background: #fff3;
+  overflow: hidden;
+  border-radius: 4px;
+}
+#thr {
+  display: block;
+  height: 100%;
+  background: #62e4cc;
+}
+#order .rev #thr {
+  background: #ff947e;
+}
+#boostBar {
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#nit {
+  display: block;
+  background: #76deffb5;
+  height: 100%;
+}
+#autoSea {
+  padding-left: 14px;
+}
+#hud.battle #progress {
+  height: 5px;
+  background: none;
+  display: flex;
+  justify-content: space-between;
+}
+#hud.battle #progress:before,
+#hud.battle #progress:after {
+  content: '';
+  width: 48%;
+  height: 100%;
+  background: linear-gradient(to right, #72e9e4 var(--at), #ffffff33 var(--at));
+  border-radius: 4px;
+}
+#hud.battle #progress:after {
+  background: linear-gradient(to left, #ff8a9d var(--rival), #ffffff33 var(--rival));
+}
+#hud.battle #fire {
+  min-width: 135px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+#hud.battle #fire:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: var(--charge);
+  background: #ffe298;
+}
+#hud.battle #fire.cooling {
+  opacity: 0.93;
+}
+#hud.battle.danger #voyage {
+  border-color: #ff9375;
+  box-shadow:
+    inset 0 0 28px #fa5d3338,
+    0 0 10px #ff896055;
+}
+#hud.battle.danger #tourDist {
+  color: #ffd4be;
+}
+#hud.battle.danger #tBoost {
+  background: #c74a2cda;
+}
+#hud.flight #fire {
+  background: linear-gradient(150deg, #157a9fcb, #144062db);
+}
+#hud.flight #altimeter {
+  border-left: 1px solid #fff4;
+  padding-left: 12px;
+}
+#hud.flight #guide {
+  max-width: 90vw;
+}
+@media (min-width: 781px) and (max-width: 1060px) and (pointer: fine) {
+  #hud #dashboard {
+    gap: 8px;
+    padding-inline: 9px;
+  }
+  #hud #speed {
+    min-width: 53px;
+  }
+  #hud #spd {
+    font-size: 21px;
+  }
+  #hud #telegraph {
+    gap: 3px;
+  }
+  #hud #telegraph button:not(#order) {
+    width: 26px;
+    height: 34px;
+    font-size: 17px;
+  }
+  #hud #autoSea {
+    font-size: 13px;
+    padding-left: 7px;
+  }
+  #hud #order {
+    width: 59px;
+    font-size: 13px;
+  }
+  #hud #fire {
+    min-width: 110px;
+  }
+}
+@media (max-width: 780px), (max-height: 540px) {
+  #hud #dashboard {
+    gap: 5px;
+    padding: 6px 9px;
+  }
+  #hud #speed {
+    min-width: 55px;
+    font-size: 12px;
+  }
+  #hud #spd {
+    font-size: 23px;
+  }
+  #hud #order {
+    width: 58px;
+    font-size: 13px;
+  }
+  #telegraph button:not(#order) {
+    width: 30px;
+    height: 35px;
+    font-size: 18px;
+  }
+  #telegraph {
+    gap: 2px;
+  }
+  #hud #autoSea {
+    font-size: 13px;
+    padding-left: 7px;
+    gap: 5px;
+  }
+  #hud.battle #fire {
+    min-width: 93px;
+  }
+  #hud.flight #fire {
+    font-size: 13px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 360px) {
+  #hud #dashboard {
+    left: 5px;
+    right: 5px;
+    padding: 5px;
+    gap: 2px;
+  }
+  #hud #speed {
+    min-width: 49px;
+  }
+  #hud #spd {
+    font-size: 20px;
+  }
+  #hud #autoSea {
+    font-size: 12px;
+    padding-left: 5px;
+    gap: 3px;
+  }
+  #telegraph button:not(#order) {
+    width: 26px;
+  }
+  #hud #order {
+    font-size: 12px;
+    width: 50px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud #dashboard {
+    left: 45%;
+    right: auto;
+  }
+  #hud #fire {
+    min-width: 0;
+  }
+  #hud #guide {
+    display: none;
+  }
+}
+
+@media (max-width: 575px) {
+  #harbor.alternate #painting {
+    right: 0;
+  }
+}
+@media (min-width: 781px) and (max-width: 930px) and (min-height: 541px) and (pointer: fine) {
+  #hud #fire {
+    left: 56%;
+  }
+}
+
+/* Keep both scores on one line above the map tools on narrow devices. */
+#hud.battle #tourTarget {
+  white-space: nowrap;
+  text-wrap: nowrap;
+}
+@media (max-width: 370px) {
+  #hud.battle #tourTarget {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  #hud.battle #tourTarget small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 344px) {
+  #hud.battle #voyage {
+    padding-inline: 9px;
+  }
+  #hud #fire, #hud.story #fire {
+    padding-inline: 8px;
+    left: 54%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 735px) {
+  #hud #dashboard {
+    left: 50%;
+  }
+}

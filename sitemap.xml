@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ship.sectools.tw/</loc><lastmod>2026-12-16</lastmod><priority>1.0</priority></url>
+  <url><loc>https://ship.sectools.tw/</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/mutsuki.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/fubuki.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/kagero.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/yukikaze.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/akizuki.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/shimakaze.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/kuma.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/sendai.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/myoko.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/takao.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/mogami.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/tone.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/kongo.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/haruna.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/fuso.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/nagato.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/musashi.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/yamato.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/hosho.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/akagi.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/kaga.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/soryu.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/hiryu.html</loc></url>
+  <url><loc>https://ship.sectools.tw/ships/shokaku.html</loc></url>
 </urlset>

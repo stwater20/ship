@@ -1,11 +1,15 @@
-import { showPoints, showLantern, stageSummary, battleGuide } from './scoreboard.js';
+import { showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
 import * as THREE from 'three';
 import { gameHeight } from './viewport.js';
 import { buildVessel } from './fleet-models.js';
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { createFestival } from './festival.js';
-import { createRegatta } from './regatta.js';
+import { createDuel } from './duel.js';
+import { createDuelFX } from './duel-fx.js';
+import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
+import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
+import { createFlyer } from './plane-model.js';
 import { buildLandscape } from './landscape.js';
 import { legReward } from './fleet.js';
 import { islets, chapterStart, chapterGates, isletSD, buildArchipelago } from './archipelago.js';
@@ -51,6 +55,9 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xbfd8ea, 0.0007);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / gameHeight, 0.5, 9000);
+const duelFX = createDuelFX(THREE, scene);
+const helm = createHelm();
+let flight, flyer;
 const festival = createFestival(THREE, scene);
 
 // Flat per-face lighting for the coastal landmarks
@@ -1004,7 +1011,7 @@ function disposeVessel(group) {
 }
 function selectShip(spec) {
   disposeVessel(model);
-  model = buildVessel(spec.id, spec.type, spec.index);
+  model = buildVessel(spec.id, spec.type, spec.index, !!session.voyage.flight);
   ship.add(model);
   light.position.copy(model.userData.bridgeCam);
 }
@@ -1398,7 +1405,7 @@ const keys = {};
 const touch = { active: false, steer: 0, thr: 0, boost: false };
 let pilot;
 function selectWorld(session) {
-  const story = session.voyage.story || session.voyage.battle;
+  const story = session.voyage.story || session.voyage.battle || session.voyage.flight;
   world = story ? storyWorld : taiwan;
   taiwan.group.visible = !story;
   storyWorld.group.visible = !!story;
@@ -1442,7 +1449,12 @@ const WEATHERS = [
   { name: '颱風天', amp: 1.2, cloud: 0.98, storm: 1 },
 ];
 const B = {};
-const tourTarget = () => (match ? { sea: match.goal, name: '海上燈籠' } : world.stops[state.target]);
+const tourTarget = () =>
+  flight
+    ? { sea: flight.goal, name: flight.goal.name }
+    : match
+      ? { sea: match.rival, name: session.opponent.name }
+      : world.stops[state.target];
 const isTouch = navigator.maxTouchPoints > 0;
 const helmKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 function clearInputs() {
@@ -1455,6 +1467,7 @@ function clearInputs() {
 function setAuto(value, notify = true) {
   pilot.reset();
   match?.resetPilot();
+  if (!value && !flight) helm.set(B.throttle);
   state.auto = value;
   if (value) state.manual = false;
   $('autoSea').setAttribute('aria-checked', value);
@@ -1462,7 +1475,17 @@ function setAuto(value, notify = true) {
   if (value) clearInputs();
   if (notify) {
     session.onMode(value);
-    toast(value ? (match ? '已開啟自動戰鬥' : '已開啟自動航行') : '已切換手動駕駛');
+    toast(
+      flight
+        ? value
+          ? '自動飛行'
+          : '手動飛行'
+        : value
+          ? match
+            ? '已開啟自動戰鬥'
+            : '已開啟自動航行'
+          : '已切換手動駕駛',
+    );
   }
   $('guide').textContent = value
     ? isTouch
@@ -1470,13 +1493,28 @@ function setAuto(value, notify = true) {
       : '按 WASD 接手　·　拖曳環顧　·　C 切換視角'
     : isTouch
       ? '拖曳左下方船舵，駛向金色浮標'
-      : 'W / S 前進與倒車　·　A / D 轉舵　·　Shift 加速　·　G 自動航行';
+      : gearGuide;
+  if (flight) {
+    $('guide').textContent = flightGuide(value, isTouch);
+    $('autoSea').title = '切換自動飛行 (G)';
+  }
   if (match) $('guide').textContent = battleGuide(value, isTouch);
   $('guide').hidden = false;
   clearTimeout(guideTimer);
   guideTimer = setTimeout(() => ($('guide').hidden = true), 6000);
 }
+function changeOrder(change) {
+  if (flight) return;
+  if (state.auto) setAuto(false, false);
+  session.onMode(false);
+  helm.step(change);
+  sfx.tone(860, 0.19, 0.11, 'sine');
+  toast('車鐘 · ' + helm.name, '', '', 720);
+}
 const actions = {
+  ahead: () => changeOrder(1),
+  astern: () => changeOrder(-1),
+  stop: () => changeOrder(0),
   fire: () => {
     state.fire = true;
   },
@@ -1506,6 +1544,11 @@ window.addEventListener('keydown', (e) => {
   if (key === 'Space' || key === 'KeyF') {
     e.preventDefault();
     if (!e.repeat) actions.fire();
+  }
+  if (!flight && key in gearKeys) {
+    e.preventDefault();
+    if (!e.repeat) changeOrder(gearKeys[key]);
+    return;
   }
   if (helmKeys.includes(key)) {
     e.preventDefault();
@@ -1554,6 +1597,7 @@ if (isTouch) {
     touch.active = true;
     touch.steer = dx;
     touch.thr = -dy;
+    if (!flight && Math.abs(dy) > 0.18) helm.set(-dy * 1.15);
     knob.style.transform = `translate(${dx * 40}px, ${dy * 40}px)`;
   };
   stick.addEventListener('pointerdown', (e) => {
@@ -1594,9 +1638,16 @@ if (isTouch) {
 function togglePause() {
   if (state.mode === 'play') {
     state.mode = 'pause';
-    $('summary').textContent = match
-      ? stageSummary(session, match)
-      : `${session.ship.name}　·　${session.voyage.name}　·　下一站 ${tourTarget().name}`;
+    $('summary').textContent = flight
+      ? session.ship.name +
+        ' · ' +
+        session.voyage.name +
+        ' · 通過 ' +
+        flight.score +
+        ' 環。W / S 升降，A / D 轉向，G 自動飛行。'
+      : match
+        ? stageSummary(session, match)
+        : `${session.ship.name}　·　${session.voyage.name}　·　下一站 ${tourTarget().name}`;
     $('pause').hidden = false;
     $('resume').focus();
     clearInputs();
@@ -1611,8 +1662,18 @@ function togglePause() {
 $('resume').onclick = togglePause;
 function cycleCam() {
   swing = tilt = 0;
+  if (flight) {
+    state.camMode = (state.camMode + 1) % 3;
+    toast(['追蹤視角', '遠景視角', '飛行員視角'][state.camMode]);
+    return;
+  }
   state.camMode = (state.camMode + 1) % 4;
-  toast(['跟隨視角', '近距離', '駕駛台視角', '環繞鏡頭'][state.camMode], '', 'cyan', 900);
+  toast(
+    [match ? '對戰視角' : '跟隨視角', '近距離', '駕駛台視角', '環繞鏡頭'][state.camMode],
+    '',
+    'cyan',
+    900,
+  );
 }
 function cycleWeather() {
   state.weather = (state.weather + 1) % 3;
@@ -1783,14 +1844,13 @@ function updateShip(dt) {
       ? match.autoInput(B, dt)
       : pilot.steer(B, tourTarget().sea, dt)
     : {
-        thr: touch.active
-          ? clamp(touch.thr * 1.3, -1, 1)
-          : Number(!!(keys.KeyW || keys.ArrowUp)) - Number(!!(keys.KeyS || keys.ArrowDown)),
+        thr: helm.thr,
         steer: touch.active
           ? clamp(touch.steer * 1.2, -1, 1)
           : Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft)),
         boost: !!(keys.ShiftLeft || keys.ShiftRight || touch.boost),
       };
+  state.boost = !!(input.boost || keys.ShiftLeft || keys.ShiftRight || touch.boost);
   const { fx, fz, rx, rz, vF } = advanceBoat(B, input, session.ship, dt, collision, edge, world);
   // buoyancy & orientation (long hull averages the short chop)
   const hb = waterHeight(B.x + fx * 26, B.z + fz * 26);
@@ -1962,16 +2022,19 @@ const buoyMarker = (() => {
 const marker = $('markers');
 const projected = new THREE.Vector3();
 function showTarget() {
-  buoyMarker.g.visible = !match;
-  $('hud').classList.toggle('battle', !!match);
-  $('hud').classList.toggle('story', !match);
+  buoyMarker.g.visible = !match && !flight;
   marker.innerHTML = '<span></span><i></i>';
-  marker.hidden = false;
+  marker.hidden = !!match;
+  if (flight) {
+    $('chapter').hidden = true;
+    flightHUD(flight, B, session.ship);
+    return;
+  }
   if (match) {
     $('mission').textContent = `0${session.stageIndex + 1} · ${session.stage.short}`;
     $('chapter').hidden = true;
     $('opponentMark').textContent = '電腦 · ' + session.opponent.name;
-    showScore();
+    showPoints(match);
     return;
   }
   const goal = tourTarget(),
@@ -2030,20 +2093,13 @@ function positionMarker(sea, elevation, label) {
   marker.firstChild.textContent = off ? (direction > 0 ? '右轉 ↗' : '↖ 左轉') : label;
 }
 
-function showScore() {
-  const { result, goal, radius } = match;
-  showPoints(match);
-  festival.setGoal(result ? null : goal, radius);
-  marker.hidden = !!result;
-}
-function lightSky(boat, side) {
+function lightSky(boat) {
   const dx = Math.sin(boat.yaw),
     dz = Math.cos(boat.yaw);
-  const offset = side === 'show' ? (Math.random() - 0.5) * 55 : 0;
+  const offset = (Math.random() - 0.5) * 55;
   const x = boat.x + dx * 74 + dz * offset,
     z = boat.z + dz * 74 - dx * offset;
-  festival.burst(x, 2, z, side);
-  if (side === 'rival' && Math.hypot(boat.x - B.x, boat.z - B.z) > 220) return;
+  festival.burst(x, 2, z, 'show');
   state.bloom = 2.5;
   sfx.tone(405, 0.66, 0.065, 'sine', 0, 2.6);
   sfx.burst(0.8, 2800, 0.32, 'bandpass', 0.72);
@@ -2080,44 +2136,75 @@ function updateRival(dt) {
     el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
   }
 }
-function updateFestival(dt) {
-  const pressed = state.fire || keys.Space || keys.KeyF;
+function updateActions(dt) {
+  const pressed = !!(state.fire || keys.Space || keys.KeyF);
   state.fire = false;
-  state.bloom = Math.max(0, state.bloom - dt);
-  state.showDelay = Math.max(0, state.showDelay - dt);
-  const button = $('fire');
-  if (!match) {
-    if (pressed && !state.showDelay) {
-      lightSky(B, 'show');
-      state.showDelay = 0.45;
-    }
-    button.classList.remove('ready');
-  } else {
-    const events = match.update(B, dt, state.auto, pressed);
+  if (match) {
+    const events = match.update(B, dt, state.auto, pressed, state.boost);
     updateRival(dt);
-    for (const event of events) {
-      const ours = event.side === 'player';
-      if (event.type === 'launch') lightSky(ours ? B : match.rival, event.side);
-      if (event.type === 'miss') toast('靠近燈籠再放煙火', '進入光圈才能得分', '', 1000);
-      if (event.type === 'score') {
-        showScore();
-        toast(
-          ours ? '點燈成功 ＋1' : '電腦點燈 ＋1',
-          match.result ? '本局結束' : '下一盞燈已亮起',
-          ours ? 'cyan' : 'hot',
-          1450,
-        );
+    duelFX.update(dt, camera, match.shots, events);
+    for (const e of events) {
+      if (e.type === 'fire') {
+        const ours = e.side === 'player';
+        sfx.burst(0.54, 470, ours ? 0.55 : 0.32);
+        sfx.tone(ours ? 128 : 95, 0.48, 0.34, 'triangle', 0, 0.22);
+        sfx.burst(0.21, 1800, 0.2, 'bandpass');
+        if (ours) state.shake = 0.4;
+      } else {
+        if (e.type === 'hit') {
+          showPoints(match);
+          state.shake = e.side === 'player' ? 0.25 : 0.95;
+          sfx.burst(0.7, 300, 0.52);
+          sfx.tone(80, 0.4, 0.35, 'sine', 0, 0.5);
+        } else sfx.splash(0.8);
+        hitNotice(e, toast);
       }
     }
-    const distance = Math.hypot(match.goal.x - B.x, match.goal.z - B.z);
-    positionMarker(match.goal, 24, showLantern(match, distance, state.auto));
+    updateDuelHUD(match, isTouch);
     if (match.result) {
       state.finishDelay -= dt;
-      if (state.finishDelay <= 0) return endVoyage(true);
+      if (state.finishDelay <= 0) endVoyage(true);
     }
+    return;
   }
-  button.classList.toggle('cooling', (match?.cooldown ?? state.showDelay) > 0);
+  state.bloom = Math.max(0, state.bloom - dt);
+  state.showDelay = Math.max(0, state.showDelay - dt);
+  if (pressed && !state.showDelay) {
+    lightSky(B);
+    state.showDelay = 0.45;
+  }
+  $('fire').classList.toggle('cooling', state.showDelay > 0);
   festival.update(dt, camera);
+  updateTour();
+}
+function fly(dt) {
+  if (state.fire) {
+    state.fire = false;
+    flight.restart(B);
+    state.camMode = 0;
+    swing = tilt = 0;
+    snapCamera();
+  }
+  const action = flight.step(B, dt, state.auto, {
+    steer: touch.active
+      ? touch.steer
+      : Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft)),
+    thr: touch.active
+      ? touch.thr
+      : Number(!!(keys.KeyW || keys.ArrowUp)) - Number(!!(keys.KeyS || keys.ArrowDown)),
+    boost: touch.boost || keys.ShiftLeft || keys.ShiftRight,
+  });
+  if (action === 'finished') return endVoyage(true);
+  if (action === 'pass') {
+    toast('穿環成功 · ' + flight.score, '', 'cyan', 920);
+    sfx.stamp();
+  }
+  if (action === 'edge') toast('回轉至群島上空');
+  ship.position.y = waterHeight(deck.x, deck.z) * 0.45;
+  if (flight.age < 2.4) B.y += ship.position.y;
+  flyer.update(B, flight.goal, dt);
+  flightHUD(flight, B, session.ship);
+  sfx.update(B.speed * 0.47, 0.76, B.boosting ? 1 : 0, state.storm);
 }
 function updateWorldObjects(dt) {
   for (const f of animated) f(dt);
@@ -2298,6 +2385,26 @@ let orbit = 0.6;
 function desiredCam(out, look) {
   const mode = state.camMode,
     portrait = camera.aspect < 1;
+  if (flight) {
+    const angle = B.yaw + swing,
+      dx = Math.sin(angle),
+      dz = Math.cos(angle);
+    const cockpit = mode === 2;
+    const offset = cockpit ? -4 : mode === 1 ? 45 : portrait ? 25 : 18;
+    const altitude = cockpit ? 1 : mode === 1 ? 14 : 6;
+    out.set(B.x - dx * offset, B.y + altitude - (B.pitch - tilt) * offset * 0.68, B.z - dz * offset);
+    look.set(B.x + dx * 22, B.y + 1 + (B.pitch - tilt) * 18, B.z + dz * 22);
+    return cockpit ? 38 : 8;
+  }
+  if (match && mode === 0) {
+    const aim = Math.atan2(match.rival.x - B.x, match.rival.z - B.z) + swing;
+    const dx = Math.sin(aim),
+      dz = Math.cos(aim),
+      dist = portrait ? 121 : 97;
+    out.set(B.x - dx * dist, B.y + (portrait ? 45 : 38) + tilt * dist, B.z - dz * dist);
+    look.set(B.x + dx * 55, B.y + 3, B.z + dz * 55);
+    return 5;
+  }
   const normal = B.yaw + swing;
   if (mode === 2) {
     out.copy(model.userData.bridgeCam).applyEuler(ship.rotation).add(ship.position);
@@ -2362,11 +2469,7 @@ const mm = $('minimap'),
   mctx = mm.getContext('2d');
 function updateHUD(dt) {
   if (state.mode !== 'play') return;
-  $('spd').textContent = Math.round(B.speed * 1.944);
-  $('thr').style.width = `${Math.abs(B.throttle) * 100}%`;
-  $('thr').parentElement.classList.toggle('rev', B.throttle < -0.02);
-  $('nit').style.width = `${B.nitro * 100}%`;
-  $('nit').parentElement.classList.toggle('full', B.nitro > 0.98);
+  helm.render(B, state.auto, flight);
   let hdg = ((Math.PI - B.yaw) * 180) / Math.PI;
   hdg = ((hdg % 360) + 360) % 360;
   const dirs = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
@@ -2429,7 +2532,7 @@ function updateHUD(dt) {
   mctx.setLineDash([4, 3]);
   mctx.beginPath();
   mctx.moveTo(cx, cy);
-  const path = match ? match.route : pilot.route;
+  const path = match || flight ? [] : pilot.route;
   if (state.auto) for (const p of path) mctx.lineTo(...proj(p.x, p.z));
   mctx.lineTo(tx, ty);
   mctx.stroke();
@@ -2479,7 +2582,11 @@ function endVoyage(finished) {
   disposeVessel(rivalModel);
   rivalModel = null;
   $('opponentMark').hidden = true;
-  const result = match;
+  const result = match || flight;
+  duelFX.clear();
+  flyer?.clear();
+  flyer = null;
+  flight = null;
   match = null;
   session.onReturn(finished, state.elapsed, state.clear, state.manual, result);
 }
@@ -2488,13 +2595,15 @@ function tick(dt) {
   if (!match?.result) state.elapsed += dt;
   time += dt;
   updateEnvironment(dt);
-  if (!match?.result) updateShip(dt);
+  if (flight) fly(dt);
+  else if (!match?.result) updateShip(dt);
+  if (state.mode !== 'play') return;
   updateWorldObjects(dt);
   updateCamera(dt);
   camera.updateMatrixWorld();
-  updateFestival(dt);
+  if (flight) positionMarker(flight.goal, flight.goal.y + 33, flight.goal.name);
+  else updateActions(dt);
   if (state.mode !== 'play') return;
-  if (!match) updateTour();
   updateParticles(dt);
   updateHUD(dt);
 }
@@ -2532,22 +2641,30 @@ export function startGame(options) {
   const q = new URLSearchParams(location.search);
   selectWorld(session);
   selectShip(spec);
+  if (voyage.flight) {
+    flight = createFlight(voyage.limited, model.userData.deckY);
+    flyer = createFlyer(THREE, scene);
+  }
+  configureBridge(options, flight);
   if (voyage.battle) {
     const opponent = options.opponent;
-    match = createRegatta(options.stageIndex, spec, opponent);
+    match = createDuel(options.stageIndex, spec, opponent);
     rivalModel = buildVessel(opponent.id, opponent.type, opponent.index);
     scene.add(rivalModel);
   }
   clearInputs();
   pilot.reset();
+  helm.set(0);
   const target = voyage.start;
-  const pos = match
-    ? match.start
-    : voyage.story
-      ? chapterStart
-      : target
-        ? voyageStart(TOUR_SPOTS[target], coastSD)
-        : START;
+  const pos = flight
+    ? deck
+    : match
+      ? match.start
+      : voyage.story
+        ? chapterStart
+        : target
+          ? voyageStart(TOUR_SPOTS[target], coastSD)
+          : START;
   Object.assign(B, pos, {
     y: waterHeight(pos.x, pos.z),
     vy: 0,
@@ -2603,6 +2720,7 @@ export function startGame(options) {
   drag = null;
   ship.position.set(B.x, B.y, B.z);
   ship.rotation.set(0, B.yaw, 0);
+  if (flight) flight.restart(B);
   const economy = quality === 'low';
   renderer.setPixelRatio(economy ? 0.8 : Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = !economy;

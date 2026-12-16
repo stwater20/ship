@@ -1,4 +1,4 @@
-// Floating chōchin, light trails and aerial blossoms for the evening regatta.
+// Light trails and aerial blossoms for sightseeing cruises.
 const tau = 2 * Math.PI;
 const player = [
   [0.02, 1, 0.96],
@@ -20,8 +20,7 @@ const show = [
   [0.36, 1, 0.58],
 ];
 const gold = [1, 0.73, 0.31],
-  pearl = [1, 0.94, 0.76],
-  amber = [1, 0.48, 0.14];
+  pearl = [1, 0.94, 0.76];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (x) => Math.max(0, Math.min(x, 1));
 
@@ -99,149 +98,6 @@ function lightBatch(T, scene, points, capacity) {
   return { add, flush };
 }
 
-function lantern(T) {
-  const paper = document.createElement('canvas');
-  paper.width = 768;
-  paper.height = 384;
-  const g = paper.getContext('2d');
-  const ink = g.createLinearGradient(0, 0, 0, 384);
-  for (const [a, c] of [
-    [0, '#652337'],
-    [0.15, '#ee3924'],
-    [0.4, '#ff9b37'],
-    [0.5, '#ffbf55'],
-    [0.6, '#ff9b37'],
-    [0.85, '#ee3924'],
-    [1, '#6e2132'],
-  ])
-    ink.addColorStop(a, c);
-  g.fillStyle = ink;
-  g.fillRect(0, 0, 768, 384);
-  g.fillStyle = '#3b121da8';
-  for (let i = 0; i <= 24; i++) g.fillRect(0, i * 16, 768, 1.9);
-  // Four hand-drawn flower crests, so a face is always visible at sea.
-  for (let i = 0; i < 4; i++) {
-    g.save();
-    g.translate(96 + i * 192, 192);
-    g.fillStyle = '#fff6c5';
-    for (let j = 0; j < 5; j++) {
-      g.beginPath();
-      g.moveTo(0, -8);
-      g.bezierCurveTo(-12, -18, -30, -54, -6, -76);
-      g.lineTo(0, -68);
-      g.lineTo(6, -76);
-      g.bezierCurveTo(30, -54, 12, -18, 0, -8);
-      g.fill();
-      g.rotate(tau / 5);
-    }
-    g.beginPath();
-    g.arc(0, 0, 6, 0, tau);
-    g.fill();
-    g.restore();
-  }
-  for (const y of [20, 364]) {
-    g.fillStyle = '#411924';
-    g.fillRect(0, y - 10, 768, 20);
-    g.fillStyle = '#ffe489';
-    g.fillRect(0, y - 3, 768, 6);
-  }
-  const map = new T.CanvasTexture(paper);
-  map.colorSpace = T.SRGBColorSpace;
-  const body = new T.Group();
-  const lathe = (profile, settings) => {
-    const geom = new T.LatheGeometry(
-      profile.map((p) => new T.Vector2(...p)),
-      28,
-    );
-    body.add(new T.Mesh(geom, new T.MeshBasicMaterial({ ...settings, toneMapped: false, fog: false })));
-  };
-  const profile = [];
-  for (let j = 0; j <= 48; j++) {
-    const n = j / 24 - 1;
-    profile.push([4.97 - 2.44 * n ** 4 - (j % 2 ? 0 : 0.07), n * 6.45]);
-  }
-  lathe(profile, { map });
-  lathe(
-    [
-      [0, -6.56],
-      [2.71, -6.56],
-      [2.71, -5.63],
-      [0, -5.63],
-      [0, 5.63],
-      [2.71, 5.63],
-      [2.71, 6.56],
-      [0, 6.56],
-    ],
-    { color: 0x362027 },
-  );
-  lathe(
-    [
-      [0, -10.6],
-      [0.63, -10.6],
-      [0.22, -8.46],
-      [0.58, -8.04],
-      [0.22, -7.48],
-      [0.2, -6.4],
-      [0, -6.4],
-    ],
-    { color: 0xffb83d },
-  );
-  const loop = new T.Mesh(
-    new T.TorusGeometry(1.61, 0.17, 5, 22),
-    new T.MeshBasicMaterial({ color: 0xffd36c, toneMapped: false }),
-  );
-  loop.position.y = 6.84;
-  body.add(loop);
-  return body;
-}
-
-function marker(T, scene) {
-  const root = new T.Group(),
-    body = lantern(T);
-  const zone = new T.RingGeometry(0.934, 1.032, 144);
-  zone.rotateX(-Math.PI / 2);
-  const ring = new T.Mesh(
-    zone,
-    new T.ShaderMaterial({
-      uniforms: { clock: { value: 0 } },
-      vertexShader: `
-      varying vec2 p;
-      uniform float clock;
-      void main(){
-        p = position.xz;
-        vec3 a = position;
-        a.y = .34*sin(p.x*17.+clock*1.7)+.29*cos(p.y*24.+clock);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(a,1.);
-      }`,
-      fragmentShader: `
-      varying vec2 p;
-      uniform float clock;
-      void main(){
-        float r = length(p);
-        float a = atan(p.x,p.y);
-        float edge = abs(r-1.);
-        float glow = 1.-smoothstep(0.,.032,edge);
-        float mainLine = 1.-smoothstep(.005,.016,edge);
-        float dots = smoothstep(.84,.96,cos(48.*a-clock*1.68));
-        float trace = dots*(1.-smoothstep(.008,.018,abs(r-.958)));
-        float gleam = .5+.5*cos(5.*a+clock*1.95);
-        vec3 tint = mix(vec3(1.,.43,.08),vec3(1.,.93,.57),mainLine*.84+gleam*.16);
-        gl_FragColor = vec4(tint,clamp(.46*glow+mainLine+.86*trace,0.,1.));
-      }`,
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-      toneMapped: false,
-    }),
-  );
-  ring.material.forceSinglePass = true;
-  ring.position.y = 1.38;
-  root.add(ring, body);
-  root.visible = false;
-  scene.add(root);
-  return { root, ring, body };
-}
-
 // A spherical chrysanthemum, a double halo, a trailing willow and a five-petal
 // bloom. The open patterns face the viewer at bloom time, then stay in place.
 function blossom(effect, camera) {
@@ -287,7 +143,6 @@ function blossom(effect, camera) {
 export function createFestival(THREE, scene) {
   const dots = lightBatch(THREE, scene, true, 6400);
   const lines = lightBatch(THREE, scene, false, 15500);
-  const { root, ring, body } = marker(THREE, scene);
   const effects = [];
   let clock = 0,
     sequence = 0;
@@ -311,49 +166,6 @@ export function createFestival(THREE, scene) {
     if (side === 'show') {
       const angle = Math.random() * Math.PI;
       add(x + Math.cos(angle) * 25, z + Math.sin(angle) * 25, 0.78, 0.32, (sequence + 1) % 4);
-    }
-  }
-
-  function setGoal(goal, radius = 75) {
-    root.visible = !!goal;
-    if (!goal) return;
-    const p = goal.sea || goal;
-    root.position.set(p.x, 0, p.z);
-    ring.scale.set(radius, 1, radius);
-    body.position.y = 12.6;
-  }
-
-  function lightGoal() {
-    const { x, z } = root.position;
-    ring.material.uniforms.clock.value = clock;
-    body.rotation.set(0.046 * Math.cos(clock * 1.42), clock * 0.23, 0.085 * Math.sin(clock * 1.67));
-    const y = (body.position.y = 12.6 + 0.74 * Math.sin(clock * 1.82));
-    dots.add(x, y, z, amber, 0.71 + 0.12 * Math.sin(clock * 3), 48);
-    for (let i = 0; i < 40; i++) {
-      const a = i * 2.4 + 0.48 * clock,
-        u = (i / 40 + clock * 0.18) % 1;
-      const r = 6 + Math.sin(i * 3.16 + clock) * 2.6;
-      dots.add(x + Math.cos(a) * r, 2 + u * 20, z + Math.sin(a) * r, gold, Math.sin(u * Math.PI), 1.36);
-    }
-    for (let i = 0; i < 24; i++) {
-      const a = (tau * i) / 24,
-        phase = Math.sin(4 * clock + i);
-      const dx = Math.sin(a) * ring.scale.x,
-        dz = Math.cos(a) * ring.scale.z;
-      dots.add(x + dx, 1.58, z + dz, pearl, 0.76 + 0.2 * phase, 3.85 + phase);
-    }
-    // A shimmering reflection in the crests beneath the lantern.
-    for (let i = 0; i < 20; i++) {
-      const a = i * 2.4 + clock * 0.16,
-        r = i * 0.46;
-      dots.add(
-        x + Math.cos(a) * r,
-        1.2 + 0.45 * Math.sin(i + clock * 3),
-        z + Math.sin(a) * r,
-        gold,
-        0.52 - i * 0.019,
-        4,
-      );
     }
   }
 
@@ -435,7 +247,6 @@ export function createFestival(THREE, scene) {
 
   function update(dt, camera) {
     clock += dt;
-    if (root.visible) lightGoal();
     for (let i = effects.length - 1; i >= 0; i--) {
       const f = effects[i];
       f.age += dt;
@@ -447,10 +258,9 @@ export function createFestival(THREE, scene) {
   }
 
   function clear() {
-    setGoal(null);
     effects.length = sequence = clock = 0;
     dots.flush();
     lines.flush();
   }
-  return { burst, update, setGoal, clear };
+  return { burst, update, clear };
 }

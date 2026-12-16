@@ -16,7 +16,12 @@ import { STAGES } from './stages.js';
 import { TOUR_SPOTS } from './geography.js';
 import { observeViewport } from './viewport.js';
 
+import { equipmentFor } from './equipment.js';
+import { createHarborMotion } from './harbor-motion.js';
 observeViewport();
+const motion = createHarborMotion();
+const crosslink =
+  '<a class="moreGames" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=voyage_complete" target="_blank" rel="noopener">探索 SecTools.tw 的其他小遊戲 ↗</a>';
 
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
@@ -54,9 +59,11 @@ const wins = new Set(
 );
 const battleReward = { win: 200, draw: 120, loss: 80 };
 let muted = !!saved.muted;
+let animateHarbor = saved.animateHarbor !== false;
 let auto = query.has('auto') ? query.get('auto') !== '0' : saved.auto !== false;
 let quality = saved.quality === 'low' ? 'low' : 'high';
-const preferred = query.get('ship') || saved.current;
+// A borrowed carrier must never become the default for another mode.
+const preferred = query.get('ship') || (owned.has(saved.current) ? saved.current : 'shimakaze');
 let current = BY_ID[ids.includes(preferred) ? preferred : 'shimakaze'];
 const allKeys = [...ids, ...VOYAGES.map((_, i) => String(i + 1))];
 const complete = new Set(
@@ -75,7 +82,7 @@ function save() {
     localStorage.setItem(
       'sokai.v1',
       JSON.stringify({
-        current: current.id,
+        current: unlocked(current) ? current.id : owned.has(saved.current) ? saved.current : 'shimakaze',
         ships: [...owned],
         xp,
         mode,
@@ -84,6 +91,7 @@ function save() {
         wins: [...wins],
         auto,
         muted,
+        animateHarbor,
         quality,
         complete: [...complete],
         best,
@@ -106,6 +114,8 @@ function updateFeature() {
   const special = ROSTER.indexOf(s) < 4;
   $('painting').src = special ? `art/${s.type}.webp` : s.art;
   $('harbor').classList.toggle('alternate', !special);
+  $('painting').alt = TYPES[s.type].name + s.name + '航行插畫';
+  motion(s, mode, animateHarbor);
   $('name').textContent = s.name;
   $('roman').textContent = s.id.toUpperCase();
   $('intro').textContent = data.intro;
@@ -125,10 +135,12 @@ function updateFeature() {
       : routesList[route].name;
   $('routes').title = battle ? '選擇關卡與電腦對手' : mode === 'story' ? '查看艦歷航程' : '選擇臺灣航線';
   $('autoLabel').textContent = $('autoLabelSea').textContent = battle ? '自動戰鬥' : '自動航行';
-  $('auto').title = battle ? '自動掌舵、進入光圈後放煙火' : '自動前往每一個航點';
+  $('auto').title = battle ? '自動操艦、閃避與開砲' : '自動前往每一個航點';
   $('startBtn').innerHTML = unlocked(s)
-    ? icon(battle ? 'festival' : 'wheel') + `<span>${battle ? '開始對戰' : '出航'}</span>` + icon('right')
-    : icon('tree') + '研發艦艇';
+    ? icon(battle ? 'duel' : 'wheel') + `<span>${battle ? '開始對戰' : '出航'}</span>` + icon('right')
+    : s.type === 'CV'
+      ? icon('plane') + '免費試飛'
+      : icon('tree') + '研發艦艇';
   document
     .querySelectorAll('#cards button')
     .forEach((el) => el.setAttribute('aria-pressed', el.dataset.id === s.id));
@@ -239,7 +251,7 @@ dialog.addEventListener('click', (e) => {
 function tree() {
   open(
     '日本科技樹',
-    `<p class="lead">煙火對戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
+    `<p class="lead">艦砲對戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
     <div class="tree">${Object.entries(TYPES)
       .map(
         ([key, t]) =>
@@ -333,8 +345,15 @@ function detail(s, back = null) {
         )
         .join('')}</div>
       <small>遊戲評級 0–100。武備與裝甲供收藏比較，插畫與模型為藝術詮釋。</small>
+      ${s.type === 'CV' ? `<button id="deckTrial" class="outline">${icon('plane')} 從${s.name}甲板起飛</button>` : ''}
     </div>
     <div><h3>${t.kit} · ${t.protection}裝甲</h3><p>${t.role}</p><b class="bonus">${icon('wheel')} ${t.bonus}</b>
+      <div class="equipment">
+      <h3>艦上裝備</h3><small>依艦歷選讀船舶常識，實際配備隨年代而異。</small>
+      ${equipmentFor(s)
+        .map(({ name, text }) => `<div><b>${name}</b><span>${text}</span></div>`)
+        .join('')}
+      <a href="ships/${s.id}.html" target="_blank" rel="noopener">閱讀${s.name}完整圖鑑與裝備出處 ↗</a></div>
       ${chronicle(h)}
     </div></div>
     <div class="dialogActions">
@@ -360,6 +379,7 @@ function detail(s, back = null) {
     renderCards(true);
     dialog.close();
   };
+  if ($('deckTrial')) $('deckTrial').onclick = () => chooseCarrier(s);
   $('view').onclick = async () => {
     const box = $('vessel');
     box.textContent = '載入模型中…';
@@ -376,8 +396,8 @@ function detail(s, back = null) {
 }
 function stages() {
   open(
-    '煙火對戰 · 選擇關卡',
-    `<p class="lead">與電腦搶先進入燈籠光圈，放煙火點燈。先得 4 分或 95 秒結束時領先就獲勝。開啟自動戰鬥會代你掌舵和點燈。</p>
+    '艦砲對戰 · 選擇關卡',
+    `<p class="lead">和電腦進行 90 秒的艦砲演習。雙方各有 100 點耐久，對手耐久歸零或時間到時領先就能獲勝。開啟自動戰鬥，由電腦代為操艦、開砲與閃避。</p>
     <div class="routeList stages">${STAGES.map(
       (stage, i) => `
     <button data-stage="${i}" aria-pressed="${stageIndex === i}">
@@ -385,7 +405,7 @@ function stages() {
       <p>${stage.date}　·　${stage.intro}</p></div>
       <div>${difficulty[i]}<b>電腦 · ${enemies[i].name}</b></div>
     </button>`,
-    ).join('')}</div><small>賽道設於虛構群島。每場結束可閱讀海戰的歷史故事與出處。</small>`,
+    ).join('')}</div><small>演習設於虛構群島。每場結束可閱讀海戰的歷史故事與出處。</small>`,
   );
   panel.onclick = (e) => {
     const button = e.target.closest('[data-stage]');
@@ -436,16 +456,22 @@ function settings() {
     '設定與操作',
     `<div class="options">
     <label>海面畫質<select id="quality"><option value="high">高畫質</option><option value="low">省電</option></select></label>
+    <label>母港動畫<button id="ambient">${animateHarbor ? '已開啟' : '已關閉'}</button></label>
     <label>音效<button id="audio">${muted ? '已關閉' : '已開啟'}</button></label>
-    <h3>煙火對戰</h3>
-    <p>和電腦比誰先在燈籠光圈內放煙火。每點亮一盞得 1 分，先得 4 分或 95 秒結束時領先就獲勝。自動戰鬥會掌舵和點燈，隨時可接手。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
+    <h3>艦砲對戰</h3>
+    <p>90 秒內讓對方耐久歸零，或在時間到時保有更多耐久。按 F 開砲，冷卻 3.6 秒。出現閃避提示時按一下 Shift。自動戰鬥會操艦與開砲，隨時可接手。航速達 15.6 節時，扣除的耐久由 5 提升為 8。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
+    <h3>航母試飛</h3>
+    <p>每趟可借用一艘航母試飛 3 分鐘，完成後可以再玩。W / S 控制升降，A / D 轉向，G 切換自動飛行。已入列的航母也可不限時間自由飛行。</p>
+    <h3>車鐘與航速</h3>
+    <p>用 ＋／− 或 W / S 逐檔改變車令，鬆手後仍保持檔位。點車令或按 X 停車，船會依慣性滑行。航速以節顯示，1 節等於每小時 1 海里，約 1.852 公里／小時。同一檔位的實際速度會隨船型而變。</p>
     <h3>航行操作</h3>
     <p>依序穿越金色浮標。自動航行會連續前往下一站，手動掌舵即可接手。手機可拖曳左下角的船舵，按住加速。靠岸前先減速，高速切換仍可能觸礁。全程手動完航即可挑戰航線最佳時間。</p>
     <div class="keys">${[
-      ['W / S', '前進、倒車'],
+      ['W / S', '車鐘升、降檔'],
+      ['X', '停車'],
       ['A / D', '左、右轉舵'],
-      ['Shift', '加速'],
-      ['F / 空白鍵', '放煙火'],
+      ['Shift', '加速／閃避'],
+      ['F / 空白鍵', '開砲／煙火／重新起飛'],
       ['G', '切換自動航行'],
       ['C', '切換視角'],
       ['H', '汽笛'],
@@ -464,6 +490,12 @@ function settings() {
   $('quality').value = quality;
   $('quality').onchange = (e) => {
     quality = e.target.value;
+    save();
+  };
+  $('ambient').onclick = (e) => {
+    animateHarbor = !animateHarbor;
+    motion(current, mode, animateHarbor);
+    e.currentTarget.textContent = animateHarbor ? '已開啟' : '已關閉';
     save();
   };
   $('audio').onclick = (e) => {
@@ -495,7 +527,7 @@ function results(s, voyage, elapsed, clear, record) {
             )
             .join('')}</div>`
     }
-    <div class="dialogActions"><button id="toTree" class="outline">前往科技樹</button><button class="primary" id="nextRoute">下一條航線</button></div>
+    ${crosslink}<div class="dialogActions"><button id="toTree" class="outline">前往科技樹</button><button class="primary" id="nextRoute">下一條航線</button></div>
   </div>`,
   );
   panel.onclick = null;
@@ -508,23 +540,23 @@ function results(s, voyage, elapsed, clear, record) {
     routes();
   };
 }
-function battleResults(s, match, elapsed) {
+function battleResults(s, match, elapsed, carrier) {
   const stage = STAGES[stageIndex];
   const result = { win: '對戰勝利', draw: '雙方平手', loss: '電腦勝出' }[match.result];
   open(
     result,
     `<div class="report">
-    <div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerScore}  :  ${match.rivalScore}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
+    <small>剩餘耐久</small><div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerHP}  :  ${match.rivalHP}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
     <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result]} 研發點　·　${clockTime(elapsed)}</b>
     <h3>${stage.name}　<small>${stage.date}</small></h3>
     <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher} ↗</a>
-    <div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
+    ${crosslink}<div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
     </div>`,
   );
   panel.onclick = null;
   $('retry').onclick = () => {
     dialog.close();
-    sail();
+    sail({ carrier });
   };
   $('nextStage').onclick = () => {
     if (stageIndex === STAGES.length - 1) return stages();
@@ -532,22 +564,74 @@ function battleResults(s, match, elapsed) {
     save();
     updateFeature();
     dialog.close();
-    sail();
+    sail({ carrier });
+  };
+}
+function chooseCarrier(preferred) {
+  const selected = preferred.type === 'CV' ? preferred : BY_ID.akagi;
+  const ships = SHIPS.filter((s) => s.type === 'CV');
+  open(
+    '航母試飛',
+    `<p class="lead">選一艘航空母艦，從甲板起飛，穿越群島上空的光環。未研發也能試飛 3 分鐘，可重玩。</p>
+ <div class="hangar">${ships.map((s) => `<button data-cv="${s.id}" aria-pressed="${s === selected}"><img src="${s.art}" alt=""><strong>${s.name}</strong><small>${unlocked(s) ? '已入列' : '免費試飛'}</small></button>`).join('')}</div>
+ <div class="flyHelp">${icon('plane')} 自動滑跑起飛 · W / S 升降 · A / D 轉向 · G 自動飛行</div>
+ <div class="dialogActions">
+ <button id="unlimited" class="outline">${unlocked(selected) ? '自由飛行' : '試玩一場海戰'}</button>
+ <button id="flyNow" class="primary">${selected.name} · 試飛 3 分鐘</button>
+ </div>`,
+  );
+  let chosen = selected;
+  panel.onclick = (e) => {
+    const btn = e.target.closest('[data-cv]');
+    if (!btn) return;
+    chosen = BY_ID[btn.dataset.cv];
+    panel.querySelectorAll('[data-cv]').forEach((b) => b.setAttribute('aria-pressed', b === btn));
+    $('unlimited').textContent = unlocked(chosen) ? '自由飛行' : '試玩一場海戰';
+    $('flyNow').textContent = chosen.name + ' · 試飛 3 分鐘';
+  };
+  $('flyNow').onclick = () => {
+    dialog.close();
+    sail({ carrier: chosen, flight: true, limited: true });
+  };
+  $('unlimited').onclick = () => {
+    dialog.close();
+    sail({ carrier: chosen, flight: unlocked(chosen), limited: false });
+  };
+}
+$('tryFlight').onclick = () => chooseCarrier(current);
+function flightResults(ship, flight) {
+  open(
+    '試飛完成',
+    `<div class="report">
+ <h3>${ship.name} · 3 分鐘穿越 ${flight.score} 環</h3>
+ <p>${unlocked(ship) ? '這艘航母已入列，選擇「自由飛行」即可不限時間賞景。' : '試飛不消耗研發點，可隨時回來再玩。'}</p>
+ <a href="ships/${ship.id}.html" target="_blank" rel="noopener">查看${ship.name}的艦上裝備與歷史 ↗</a>
+ ${crosslink}
+ <div class="dialogActions"><button id="pickFlight" class="outline">更換航母</button><button id="flyAgain" class="primary">再飛一次</button></div></div>`,
+  );
+  panel.onclick = null;
+  $('pickFlight').onclick = () => chooseCarrier(ship);
+  $('flyAgain').onclick = () => {
+    dialog.close();
+    sail({ carrier: ship, flight: true, limited: true });
   };
 }
 let game;
-async function sail() {
+async function sail({ carrier, flight = false, limited = false } = {}) {
   if (busy) return;
-  if (!unlocked(current)) return detail(current, tree);
+  if (!carrier && !unlocked(current))
+    return current.type === 'CV' ? chooseCarrier(current) : detail(current, tree);
   busy = true;
   $('loading').hidden = false;
-  const s = current,
-    battle = mode === 'battle',
-    voyage = battle
-      ? { battle: true, name: '煙火對戰', start: 0 }
-      : mode === 'story'
-        ? CHRONICLE
-        : routesList[route],
+  const s = carrier || current,
+    battle = !flight && (!!carrier || mode === 'battle'),
+    voyage = flight
+      ? { flight: true, limited, name: limited ? '限時試飛' : '自由飛行', start: 0 }
+      : battle
+        ? { battle: true, name: '艦砲對戰', start: 0 }
+        : mode === 'story'
+          ? CHRONICLE
+          : routesList[route],
     key = keyFor(voyage.story ? 0 : route);
   try {
     if (!game) {
@@ -563,7 +647,7 @@ async function sail() {
       stage: battle ? STAGES[stageIndex] : null,
       stageIndex,
       opponent: enemies[stageIndex],
-      auto,
+      auto: flight ? query.get('mode') === 'flight' && query.get('auto') === '1' : auto,
       quality,
       muted,
       chapters: CHAPTERS[s.id],
@@ -574,6 +658,7 @@ async function sail() {
         soundIcon();
       },
       onMode(value) {
+        if (flight) return;
         auto = value;
         save();
       },
@@ -582,6 +667,12 @@ async function sail() {
         save();
       },
       onReturn(finished, elapsed, clear, manual, match) {
+        if (flight) {
+          $('port').hidden = false;
+          renderCards(true);
+          if (finished) flightResults(s, match);
+          return;
+        }
         if (battle) {
           if (finished) {
             xp += battleReward[match.result];
@@ -590,7 +681,7 @@ async function sail() {
           save();
           $('port').hidden = false;
           renderCards(true);
-          if (finished) battleResults(s, match, elapsed);
+          if (finished) battleResults(s, match, elapsed, carrier);
           return;
         }
         const record = finished && manual && (!best[key] || elapsed < best[key]);
@@ -617,6 +708,10 @@ async function sail() {
     panel.onclick = null;
     $('tryChart').onclick = () => {
       const url = new URL(location.href);
+      url.searchParams.set('mode', flight ? 'flight' : battle ? 'battle' : mode);
+      url.searchParams.set('ship', s.id);
+      url.searchParams.set('route', String(route));
+      url.searchParams.set('stage', String(stageIndex + 1));
       url.searchParams.set('chart', '1');
       url.searchParams.set('play', '1');
       location.href = url;
@@ -626,6 +721,10 @@ async function sail() {
     $('loading').hidden = true;
   }
 }
-$('startBtn').onclick = sail;
+$('startBtn').onclick = () => sail();
 renderCards(true);
-if (query.has('play')) sail();
+if (query.get('mode') === 'flight') {
+  const carrier = current.type === 'CV' ? current : BY_ID.akagi;
+  if (query.has('play')) sail({ carrier, flight: true, limited: true });
+  else chooseCarrier(carrier);
+} else if (query.has('play')) sail();

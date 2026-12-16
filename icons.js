@@ -1,4 +1,6 @@
 const shapes = {
+  plane: '<path d="M10 9 2 14v2l8-2v5l-3 2v1l5-1 5 1v-1l-3-2v-5l8 2v-2l-8-5V5c0-4-4-4-4 0z" fill="currentColor" stroke-width="1"/>',
+  duel: '<path d="m3 3 5 1 12 13-3 3L4 8zm10 15 5-5m0 5 3 3M14 7l3-3 4-1-1 5-3 3M7 14l-3 3 3 3 3-3M3 21l3-3m0-5 5 5"/>',
   festival: '<path d="M4 21Q6 12 13 9M9 21q0-4 5-8M3 16q0-4 6-7M13 2v3m7-1-3 3m5 3h-3m1 6-3-3M7 3l3 3M2 6l2 1m11 13h4m-2-2v4"/>',
   anchor:
     '<circle cx="12" cy="5" r="3"/><path d="M12 8v14M7 11h10M2 14q2 7 10 8 8-1 10-8M2 18v-4l4 1m12 0 4-1v4"/>',

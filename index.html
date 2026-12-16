@@ -3,25 +3,61 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>蒼海艦誌｜煙火對戰、臺灣觀光與 3D 艦艇收藏</title>
+    <title>蒼海艦誌｜免費 3D 海戰遊戲、航母試飛與台灣環島｜SecTools.tw</title>
     <meta
       name="description"
-      content="駕駛島風、金剛、赤城，與電腦在海上比拚煙火點燈，或自動巡遊臺灣 22 個景點。收集日本艦艇，閱讀艦歷與海上故事。"
+      content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰電腦或自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
     />
     <meta name="theme-color" content="#101e2b" />
     <link rel="icon" href="crest.svg" />
     <link rel="canonical" href="https://ship.sectools.tw/" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta property="og:title" content="蒼海艦誌｜免費 3D 海戰、航母試飛與台灣環島" />
+    <meta
+      property="og:description"
+      content="選一艘船，挑戰電腦艦隊、駕駛飛機飛越群島，或從基隆出發看海。免安裝，手機與電腦都能玩。"
+    />
+    <meta property="og:site_name" content="蒼海艦誌 · SecTools.tw" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:url" content="https://ship.sectools.tw/" />
+    <meta property="og:image" content="https://ship.sectools.tw/art/DD.webp" />
+    <meta property="og:image:alt" content="島風航過富士山與浪花的遊戲插畫" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "蒼海艦誌",
+        "alternateName": "Fleet Chronicles",
+        "url": "https://ship.sectools.tw/",
+        "inLanguage": "zh-Hant-TW",
+        "isAccessibleForFree": true,
+        "applicationCategory": "GameApplication",
+        "gamePlatform": "Web browser",
+        "playMode": "https://schema.org/SinglePlayer",
+        "genre": ["海戰遊戲", "航海模擬"],
+        "description": "選擇日本艦艇與電腦對戰，從航空母艦試飛，或在臺灣海岸觀光。",
+        "image": "https://ship.sectools.tw/art/DD.webp",
+        "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
+      }
+    </script>
     <link rel="preload" href="art/DD.webp" as="image" />
-    <link rel="stylesheet" href="style.css?v=festival2" />
-    <link rel="stylesheet" href="glass.css?v=festival2" />
-    <script defer src="game.js?v=festival2"></script>
+    <link rel="stylesheet" href="style.css?v=flight1" />
+    <link rel="stylesheet" href="glass.css?v=flight1" />
+    <link rel="stylesheet" href="bridge.css?v=flight1" />
+    <script defer src="game.js?v=flight1"></script>
   </head>
   <body>
     <main id="port">
       <header>
         <div class="brand">
           <img src="crest.svg" alt="" />
-          <div>蒼海艦誌<small>FLEET CHRONICLES</small></div>
+          <div>
+            蒼海艦誌<a class="publisher" href="https://sectools.tw/" target="_blank" rel="noopener"
+              >SecTools.tw ↗</a
+            >
+          </div>
         </div>
         <nav aria-label="母港選單">
           <button id="home" class="on"><i data-icon="anchor"></i>母港</button>
@@ -38,8 +74,13 @@
         </div>
       </header>
       <section id="harbor" aria-label="目前選擇">
-        <img id="painting" src="art/DD.webp" alt="" fetchpriority="high" />
+        <img id="painting" src="art/DD.webp" alt="驅逐艦島風航行插畫" fetchpriority="high" />
+        <canvas id="seaBreeze" aria-hidden="true"></canvas>
         <div class="paper"></div>
+        <button id="tryFlight" aria-label="航母試飛，免費體驗三分鐘">
+          <i data-icon="plane"></i><span>航母試飛<small>免費體驗 · 3 分鐘</small></span
+          ><i data-icon="right"></i>
+        </button>
         <div id="feature">
           <div class="meta">
             <i class="flag"></i>日本<span></span><b id="kind"></b><span></span><b id="year"></b>
@@ -49,9 +90,9 @@
             <span class="seal">艦誌</span>
           </div>
           <div id="roman">SHIMAKAZE</div>
-          <p id="intro"></p>
+          <p id="intro">島風，意為吹過島嶼的風。服役不到兩個月，她就從吳港啟航，北上阿留申群島。</p>
           <div id="playModes" role="group" aria-label="遊戲模式">
-            <button data-mode="battle"><i data-icon="festival"></i>煙火對戰</button>
+            <button data-mode="battle"><i data-icon="duel"></i>艦砲對戰</button>
             <button data-mode="tour"><i data-icon="map"></i>臺灣觀光</button>
             <button data-mode="story"><i data-icon="book"></i>艦歷航程</button>
           </div>
@@ -64,7 +105,7 @@
             </button>
           </div>
           <div class="actions">
-            <button id="startBtn" class="primary"></button>
+            <button id="startBtn" class="primary">開始對戰</button>
             <button id="details" class="outline"><i data-icon="book"></i>艦艇詳情</button>
           </div>
         </div>
@@ -82,6 +123,28 @@
         <div id="cards"></div>
       </section>
     </main>
+    <footer id="discover">
+      <section>
+        <div>
+          <small>FLEET CHRONICLES</small>
+          <h2>蒼海艦誌 · 免費 3D 海戰遊戲</h2>
+          <p>從島風到赤城，沿著四條科技樹收集 24 艘日本艦艇。每艘都有自己的航海故事。</p>
+          <a href="ships/index.html">查閱艦艇圖鑑與裝備 →</a>
+        </div>
+        <div>
+          <h3>選擇你的航程</h3>
+          <a href="?mode=battle&amp;ship=shimakaze&amp;stage=1&amp;auto=1&amp;play">島風 · 中途島自動海戰</a>
+          <a href="?mode=flight&amp;ship=akagi&amp;play">赤城 · 航母甲板試飛</a>
+          <a href="?mode=tour&amp;route=6&amp;ship=kongo&amp;auto=1&amp;play">金剛 · 台灣環島 22 景點</a>
+        </div>
+        <div>
+          <h3>探索 SecTools.tw</h3>
+          <a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw 最新文章與互動作品 ↗</a>
+          <a href="https://sectools.tw/tools" target="_blank" rel="noopener">更多免費網頁遊戲與線上工具 ↗</a>
+          <a href="ships/shimakaze.html">島風艦歷與航海裝備</a>
+        </div>
+      </section>
+    </footer>
     <dialog id="window" aria-labelledby="windowTitle">
       <div class="windowHead">
         <button id="back" aria-label="返回"><i data-icon="left"></i></button>
@@ -112,15 +175,16 @@
         <div id="heading"></div>
       </div>
       <div id="dashboard" class="hudbox">
-        <div id="speed"><span id="spd">0</span> 節</div>
-        <div class="gauges">
-          <div>
-            油門<span><i id="thr"></i></span>
-          </div>
-          <div>
-            加速<span><i id="nit"></i></span>
-          </div>
+        <div id="speed" title="1 節等於每小時 1 海里"><span id="spd">0</span> 節</div>
+        <div id="telegraph">
+          <button data-act="astern" aria-label="車鐘減一檔" title="減一檔 (S)">−</button>
+          <button id="order" data-act="stop" title="停車 (X)">
+            <small>車鐘</small><b id="gear">停車</b><span><i id="thr"></i></span>
+          </button>
+          <button data-act="ahead" aria-label="車鐘加一檔" title="加一檔 (W)">＋</button>
         </div>
+        <div id="altimeter" hidden><small>高度</small><b id="altitude"></b></div>
+        <span id="boostBar"><i id="nit"></i></span>
         <button data-act="auto" id="autoSea" class="auto" role="switch">
           <span class="switch"></span><span id="autoLabelSea">自動航行</span>
         </button>
@@ -138,7 +202,7 @@
       </div>
       <div id="guide"></div>
       <button data-act="fire" id="fire" title="放煙火 (F 或空白鍵)">
-        <i data-icon="festival"></i>放煙火<kbd>F</kbd>
+        <i data-icon="festival"></i><span id="fireLabel">放煙火</span><kbd>F</kbd>
       </button>
       <div id="toast" role="status"></div>
       <div id="pause" hidden>

@@ -1,27 +1,47 @@
-// Both the 3D scene and the chart describe the same game state.
 const $ = (id) => document.getElementById(id);
-export function showPoints({ playerScore, rivalScore, targetScore }) {
-  $('tourTarget').innerHTML =
-    `<span>你 ${playerScore}</span><small>先得 ${targetScore} 分</small><span>${rivalScore} 電腦</span>`;
-  $('progress').style.setProperty('--at', (playerScore / targetScore) * 100 + '%');
+export function showPoints({ playerHP, rivalHP }) {
+  $('tourTarget').innerHTML = `<span>你 ${playerHP}</span><small>耐久</small><span>${rivalHP} 電腦</span>`;
+  $('progress').style.setProperty('--at', playerHP + '%');
+  $('progress').style.setProperty('--rival', rivalHP + '%');
 }
-export function showLantern(match, distance, auto) {
-  const sec = Math.ceil(match.timeLeft);
-  const inside = distance <= match.radius;
+export function updateDuelHUD(m, touch) {
+  const sec = Math.ceil(m.timeLeft);
   $('tourCount').textContent = Math.floor(sec / 60) + '∶' + String(sec % 60).padStart(2, '0');
-  $('tourRegion').textContent = inside ? '已進入光圈' : '距光圈';
-  $('tourDist').textContent = inside
-    ? auto
-      ? '自動點燈'
-      : '請放煙火'
-    : Math.ceil(distance - match.radius) + ' m';
-  $('fire').classList.toggle('ready', inside && !match.result && !match.cooldown);
-  return inside ? '放煙火！' : '燈籠 ' + (match.playerScore + match.rivalScore + 1);
+  const incoming = m.incoming != null && m.incoming > 0 && !m.result;
+  $('hud').classList.toggle('danger', incoming);
+  $('tourRegion').textContent = m.result
+    ? '對戰結束'
+    : m.dodgeLeft > 0
+      ? '閃避中'
+      : incoming
+        ? '來襲！'
+        : m.cooldown > 0
+          ? '冷卻 ' + (Math.ceil(m.cooldown * 10) / 10).toFixed(1) + ' s'
+          : '艦砲就緒';
+  $('tourDist').textContent = m.result
+    ? '結算中'
+    : incoming
+      ? m.incoming > 0.55
+        ? '準備閃避'
+        : touch
+          ? '按閃避'
+          : 'Shift 閃避'
+      : m.dodgeCooldown > 0
+        ? '閃避 ' + m.dodgeCooldown.toFixed(1) + ' s'
+        : '閃避就緒';
+  $('fire').classList.toggle('ready', m.cooldown <= 0 && !m.result);
+  $('fire').style.setProperty('--charge', (1 - m.cooldown / m.cooldownMax) * 100 + '%');
 }
 export function stageSummary({ stage, ship, opponent }, match) {
-  return `${stage.name} · ${stage.date}\n${stage.intro}\n\n${ship.name} ${match.playerScore} 比 ${match.rivalScore} ${opponent.name}。進入光圈放煙火，先得 ${match.targetScore} 分或時間到時領先即獲勝。`;
+  return `${stage.name} · ${stage.date}\n${stage.intro}\n\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
 }
 export function battleGuide(auto, touch) {
-  if (auto) return '自動點燈中 · 先得 4 分獲勝';
-  return touch ? '拖曳船舵，進光圈後放煙火' : 'WASD 掌舵　·　Shift 加速　·　進入光圈後按 F 放煙火';
+  if (auto) return '自動操艦與開砲中 · 隨時可手動接手';
+  return touch ? '拖曳操艦 · 點按開砲與閃避' : 'W / S 換檔 · A / D 轉舵 · F 開砲 · Shift 閃避';
+}
+export function hitNotice(e, toast) {
+  const mine = e.side === 'player';
+  if (e.type === 'hit')
+    toast(mine ? '命中！ −' + e.damage : '耐久 −' + e.damage, '', mine ? 'cyan' : 'hot', 900);
+  if (e.type === 'miss') toast(mine ? '對手閃避' : '閃避成功', '', '', 850);
 }
