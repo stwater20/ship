@@ -1048,3 +1048,230 @@ kbd {
     font-size: 12px;
   }
 }
+
+/* Host banners can sit outside the page's layout. Keep the game surface and
+   the controls in the same visible rectangle, including in chart mode. */
+.inset-page {
+  --play-height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom));
+}
+.inset-page body::before,
+.inset-page body::after {
+  content: '';
+  display: block;
+  height: var(--extra-top);
+}
+.inset-page body::after {
+  height: var(--extra-bottom);
+}
+.inset-page :is(#loading, #c, #hud, #pause, dialog) {
+  top: var(--reserved-top);
+  bottom: var(--reserved-bottom);
+}
+.inset-page :is(#loading, #c, #hud, #pause) {
+  height: var(--play-height) !important;
+}
+.inset-page dialog,
+.inset-page .sheet {
+  max-height: calc(var(--play-height) - 20px);
+}
+.inset-page .sheet {
+  gap: 9px;
+  padding: 16px;
+}
+.short-page .sheet img {
+  display: none;
+}
+@media (min-width: 781px) and (min-aspect-ratio: 1.01/1) {
+  .inset-page #port {
+    height: var(--play-height);
+    min-height: 645px;
+  }
+  .inset-page #intro {
+    font-size: 15px;
+    margin: 8px 0;
+    line-height: 1.55;
+  }
+  .inset-page #feature h1 {
+    font-size: clamp(74px, calc(var(--play-height) * 0.127), 142px);
+  }
+  .inset-page #feature {
+    padding-block: 4px;
+  }
+  .inset-page #fleet {
+    padding-block: 11px 14px;
+  }
+  .inset-page .card {
+    max-height: calc(var(--play-height) * 0.17);
+  }
+  .inset-page .card img {
+    object-fit: cover;
+    height: 100%;
+  }
+  .inset-page .card:after {
+    background: linear-gradient(0deg, #071425f2, transparent 57%);
+  }
+  .inset-page .modes {
+    margin: 2px 1px 6px;
+  }
+  .short-page #port {
+    --nav: 58px;
+    min-height: 546px;
+    --inset: 12px;
+  }
+  .short-page header {
+    margin-top: 6px;
+  }
+  .short-page .brand {
+    font-size: 22px;
+  }
+  .short-page #harbor {
+    padding-bottom: 22px;
+    margin-bottom: -22px;
+  }
+  .short-page #painting {
+    object-fit: cover;
+    object-position: center 67%;
+    width: 89%;
+  }
+  .short-page #harbor.alternate #painting {
+    object-fit: cover;
+    object-position: center 58%;
+    width: 68%;
+  }
+  .short-page .title {
+    margin-top: 2px;
+  }
+  .short-page .meta,
+  .short-page #roman,
+  .short-page #playModes button,
+  .short-page .modes button {
+    font-size: 14px;
+  }
+  .short-page #feature h1 {
+    font-size: 65px;
+  }
+  .short-page #feature .actions button {
+    height: 42px;
+    font-size: 16px;
+  }
+  .short-page #playModes button,
+  .short-page .modes button {
+    min-height: 31px;
+  }
+  .short-page #fleet {
+    padding-block: 9px 12px;
+    margin-bottom: 7px;
+    border-radius: 23px;
+  }
+  .short-page .fleetTop {
+    margin-bottom: 8px;
+  }
+  .short-page .fleetTop h2 {
+    font-size: 18px;
+  }
+  .short-page #filters button {
+    font-size: 13px;
+    padding-block: 4px;
+  }
+  .short-page .pageArrows button {
+    height: 28px;
+    width: 32px;
+  }
+  .short-page .rank {
+    font-size: 12px;
+    top: 4px;
+    left: 4px;
+  }
+  .short-page .caption strong {
+    font-size: 16px;
+  }
+  .short-page .caption span {
+    font-size: 12px;
+  }
+  .compact-page #port {
+    min-height: 466px;
+  }
+  .compact-page #intro {
+    display: none;
+  }
+  .compact-page #roman {
+    margin-bottom: 7px;
+  }
+  .compact-page #feature h1 {
+    font-size: 58px;
+  }
+  .compact-page #fleet {
+    padding-block: 7px 9px;
+  }
+  .compact-page #fleet .card {
+    max-height: 78px;
+  }
+  .compact-page .fleetTop {
+    margin-bottom: 6px;
+  }
+  .short-page #hud {
+    --edge: 12px;
+  }
+  .short-page #guide {
+    display: none;
+  }
+  .short-page #voyage {
+    width: 226px;
+    font-size: 12px;
+    padding: 10px;
+  }
+  .short-page #tourTarget {
+    font-size: 18px;
+    margin-block: 3px;
+  }
+  .short-page #progress {
+    margin-top: 6px;
+  }
+  .short-page #chapter {
+    font-size: 12px;
+  }
+  .short-page #minimap {
+    width: 102px;
+  }
+  .short-page #instruments button {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .short-page #mapWrap {
+    top: 60px;
+  }
+  .short-page #dashboard {
+    padding: 6px 11px;
+    gap: 10px;
+  }
+  .short-page #spd {
+    font-size: 25px;
+  }
+  .short-page #hud #fire {
+    height: 46px;
+    bottom: 12px;
+  }
+  .short-page #toolbar {
+    padding: 2px;
+  }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .short-page #guide {
+    display: none;
+  }
+  .short-page #hud #fire,
+  .short-page #hud #touch {
+    bottom: 90px;
+  }
+  .short-page #hud.story #fire,
+  .short-page #hud.story #touch {
+    bottom: 126px;
+  }
+  .short-page #stick {
+    width: 84px;
+    height: 84px;
+  }
+  .short-page #hud #toast {
+    top: 40%;
+  }
+}

@@ -4,6 +4,7 @@ import { showPoints, showLantern, stageSummary, battleGuide } from './scoreboard
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { createRegatta } from './regatta.js';
+import { gameHeight } from './viewport.js';
 import { legReward } from './fleet.js';
 import { islets, isletSD, chapterGates, chapterStart } from './archipelago.js';
 import {
@@ -417,7 +418,7 @@ export function startGame(options) {
 
   function resize() {
     width = window.innerWidth;
-    height = window.innerHeight;
+    height = gameHeight;
     pixelRatio = options.quality === 'low' ? 1 : Math.min(2, devicePixelRatio);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
@@ -543,6 +544,7 @@ export function startGame(options) {
   listen(window, 'keyup', (e) => keys.delete(e.code));
   listen(window, 'blur', clearInputs);
   listen(window, 'resize', resize);
+  listen(window, 'playresize', resize);
   listen(document, 'visibilitychange', () => {
     if (document.hidden && !paused) act('pause');
   });

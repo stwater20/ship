@@ -14,6 +14,9 @@ import { CHAPTERS } from './chapters.js';
 import { icon } from './icons.js';
 import { STAGES } from './stages.js';
 import { TOUR_SPOTS } from './geography.js';
+import { observeViewport } from './viewport.js';
+
+observeViewport();
 
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));

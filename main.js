@@ -1,5 +1,6 @@
 import { showPoints, showLantern, stageSummary, battleGuide } from './scoreboard.js';
 import * as THREE from 'three';
+import { gameHeight } from './viewport.js';
 import { buildVessel } from './fleet-models.js';
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
@@ -41,7 +42,7 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(window.innerWidth, gameHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
@@ -49,7 +50,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xbfd8ea, 0.0007);
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 9000);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / gameHeight, 0.5, 9000);
 const festival = createFestival(THREE, scene);
 
 // Flat per-face lighting for the coastal landmarks
@@ -62,8 +63,8 @@ class ToonMat extends THREE.MeshLambertMaterial {
   }
 }
 function resizeRender() {
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
+  renderer.setSize(window.innerWidth, gameHeight);
+  camera.aspect = window.innerWidth / gameHeight;
   camera.updateProjectionMatrix();
 }
 function renderFrame() {
@@ -2024,7 +2025,7 @@ function positionMarker(sea, elevation, label) {
   const direction = projected.x * (behind ? -1 : 1) > 0 ? 1 : -1;
   const x = off ? 0.5 + direction * 0.375 : clamp((1 + projected.x) * 0.5, 0.12, 0.88);
   const y = off ? 0.45 : clamp((1 - projected.y) * 0.5, innerWidth < 600 ? 0.33 : 0.25, 0.58);
-  marker.style.transform = `translate(${x * innerWidth}px,${y * innerHeight}px)`;
+  marker.style.transform = `translate(${x * innerWidth}px,${y * gameHeight}px)`;
   marker.className = off ? 'off' : '';
   marker.firstChild.textContent = off ? (direction > 0 ? '右轉 ↗' : '↖ 左轉') : label;
 }
@@ -2075,7 +2076,7 @@ function updateRival(dt) {
   el.hidden = projected.z > 1 || Math.abs(projected.x) > 0.9 || Math.abs(projected.y) > 0.65;
   if (!el.hidden) {
     const x = clamp(((projected.x + 1) * innerWidth) / 2, 49, innerWidth - 49);
-    const y = ((1 - projected.y) * innerHeight) / 2;
+    const y = ((1 - projected.y) * gameHeight) / 2;
     el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
   }
 }
@@ -2521,6 +2522,7 @@ function frame() {
 }
 
 window.addEventListener('resize', resizeRender);
+window.addEventListener('playresize', resizeRender);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.mode === 'play') togglePause();
 });
