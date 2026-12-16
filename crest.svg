@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#edce8e">
+  <g id="sprig">
+    <path d="M32 57Q8 52 7 27Q12 51 34 54Z"/>
+    <path d="M9 34Q2 31 2 21Q10 28 9 34M12 41Q4 40 1 31Q10 36 12 41M17 48Q8 49 3 41Q13 43 17 48M24 53Q15 57 8 50Q18 50 24 53M31 56Q24 62 15 57Q25 55 31 56"/>
+    <path d="M8 27Q4 19 11 12Q12 21 8 27M10 36Q9 28 15 24Q15 31 10 36M14 43Q11 37 17 32Q18 38 14 43M19 49Q15 44 19 39Q22 44 19 49M26 53Q19 50 23 45Z"/>
+  </g>
+  <use href="#sprig" transform="translate(64) scale(-1 1)"/>
+  <path d="M30 18h4l1 25q7-1 9-7l-4-1 9-7-1 12-2-2Q42 46 32 51Q22 46 18 38l-2 2-1-12 9 7-4 1q2 6 9 7z"/>
+  <path d="M19 21h26v4H19z"/>
+  <circle cx="32" cy="13" r="5.4" stroke="#edce8e" stroke-width="3.5" fill="none"/>
+</svg>

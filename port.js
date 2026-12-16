@@ -1,0 +1,628 @@
+import {
+  SHIPS,
+  ROSTER,
+  BY_ID,
+  TYPES,
+  VOYAGES,
+  CHRONICLE,
+  totalReward,
+  legReward,
+  finishReward,
+} from './fleet.js';
+import { HISTORY } from './history.js';
+import { CHAPTERS } from './chapters.js';
+import { icon } from './icons.js';
+import { STAGES } from './stages.js';
+import { TOUR_SPOTS } from './geography.js';
+
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
+const dialog = $('window'),
+  panel = $('panel');
+const ids = Object.keys(BY_ID);
+const routesList = [CHRONICLE, ...VOYAGES];
+const keyFor = (index) => (index === 0 ? current.id : String(index));
+const clockTime = (seconds) =>
+  Math.floor(seconds / 60) + ' 分 ' + String(Math.floor(seconds % 60)).padStart(2, '0') + ' 秒';
+const query = new URLSearchParams(location.search);
+const saved = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('sokai.v1')) || {};
+  } catch {
+    return {};
+  }
+})();
+const owned = new Set([
+  ...SHIPS.filter((s) => s.starter).map((s) => s.id),
+  ...ids.filter((id) => Array.isArray(saved.ships) && saved.ships.includes(id)),
+]);
+let xp = Number.isSafeInteger(saved.xp) && saved.xp >= 0 ? saved.xp : 0;
+const modeNames = ['battle', 'tour', 'story'];
+const requestedMode = query.get('mode') || saved.mode;
+let mode = modeNames.includes(requestedMode) ? requestedMode : 'battle';
+const routeNumber = Number(query.get('route') ?? saved.route);
+let route = routesList[routeNumber] && routeNumber > 0 ? routeNumber : 1;
+const stageNumber = query.has('stage') ? Number(query.get('stage')) - 1 : saved.stageIndex;
+let stageIndex = Number.isInteger(stageNumber) && STAGES[stageNumber] ? stageNumber : 0;
+const enemies = ['kongo', 'akagi', 'takao', 'yukikaze'].map((id) => BY_ID[id]);
+const difficulty = ['入門', '普通', '進階', '挑戰'];
+const wins = new Set(
+  STAGES.map((_, i) => i).filter((i) => Array.isArray(saved.wins) && saved.wins.includes(i)),
+);
+const battleReward = { win: 200, draw: 120, loss: 80 };
+let muted = !!saved.muted;
+let auto = query.has('auto') ? query.get('auto') !== '0' : saved.auto !== false;
+let quality = saved.quality === 'low' ? 'low' : 'high';
+const preferred = query.get('ship') || saved.current;
+let current = BY_ID[ids.includes(preferred) ? preferred : 'shimakaze'];
+const allKeys = [...ids, ...VOYAGES.map((_, i) => String(i + 1))];
+const complete = new Set(
+  allKeys.filter((id) => Array.isArray(saved.complete) && saved.complete.includes(id)),
+);
+const best = Object.fromEntries(
+  allKeys.filter((k) => Number.isFinite(saved.best?.[k])).map((k) => [k, saved.best[k]]),
+);
+let filter = 'all',
+  busy = false;
+let disposeViewer, backAction;
+const unlocked = (s) => owned.has(s.id);
+
+function save() {
+  try {
+    localStorage.setItem(
+      'sokai.v1',
+      JSON.stringify({
+        current: current.id,
+        ships: [...owned],
+        xp,
+        mode,
+        route,
+        stageIndex,
+        wins: [...wins],
+        auto,
+        muted,
+        quality,
+        complete: [...complete],
+        best,
+      }),
+    );
+  } catch {
+    /* Session progress still works with disabled storage. */
+  }
+}
+function soundIcon() {
+  for (const btn of [$('sound'), $('soundBtn')]) {
+    btn.innerHTML = icon(muted ? 'mute' : 'sound');
+    btn.title = muted ? '開啟音效' : '關閉音效';
+    btn.setAttribute('aria-label', btn.title);
+  }
+}
+function updateFeature() {
+  const s = current,
+    data = HISTORY[s.id];
+  const special = ROSTER.indexOf(s) < 4;
+  $('painting').src = special ? `art/${s.type}.webp` : s.art;
+  $('harbor').classList.toggle('alternate', !special);
+  $('name').textContent = s.name;
+  $('roman').textContent = s.id.toUpperCase();
+  $('intro').textContent = data.intro;
+  $('kind').innerHTML = icon(s.type) + TYPES[s.type].name;
+  $('year').textContent = data.year;
+  $('xp').textContent = xp.toLocaleString();
+  $('owned').innerHTML = `<b>${owned.size}</b> / ${SHIPS.length}`;
+  $('auto').setAttribute('aria-checked', auto);
+  const battle = mode === 'battle';
+  document
+    .querySelectorAll('[data-mode]')
+    .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
+  $('routeName').textContent = battle
+    ? `0${stageIndex + 1}　${STAGES[stageIndex].short}`
+    : mode === 'story'
+      ? s.name + ' · 四章'
+      : routesList[route].name;
+  $('routes').title = battle ? '選擇關卡與電腦對手' : mode === 'story' ? '查看艦歷航程' : '選擇臺灣航線';
+  $('autoLabel').textContent = $('autoLabelSea').textContent = battle ? '自動戰鬥' : '自動航行';
+  $('auto').title = battle ? '自動掌舵、進入光圈後放煙火' : '自動前往每一個航點';
+  $('startBtn').innerHTML = unlocked(s)
+    ? icon(battle ? 'festival' : 'wheel') + `<span>${battle ? '開始對戰' : '出航'}</span>` + icon('right')
+    : icon('tree') + '研發艦艇';
+  document
+    .querySelectorAll('#cards button')
+    .forEach((el) => el.setAttribute('aria-pressed', el.dataset.id === s.id));
+  soundIcon();
+}
+function card(s, action = 'select') {
+  return `<button class="card ${unlocked(s) ? '' : 'locked'}" data-id="${s.id}" data-do="${action}" aria-label="${s.name} ${TYPES[s.type].name}${unlocked(s) ? '' : ' 未研發'}">
+    <img src="${s.art}" alt="" draggable="false" loading="lazy">
+    <span class="rank">${s.tier} ${icon(s.type)}</span>${!unlocked(s) ? icon('lock') : complete.has(s.id) ? icon('medal') : ''}
+    <span class="caption"><strong>${s.name}</strong><span>${TYPES[s.type].name}</span></span>
+  </button>`;
+}
+function scrollArrows() {
+  const box = $('cards');
+  $('prev').disabled = box.scrollLeft < 2;
+  $('next').disabled = Math.ceil(box.scrollLeft + box.clientWidth) >= box.scrollWidth - 1;
+}
+function filters(active) {
+  return ['all', ...Object.keys(TYPES)]
+    .map(
+      (t) =>
+        `<button data-type="${t}" aria-pressed="${t === active}">${TYPES[t] ? icon(t) + TYPES[t].name : '全部'}</button>`,
+    )
+    .join('');
+}
+function renderCards(reveal = false) {
+  $('filters').innerHTML = filters(filter);
+  $('cards').innerHTML = ROSTER.filter((s) => filter === 'all' || s.type === filter)
+    .map((s) => card(s))
+    .join('');
+  updateFeature();
+  const active = $('cards').querySelector('[aria-pressed=true]');
+  $('cards').scrollLeft =
+    reveal && active
+      ? Math.max(0, active.offsetLeft - $('cards').clientWidth / 2 + active.clientWidth / 2)
+      : 0;
+  scrollArrows();
+}
+$('filters').onclick = (e) => {
+  const t = e.target.closest('[data-type]')?.dataset.type;
+  if (!t) return;
+  filter = t;
+  if (filter !== 'all' && current.type !== t) current = ROSTER.find((s) => s.type === t);
+  renderCards();
+  save();
+};
+$('cards').onclick = (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  current = BY_ID[btn.dataset.id];
+  updateFeature();
+  btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  save();
+};
+$('cards').onscroll = scrollArrows;
+window.addEventListener('resize', scrollArrows);
+for (const [id, sign] of [
+  ['prev', -1],
+  ['next', 1],
+]) {
+  $(id).onclick = () => $('cards').scrollBy({ left: sign * $('cards').clientWidth, behavior: 'smooth' });
+}
+$('sound').onclick = () => {
+  muted = !muted;
+  soundIcon();
+  save();
+};
+$('auto').onclick = () => {
+  auto = !auto;
+  updateFeature();
+  save();
+};
+$('home').onclick = () => {
+  filter = 'all';
+  renderCards(true);
+};
+$('playModes').onclick = (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  mode = button.dataset.mode;
+  updateFeature();
+  save();
+};
+function closeViewer() {
+  disposeViewer?.();
+  disposeViewer = undefined;
+}
+function open(title, content, name = '', back = null) {
+  closeViewer();
+  backAction = back;
+  $('back').hidden = !back;
+  dialog.className = name;
+  $('windowTitle').textContent = title;
+  document.querySelector('.windowXp').innerHTML = icon('star') + ' ' + xp.toLocaleString();
+  panel.innerHTML = content;
+  if (!dialog.open) dialog.showModal();
+  $('close').focus({ preventScroll: true });
+  panel.scrollTop = 0;
+}
+$('close').onclick = () => dialog.close();
+$('back').onclick = () => backAction?.();
+dialog.addEventListener('close', closeViewer);
+dialog.addEventListener('click', (e) => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+});
+function tree() {
+  open(
+    '日本科技樹',
+    `<p class="lead">煙火對戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
+    <div class="tree">${Object.entries(TYPES)
+      .map(
+        ([key, t]) =>
+          `<div class="line"><h3>${icon(key)}${t.name}</h3>${SHIPS.filter((s) => s.type === key)
+            .map(
+              (s) =>
+                `<button class="node ${unlocked(s) ? 'ready' : ''}" data-id="${s.id}">
+         <img src="${s.art}" alt=""><b>${s.tier}　${s.name}</b>
+         <span>${unlocked(s) ? icon('check') + ' 已入列' : icon('star') + ' ' + s.cost}</span>
+        </button>`,
+            )
+            .join('')}</div>`,
+      )
+      .join('')}</div>
+    <small>各線依遊戲階級排列。島風、高雄、赤城為初始贈艦，可直接使用。</small>`,
+    'wide',
+  );
+  panel.onclick = (e) => {
+    const btn = e.target.closest('[data-id]');
+    if (btn) detail(BY_ID[btn.dataset.id], tree);
+  };
+}
+function gallery(type = 'all') {
+  open(
+    '艦艇圖鑑',
+    `<div class="tabbar">${filters(type)}</div>
+    <div class="gallery">${SHIPS.filter((s) => type === 'all' || s.type === type)
+      .map((s) => card(s, 'read'))
+      .join('')}</div>`,
+    'wide',
+  );
+  panel.onclick = (e) => {
+    const btn = e.target.closest('button');
+    if (btn?.dataset.type) gallery(btn.dataset.type);
+    if (btn?.dataset.id) detail(BY_ID[btn.dataset.id], () => gallery(type));
+  };
+}
+function timeline() {
+  const sorted = [...SHIPS].sort((a, b) => HISTORY[a.id].date.localeCompare(HISTORY[b.id].date));
+  open(
+    '歷史年表',
+    `<div class="timeline">${sorted
+      .map((s) => {
+        const h = HISTORY[s.id];
+        return `<button data-id="${s.id}"><time>${h.date}</time><img src="${s.art}" alt="">
+      <div><small>${s.name}　/　${TYPES[s.type].name}</small><b>${h.event}</b></div>${icon('right')}</button>`;
+      })
+      .join('')}</div>`,
+  );
+  panel.onclick = (e) => {
+    const btn = e.target.closest('button');
+    const scroll = panel.scrollTop;
+    if (btn)
+      detail(BY_ID[btn.dataset.id], () => {
+        timeline();
+        panel.scrollTop = scroll;
+      });
+  };
+}
+function chronicle(h) {
+  return `<article><small>${h.date}　／　史實紀事</small><h3>${h.event}</h3><p>${h.story}</p>
+    <a href="${h.source}" target="_blank" rel="noopener noreferrer">史料來源 · ${h.publisher} ↗</a></article>`;
+}
+function detail(s, back = null) {
+  const h = HISTORY[s.id],
+    t = TYPES[s.type],
+    prev = BY_ID[s.prev];
+  const needPrev = !unlocked(s) && !unlocked(prev);
+  const action = unlocked(s)
+    ? '設為出航艦'
+    : needPrev
+      ? '查看前置艦 ' + prev.name
+      : xp < s.cost
+        ? '尚缺 ' + (s.cost - xp) + ' 研發點'
+        : '研發 ' + s.name + ' · ' + s.cost + ' 點';
+  open(
+    s.name + '　/　艦艇詳情',
+    `<div class="dossier">
+    <div>
+      <div id="vessel"><img src="${s.art}" alt="${s.name}插畫"><button id="view">${icon('compass')} 3D 賞艦</button></div>
+      <h3>${s.tier}　${s.name} <small>${s.id.toUpperCase()}</small></h3>
+      <b>日本　·　${t.name}　·　${h.year} 年</b><p>${h.intro}</p>
+      <div class="stats">${[
+        ['航速', s.speed],
+        ['機動', s.agility],
+        ['武備', s.arms],
+        ['裝甲', s.armor],
+      ]
+        .map(
+          ([label, value]) => `<div>${label}<div><i style="width:${value}%"></i></div><b>${value}</b></div>`,
+        )
+        .join('')}</div>
+      <small>遊戲評級 0–100。武備與裝甲供收藏比較，插畫與模型為藝術詮釋。</small>
+    </div>
+    <div><h3>${t.kit} · ${t.protection}裝甲</h3><p>${t.role}</p><b class="bonus">${icon('wheel')} ${t.bonus}</b>
+      ${chronicle(h)}
+    </div></div>
+    <div class="dialogActions">
+      <span>${unlocked(s) ? (complete.has(s.id) ? '艦歷航程已完成' : '已入列') : `前置艦 ${prev.name}　·　${s.cost} 研發點`}</span>
+      <button id="select" class="primary" ${!unlocked(s) && !needPrev && xp < s.cost ? 'disabled' : ''}>${action}</button>
+    </div>`,
+    'detail',
+  );
+  panel.onclick = null;
+  $('select').onclick = () => {
+    if (needPrev) return detail(prev, () => detail(s, back));
+    if (!unlocked(s)) {
+      if (xp < s.cost) return;
+      xp -= s.cost;
+      owned.add(s.id);
+      save();
+      renderCards(true);
+      return detail(s, back);
+    }
+    current = s;
+    save();
+    filter = 'all';
+    renderCards(true);
+    dialog.close();
+  };
+  $('view').onclick = async () => {
+    const box = $('vessel');
+    box.textContent = '載入模型中…';
+    try {
+      const { openViewer } = await import('./vessel-viewer.js');
+      if (!box.isConnected || !dialog.open) return;
+      box.textContent = '';
+      disposeViewer = openViewer(box, s);
+    } catch (e) {
+      console.error(e);
+      box.textContent = '無法載入模型，請檢查瀏覽器的 WebGL 設定。';
+    }
+  };
+}
+function stages() {
+  open(
+    '煙火對戰 · 選擇關卡',
+    `<p class="lead">與電腦搶先進入燈籠光圈，放煙火點燈。先得 4 分或 95 秒結束時領先就獲勝。開啟自動戰鬥會代你掌舵和點燈。</p>
+    <div class="routeList stages">${STAGES.map(
+      (stage, i) => `
+    <button data-stage="${i}" aria-pressed="${stageIndex === i}">
+      <div><strong>0${i + 1}　${stage.name} ${wins.has(i) ? icon('check') : ''}</strong>
+      <p>${stage.date}　·　${stage.intro}</p></div>
+      <div>${difficulty[i]}<b>電腦 · ${enemies[i].name}</b></div>
+    </button>`,
+    ).join('')}</div><small>賽道設於虛構群島。每場結束可閱讀海戰的歷史故事與出處。</small>`,
+  );
+  panel.onclick = (e) => {
+    const button = e.target.closest('[data-stage]');
+    if (!button) return;
+    stageIndex = Number(button.dataset.stage);
+    save();
+    updateFeature();
+    dialog.close();
+  };
+}
+function routes() {
+  if (mode === 'battle') return stages();
+  if (mode === 'story') {
+    open(
+      current.name + ' · 艦歷航程',
+      `<p class="lead">航行至群島間的四處浮標，依序閱讀${current.name}的故事。</p>
+    <div class="logbook">${CHAPTERS[current.id].map(([name, story], i) => `<h3>0${i + 1}　${name}</h3><p>${story}</p>`).join('')}</div>
+    <div class="dialogActions"><span>${complete.has(current.id) ? '已完成' : '4 航點'} · ${totalReward(CHRONICLE)} 研發點</span><button class="primary" id="ready">確認</button></div>`,
+    );
+    panel.onclick = null;
+    $('ready').onclick = () => dialog.close();
+    return;
+  }
+  open(
+    '臺灣觀光 · 選擇航線',
+    `<p class="lead">從基隆外海到澎湖，沿途有 22 個景點。隨時都可以放煙火，或按 C 切換視角賞景。</p>
+    <div class="routeList">${VOYAGES.map((v, index) => {
+      const i = index + 1;
+      return `<button data-route="${i}" aria-pressed="${route === i}">
+    <div><strong>${String(i).padStart(2, '0')}　${v.name} ${complete.has(keyFor(i)) ? icon('check') : ''}</strong>
+      <p>${v.desc}</p>
+      ${best[keyFor(i)] ? `<small>手動最佳　${clockTime(best[keyFor(i)])}</small>` : ''}</div>
+    <div>${v.end - v.start + 1} 航點<b>${icon('star')} ${totalReward(v)}</b></div>
+  </button>`;
+    }).join('')}</div>`,
+  );
+  panel.onclick = (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    route = Number(btn.dataset.route);
+    save();
+    updateFeature();
+    dialog.close();
+  };
+}
+function settings() {
+  open(
+    '設定與操作',
+    `<div class="options">
+    <label>海面畫質<select id="quality"><option value="high">高畫質</option><option value="low">省電</option></select></label>
+    <label>音效<button id="audio">${muted ? '已關閉' : '已開啟'}</button></label>
+    <h3>煙火對戰</h3>
+    <p>和電腦比誰先在燈籠光圈內放煙火。每點亮一盞得 1 分，先得 4 分或 95 秒結束時領先就獲勝。自動戰鬥會掌舵和點燈，隨時可接手。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
+    <h3>航行操作</h3>
+    <p>依序穿越金色浮標。自動航行會連續前往下一站，手動掌舵即可接手。手機可拖曳左下角的船舵，按住加速。靠岸前先減速，高速切換仍可能觸礁。全程手動完航即可挑戰航線最佳時間。</p>
+    <div class="keys">${[
+      ['W / S', '前進、倒車'],
+      ['A / D', '左、右轉舵'],
+      ['Shift', '加速'],
+      ['F / 空白鍵', '放煙火'],
+      ['G', '切換自動航行'],
+      ['C', '切換視角'],
+      ['H', '汽笛'],
+      ['T / N', '天氣、時間'],
+      ['P / Esc', '暫停'],
+      ['M', '靜音'],
+      ['拖曳', '轉動跟隨鏡頭'],
+    ]
+      .map(([key, desc]) => `<span><kbd>${key}</kbd>${desc}</span>`)
+      .join('')}</div>
+    <small>進度儲存在此瀏覽器。艦歷航程使用虛構群島，臺灣航線採比例縮圖。各艦史實與文獻可在圖鑑查閱。</small>
+    <a href="https://sectools.tw/tools" target="_blank" rel="noopener">SecTools.tw　更多小遊戲 ↗</a>
+  </div>`,
+  );
+  panel.onclick = null;
+  $('quality').value = quality;
+  $('quality').onchange = (e) => {
+    quality = e.target.value;
+    save();
+  };
+  $('audio').onclick = (e) => {
+    $('sound').click();
+    e.currentTarget.textContent = muted ? '已關閉' : '已開啟';
+  };
+}
+$('research').onclick = tree;
+$('points').onclick = tree;
+$('archive').onclick = () => gallery();
+$('details').onclick = () => detail(current);
+$('history').onclick = timeline;
+$('routes').onclick = routes;
+$('settings').onclick = settings;
+function results(s, voyage, elapsed, clear, record) {
+  open(
+    '航程完成',
+    `<div class="report">
+    <h3>${s.name}　·　${voyage.name}</h3>
+    <p>用時 ${clockTime(elapsed)}　／　${clear ? '全程無碰撞' : '全程抵達'}${record ? '　·　手動新紀錄' : ''}</p>
+    <b class="bonus">${icon('star')} 本趟獲得 ${totalReward(voyage)} 研發點</b>
+    ${
+      voyage.story
+        ? chronicle(HISTORY[s.id])
+        : `<div class="logbook">${TOUR_SPOTS.slice(voyage.start, voyage.end + 1)
+            .map(
+              (p) =>
+                `<h3>${p.name}　<a href="${p.maps}" target="_blank" rel="noopener">地圖 ↗</a></h3><p>${p.desc}</p>`,
+            )
+            .join('')}</div>`
+    }
+    <div class="dialogActions"><button id="toTree" class="outline">前往科技樹</button><button class="primary" id="nextRoute">下一條航線</button></div>
+  </div>`,
+  );
+  panel.onclick = null;
+  $('toTree').onclick = tree;
+  $('nextRoute').onclick = () => {
+    route = voyage.story ? 1 : (route % VOYAGES.length) + 1;
+    mode = 'tour';
+    save();
+    updateFeature();
+    routes();
+  };
+}
+function battleResults(s, match, elapsed) {
+  const stage = STAGES[stageIndex];
+  const result = { win: '對戰勝利', draw: '雙方平手', loss: '電腦勝出' }[match.result];
+  open(
+    result,
+    `<div class="report">
+    <div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerScore}  :  ${match.rivalScore}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
+    <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result]} 研發點　·　${clockTime(elapsed)}</b>
+    <h3>${stage.name}　<small>${stage.date}</small></h3>
+    <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher} ↗</a>
+    <div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
+    </div>`,
+  );
+  panel.onclick = null;
+  $('retry').onclick = () => {
+    dialog.close();
+    sail();
+  };
+  $('nextStage').onclick = () => {
+    if (stageIndex === STAGES.length - 1) return stages();
+    stageIndex++;
+    save();
+    updateFeature();
+    dialog.close();
+    sail();
+  };
+}
+let game;
+async function sail() {
+  if (busy) return;
+  if (!unlocked(current)) return detail(current, tree);
+  busy = true;
+  $('loading').hidden = false;
+  const s = current,
+    battle = mode === 'battle',
+    voyage = battle
+      ? { battle: true, name: '煙火對戰', start: 0 }
+      : mode === 'story'
+        ? CHRONICLE
+        : routesList[route],
+    key = keyFor(voyage.story ? 0 : route);
+  try {
+    if (!game) {
+      const useChart =
+        query.has('chart') ||
+        !$('c').getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+      game = useChart ? await import('./chart-game.js') : await import('./main.js');
+    }
+    $('port').hidden = true;
+    game.startGame({
+      ship: s,
+      voyage,
+      stage: battle ? STAGES[stageIndex] : null,
+      stageIndex,
+      opponent: enemies[stageIndex],
+      auto,
+      quality,
+      muted,
+      chapters: CHAPTERS[s.id],
+      date: HISTORY[s.id].date,
+      onAudio(value) {
+        muted = value;
+        save();
+        soundIcon();
+      },
+      onMode(value) {
+        auto = value;
+        save();
+      },
+      onWaypoint() {
+        xp += legReward;
+        save();
+      },
+      onReturn(finished, elapsed, clear, manual, match) {
+        if (battle) {
+          if (finished) {
+            xp += battleReward[match.result];
+            if (match.result === 'win') wins.add(stageIndex);
+          }
+          save();
+          $('port').hidden = false;
+          renderCards(true);
+          if (finished) battleResults(s, match, elapsed);
+          return;
+        }
+        const record = finished && manual && (!best[key] || elapsed < best[key]);
+        if (record) best[key] = elapsed;
+        if (finished) {
+          xp += finishReward;
+          complete.add(key);
+        }
+        save();
+        $('port').hidden = false;
+        renderCards(true);
+        if (finished) results(s, voyage, elapsed, clear, record);
+      },
+    });
+  } catch (e) {
+    console.error(e);
+    $('port').hidden = false;
+    $('hud').hidden = true;
+    $('c').hidden = true;
+    open(
+      '無法出航',
+      '<p class="lead">場景載入失敗，請重新整理，或改用海圖模式。</p><button class="primary" id="tryChart">使用海圖模式</button>',
+    );
+    panel.onclick = null;
+    $('tryChart').onclick = () => {
+      const url = new URL(location.href);
+      url.searchParams.set('chart', '1');
+      url.searchParams.set('play', '1');
+      location.href = url;
+    };
+  } finally {
+    busy = false;
+    $('loading').hidden = true;
+  }
+}
+$('startBtn').onclick = sail;
+renderCards(true);
+if (query.has('play')) sail();

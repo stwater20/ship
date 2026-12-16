@@ -1,0 +1,3 @@
+game.js linguist-generated=true -diff
+vendor/** linguist-vendored=true
+fonts/*-OFL.txt -whitespace

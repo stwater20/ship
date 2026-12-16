@@ -1,0 +1,12 @@
+{
+  "name": "fleet-chronicles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild port.js --bundle --platform=browser --target=es2020 --format=iife --alias:three=./vendor/three.module.js --minify --outfile=game.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

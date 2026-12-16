@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="28"><g fill="none" stroke="#eed7a0" stroke-width="1"><path id="wave" d="M0 28a28 28 0 0 1 56 0m-52-2a24 24 0 0 1 48 0M8 23a21 21 0 0 1 40 0m-35-4a17 17 0 0 1 30 0m-25-3a15 15 0 0 1 20 0"/><use href="#wave" transform="translate(-28 14)"/><use href="#wave" transform="translate(28 14)"/></g></svg>
