@@ -216,7 +216,7 @@ nav,
 .stage {
   position: relative;
   height: 100vh;
-  height: max(580px, var(--avail));
+  height: max(390px, var(--avail));
   isolation: isolate;
 }
 .scene,
@@ -847,18 +847,103 @@ footer div a {
     font-size: 26px;
   }
 }
-@media (max-height: 630px) and (min-width: 801px) {
-  .hero img {
-    height: 74px;
+/* Respond to the map's actual height, including space reserved for a host banner. */
+@media (min-width: 801px) {
+  .stage {
+    container-type: size;
   }
-  .hero {
-    gap: 8px 0;
+  @container (max-height: 620px) {
+    .scene,
+    .panel {
+      --head: 77px;
+      --top: 10px;
+    }
+    .bar {
+      height: 55px;
+    }
+    .hero {
+      display: flex;
+      gap: 10px;
+      padding: 0 0 10px;
+    }
+    .hero img {
+      width: 62px;
+      margin: 0;
+      border-radius: 13px;
+      height: 50px;
+    }
+    .hero h1 {
+      font-size: 23px;
+    }
+    .hero small {
+      font-size: 9px;
+      letter-spacing: 0.09em;
+    }
+    .jump {
+      margin: auto 0 auto auto;
+      font-size: 11px;
+      padding: 7px 8px;
+    }
+    .item {
+      padding: 7px;
+    }
+    .status {
+      min-height: 31px;
+    }
+    .panel {
+      max-height: calc(100% - var(--head) - 12px);
+      border-radius: 23px;
+    }
+    .transport {
+      padding: 5px 7px;
+      bottom: 28px;
+    }
   }
-  .item {
-    padding: 7px;
+  @container (max-height: 555px) {
+    .scene {
+      background: linear-gradient(113deg, #c9e9ff, #bce9ec);
+    }
+    #chart {
+      inset: var(--head) 12px 12px calc(var(--edge) + var(--panel) + 12px);
+      border-radius: 23px;
+    }
+    #chart #clearArea {
+      inset: 16px 45px 34px 12px;
+    }
+    .tools {
+      top: calc(var(--head) + 10px);
+      right: 22px;
+    }
+    .transport {
+      left: auto;
+      transform: none;
+      right: 24px;
+      bottom: 43px;
+    }
+    .credit {
+      right: 26px;
+      bottom: 17px;
+    }
+    #scale {
+      left: calc(var(--edge) + var(--panel) + 33px);
+      right: auto;
+      bottom: 24px;
+    }
+    .panel {
+      height: calc(100% - var(--head) - 12px);
+    }
+    #selection {
+      padding: 5px 7px;
+    }
   }
-  .status {
-    min-height: 31px;
+  @container (max-height: 555px) and (max-width: 940px) {
+    #chart #clearArea {
+      bottom: 76px;
+    }
+    .transport {
+      right: calc((100% - var(--panel)) / 2);
+      transform: translateX(50%);
+    }
   }
 }
 @media (max-width: 1000px) {

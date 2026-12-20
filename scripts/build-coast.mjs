@@ -190,7 +190,7 @@ function page(key = '', area) {
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="${base}mark.svg">
-<link rel="stylesheet" href="${base}style.css">
+<link rel="stylesheet" href="${base}style.css?v=2">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="海港漫遊 · SecTools.tw">
