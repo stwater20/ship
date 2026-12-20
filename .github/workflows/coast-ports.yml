@@ -1,0 +1,95 @@
+name: 更新基隆港與高雄港客貨船紀錄
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/coast-ports.yml
+      - scripts/ports-feed.mjs
+
+permissions: {}
+concurrency:
+  group: coast-ports
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # 也檢查 JSON 型別，避免 private 缺值時因型別轉換而通過。
+    if: >-
+      github.repository == 'stwater20/ship' &&
+      github.event.repository.private == false &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ports-feed.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: 取得四份港務公司資料
+        run: node scripts/ports-feed.mjs
+
+      # 只讀取資料分支上的 JSON，不切換至該分支或執行其中的程式。
+      - name: 比對靠離泊紀錄並建立單檔快照
+        id: snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/coast-data
+          commit_args=(-m '更新客貨船靠離泊紀錄')
+          if git ls-remote --exit-code --refs origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            previous=$(git rev-parse --verify FETCH_HEAD)
+            if [[ $(git ls-tree --name-only "$previous") != 'ports.json' ]]; then
+              echo '資料分支內容不符預期，保留原有檔案。' >&2
+              exit 1
+            fi
+            git cat-file blob "$previous:ports.json" > "$RUNNER_TEMP/previous.json"
+            decision=$(node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { isDeepStrictEqual } from 'node:util';
+          const read = path => JSON.parse(readFileSync(path, 'utf8'));
+          const before = read(process.env.RUNNER_TEMP + '/previous.json');
+          const after = read('coast/data/ports.json');
+          const events = data => data.ports.map(({ code, events }) => ({ code, events }));
+          const age = Date.parse(after.updatedAt) - Date.parse(before.updatedAt);
+          // 預留一次排程的時間，避免因啟動延遲而跨過兩小時。
+          const recent = age >= 0 && age < (120 - 30) * 60_000;
+          console.log(recent && isDeepStrictEqual(events(before), events(after)) ? 'skip' : 'publish');
+          NODE
+            )
+            if [[ $decision == skip ]]; then
+              echo '上次發布距今不到 90 分鐘，紀錄無異動。'
+              exit 0
+            fi
+            commit_args+=(-p "$previous")
+          elif [[ $? != 2 ]]; then
+            echo '無法確認遠端分支，停止更新。' >&2
+            exit 1
+          fi
+
+          # 首次發布沒有父提交。之後一律接續資料分支的上一筆提交。
+          blob=$(git hash-object -w --no-filters coast/data/ports.json)
+          tree=$(printf '100644 blob %s\tports.json\n' "$blob" | git mktree)
+          commit=$(git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" "${commit_args[@]}")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      # https://raw.githubusercontent.com/stwater20/ship/codex/coast-data/ports.json
+      - name: 發布到專用資料分支
+        if: steps.snapshot.outputs.commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.snapshot.outputs.commit }}
+        run: |
+          git -c credential.helper='!gh auth git-credential' \
+            push origin "$COMMIT:refs/heads/codex/coast-data"

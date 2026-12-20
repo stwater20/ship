@@ -7,10 +7,18 @@ import { equipmentFor, EQUIPMENT_SOURCES } from '../equipment.js';
 const site = 'https://ship.sectools.tw/';
 const local = (path) => new URL('../' + path, import.meta.url);
 const read = (path) => readFileSync(local(path), 'utf8');
-const pages = ['', 'ships/', ...SHIPS.map((s) => 'ships/' + s.id + '.html')];
+const pages = [
+  '',
+  'ships/',
+  'coast/',
+  'coast/keelung/',
+  'coast/kaohsiung/',
+  'coast/liuqiu/',
+  ...SHIPS.map((s) => 'ships/' + s.id + '.html'),
+];
 const htmlFor = (path) => read(path.endsWith('/') || !path ? path + 'index.html' : path);
 
-test('Sitemap includes exactly the canonical game, catalogue and ship pages', () => {
+test('Sitemap includes every canonical game, catalogue, ship and coast page', () => {
   assert.ok(read('robots.txt').includes('Sitemap: ' + site + 'sitemap.xml'));
   const links = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(links.sort(), pages.map((path) => site + path).sort());

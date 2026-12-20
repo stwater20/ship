@@ -2,7 +2,15 @@ import { writeFileSync } from 'node:fs';
 import { SHIPS } from './fleet.js';
 
 const root = 'https://ship.sectools.tw/';
-const paths = ['', 'ships/', ...SHIPS.map((s) => 'ships/' + s.id + '.html')];
+const paths = [
+  '',
+  'ships/',
+  'coast/',
+  'coast/keelung/',
+  'coast/kaohsiung/',
+  'coast/liuqiu/',
+  ...SHIPS.map((s) => 'ships/' + s.id + '.html'),
+];
 writeFileSync(
   new URL('sitemap.xml', import.meta.url),
   `<?xml version="1.0" encoding="UTF-8"?>

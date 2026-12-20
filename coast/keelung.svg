@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" viewBox="0 0 640 260" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="sky" x2=".13" y2="1">
+      <stop stop-color="#4eb8e9"/><stop offset=".62" stop-color="#a9e6ec"/><stop offset="1" stop-color="#fff1c2"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#fff4ab"/><stop offset="1" stop-color="#ffeebb" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sea" x2=".1" y2="1">
+      <stop stop-color="#147d9e"/><stop offset=".38" stop-color="#21c3ca"/><stop offset="1" stop-color="#117ca8"/>
+    </linearGradient>
+    <linearGradient id="hills" x1=".86" x2=".3" y2="1">
+      <stop stop-color="#9cd66d"/><stop offset=".3" stop-color="#36b580"/><stop offset="1" stop-color="#045677"/>
+    </linearGradient>
+    <linearGradient id="hull" x1=".85" x2=".25" y2="1">
+      <stop stop-color="#fffbe1"/><stop offset=".65" stop-color="#e0f8f4"/><stop offset="1" stop-color="#83c8d9"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2="0" y2="1">
+      <stop stop-color="#baf6e0"/><stop offset="1" stop-color="#2cb6ca" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="cabins" width="7" height="7" patternUnits="userSpaceOnUse"><path fill="#22547b" d="M0 0H5.7V4H0Z"/></pattern>
+    <pattern id="portholes" width="8" height="6" patternUnits="userSpaceOnUse"><circle fill="#286687" cx="2.5" cy="2.6" r="1.3"/></pattern>
+    <g id="boat"><rect width="24" height="8" rx="3" fill="#f15a3f"/><path fill="#ffb82f" d="M1 2 4 0H20L24 3V5H1Z"/><path stroke="#ae5438" stroke-width="2" stroke-dasharray="3 1" d="M4 3H20"/></g>
+    <g id="house">
+      <path fill="currentColor" d="M0 1H33V40H0Z"/>
+      <path fill="#1b446b" opacity=".55" d="M0 1H8V40H0Z"/>
+      <path fill="#fff4d0" d="M-1 0H34V3H-1ZM7 14H34V16H7ZM8 27H33V29H8Z"/>
+      <path fill="#1f5272" d="M11 5H17V12H11ZM21 5H28V12H21ZM11 18H17V25H11ZM21 18H28V25H21ZM11 31H19V40H11ZM22 31H29V40H22Z"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#house" color="#f8664c" y="6"/>
+      <use xlink:href="#house" color="#ffbe42" x="32"/>
+      <use xlink:href="#house" color="#5de1cf" x="65" y="9"/>
+      <use xlink:href="#house" color="#ffa185" x="97" y="4"/>
+      <use xlink:href="#house" color="#fff2be" x="130" y="11"/>
+    </g>
+    <path id="bird" d="M-13 -5Q-6 -6 0 -1Q5 -7 15 -6Q5 -3 0 3Q-5 -3 -13 -5"/>
+    <path id="spark" d="M0 -5 1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z"/>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V168H0Z"/>
+  <circle cx="275" cy="69" r="148" fill="url(#halo)"/>
+  <circle cx="275" cy="69" r="41" fill="#fff3b1"/>
+  <path fill="#fffcef" d="M0 0H27Q58 0 76 24 101 17 112 40 139 34 144 50 156 46 166 56L236 60H0ZM640 45Q618 33 592 49 571 41 554 57 549 56 543 59 529 74 501 71L441 76H640ZM218 75 319 70Q332 58 345 64 368 37 391 56 408 50 422 66L458 70Z"/>
+  <path fill="#fff8d7" d="M140 32 230 29 194 33ZM398 36 531 32 568 35ZM443 82 640 80V84ZM151 68 237 66 200 69ZM0 61H143L106 66H0Z"/>
+  <g fill="#236288">
+    <use xlink:href="#bird" transform="translate(459 41) rotate(8) scale(.9)"/>
+    <use xlink:href="#bird" transform="translate(431 52) rotate(-8) scale(.55)"/>
+    <use xlink:href="#bird" transform="translate(478 26) rotate(-12) scale(.46)"/>
+    <use xlink:href="#bird" transform="translate(218 47) rotate(-5) scale(.65)"/>
+  </g>
+  <!-- Mountains folded around the port entrance. -->
+  <path fill="#76cbc8" d="M0 107 117 93 157 98 190 86 206 93 239 84 257 86 283 99 302 108 351 99 377 85 401 87 429 105 480 113 504 104 550 100 640 77V168H0Z"/>
+  <path fill="#449eb0" d="M0 94 201 108 223 99 246 101 300 120 342 114 367 120 399 119 432 112 449 117 478 109 510 113 532 99 570 93 598 74 640 83V169H0Z"/>
+  <path fill="#1c8396" d="M0 116 139 105 197 117 223 111 262 115 286 129 312 126 353 139 480 131 554 111 587 106 622 97 640 100V169H0Z"/>
+  <path fill="url(#hills)" d="M0 63 36 53 63 59 80 55 111 65 147 61 171 69 183 78 205 82 227 103 251 109 275 129 315 144 337 169H0Z"/>
+  <path fill="#087f7c" d="M0 79 56 62 80 70 104 66 130 80 146 78 186 95 197 112 219 116 255 140 300 155 291 169H0Z"/>
+  <path fill="#85ce6e" d="M87 57 112 65 143 61 170 69 139 67 126 72 109 68ZM177 78 205 83 229 105 217 102 200 91 189 90Z"/>
+  <g opacity=".88">
+    <use xlink:href="#row" transform="translate(53 85) scale(.52)"/>
+    <use xlink:href="#row" transform="translate(138 95) scale(.44)"/>
+    <use xlink:href="#row" transform="translate(210 121) scale(.39)"/>
+    <use xlink:href="#row" transform="translate(260 134) scale(.33)"/>
+  </g>
+  <path fill="#06697b" d="M0 98 56 93 98 104 133 102 147 110 166 104 177 112 198 112 217 134 255 137 287 145 308 166H0Z"/>
+  <path fill="#148a76" d="M41 100Q49 89 60 96 67 91 76 100 87 93 93 104L119 110 136 101 149 110Q154 106 162 109 170 100 178 109L193 116 205 111 215 130 232 134 241 130 254 138 273 143 279 152 212 146 127 114 73 113Z"/>
+  <path fill="#64c478" d="M40 99Q51 88 60 94 66 91 72 96L61 97 56 95 45 101ZM153 109Q161 103 165 106 171 100 179 109L169 106 165 110ZM210 121 222 134 212 128 205 129ZM231 134 240 129 253 135 242 133Z"/>
+  <path fill="#195473" d="M0 90 26 93 45 104 78 98 94 111 148 115 197 132 223 139 288 157V174H0Z"/>
+  <use xlink:href="#row" transform="translate(164 132) scale(.65 .77)"/>
+  <use xlink:href="#row" transform="translate(0 114) scale(1.04 1.27)"/>
+  <path fill="#ffd8a1" d="M0 167H209L288 164V167L160 177H0Z"/>
+  <path fill="#153e62" d="M0 173 288 167 284 173 133 189H0Z"/>
+  <path fill="#0d7686" d="M485 168 535 143 569 137 590 127 604 115 619 112 640 99V171Z"/>
+  <g fill="none" stroke="#1c617c" stroke-width="3" stroke-linejoin="round">
+    <path d="M548 158V123H562V158M549 122 555 108 561 123M568 123H518L555 108M555 111 527 123M588 158V116H602V158M588 116 595 101 602 116M610 116H561L595 101"/>
+  </g>
+  <path fill="#ffb342" d="M540 119H569V123H540ZM576 112H611V116H576Z"/>
+  <path fill="#eb7157" d="M528 156H570V148H588V155H630V165H528Z"/>
+  <path fill="#203f65" d="M534 158H640V171H515Z"/>
+
+  <path fill="url(#sea)" d="M0 196 268 171 280 167H640V260H0Z"/>
+  <path fill="#127497" d="M0 184 236 172 206 177 232 179 131 189 175 191 98 201 162 203 0 216ZM484 177 640 171V183L573 181ZM640 199 543 201 600 194 576 190 640 188ZM0 255 175 233 121 244 231 238 151 254 273 248 226 260H0Z"/>
+  <path fill="#f9a068" d="M12 184 94 182 85 186 164 182 122 188 83 187 47 190ZM56 195 130 190 111 195ZM0 203 78 195 60 203Z"/>
+  <path fill="#ffec9b" d="M243 172 303 170 326 172 279 175ZM193 184 322 178 244 186ZM243 193 291 188 315 192 259 195ZM180 204 313 197 262 204ZM226 211 286 207 314 209 283 212ZM166 221 237 216 307 219 245 221ZM222 227 323 224 295 228ZM215 238 280 233 367 235 290 238ZM251 252 306 245 338 249 299 251Z"/>
+  <path fill="url(#reflection)" d="M312 193H549L518 201 550 204 474 209 522 216 455 221 525 224 407 244 347 229 383 225 321 221 392 213 330 210 359 206 300 199Z"/>
+  <path fill="#156b8f" d="M280 194 323 188 538 189 561 193 534 196 497 197 510 200 437 197 363 201 328 197Z"/>
+  <!-- White ocean liner with sun decks and coral tenders. -->
+  <g>
+    <path fill="#21547a" d="M344 134 335 98 364 98 387 134Z"/>
+    <path fill="#ff7046" d="M343 126 338 105H369L381 126Z"/>
+    <path fill="#ffbc42" d="M341 114H374L377 120H342Z"/>
+    <path stroke="#24597c" stroke-width="2" fill="none" d="M473 125V81M463 93H482M465 101H478M473 95 490 120M326 156V122M320 129H334"/>
+    <path fill="#f65647" d="M472 82 452 85 472 89Z"/>
+    <circle cx="423" cy="112" r="9" fill="#eafff8"/><circle cx="445" cy="110" r="8" fill="#fffbe6"/>
+    <path fill="url(#hull)" d="M306 172V157H317V148H325V137H341V128H386L396 116H488L513 128 499 132 526 159 537 168Z"/>
+    <path fill="#21537b" d="M399 120H486L502 127H394ZM345 131H495L498 135H345ZM324 151H510L515 156H324Z"/>
+    <path stroke="#94d9db" stroke-width="1.8" stroke-dasharray="2 9" d="M411 123H495M358 133H494M330 153H509"/>
+    <path fill="url(#cabins)" d="M330 139H503L510 149H330Z"/>
+    <path fill="#5887a5" d="M311 160H509V171H311Z"/>
+    <g transform="translate(323 160)">
+      <use xlink:href="#boat"/><use xlink:href="#boat" x="28"/><use xlink:href="#boat" x="56"/><use xlink:href="#boat" x="84"/><use xlink:href="#boat" x="112"/><use xlink:href="#boat" x="140"/>
+    </g>
+    <path fill="url(#hull)" d="M297 169Q468 175 561 153L535 188 509 193H323L308 187Z"/>
+    <path fill="#fffbe6" d="M561 153 539 178 494 185 517 165Z"/>
+    <path fill="url(#portholes)" d="M328 174H471V183H328ZM480 170H509V176H480Z"/>
+    <path fill="#123962" d="M306 183Q451 193 548 172L532 191 520 194H323Z"/>
+    <path fill="#fc6547" d="M315 190Q478 198 537 186L531 194H323Z"/>
+    <path fill="#fffeec" d="M277 189 296 192 327 194 380 197 267 194 287 193ZM466 195 524 192 542 188 539 192 562 190 540 195Z"/>
+  </g>
+  <path fill="#97f5e3" d="M0 215 183 202 116 212ZM71 225 170 214 202 217 130 220ZM176 231 242 226 210 231ZM321 208 425 205 411 208ZM424 213 536 208 487 215ZM553 201 640 191V197ZM364 229 539 223 494 228ZM302 244 433 238 411 242ZM486 239 640 224V231ZM388 256 521 242 493 251ZM48 251 136 243 115 250Z"/>
+  <g fill="#ffffdf">
+    <use xlink:href="#spark" transform="translate(251 200)"/>
+    <use xlink:href="#spark" transform="translate(307 224) scale(.72)"/>
+    <use xlink:href="#spark" transform="translate(164 212) scale(.64)"/>
+    <use xlink:href="#spark" transform="translate(412 240)"/>
+    <use xlink:href="#spark" transform="translate(528 214) scale(.68)"/>
+  </g>
+  <path fill="#124164" d="M0 201Q17 192 31 213 40 207 53 220 75 210 86 228 100 218 119 238 141 231 151 248 177 242 186 260H0ZM640 201Q618 201 602 223 579 217 563 245 535 238 509 260H640Z"/>
+  <path fill="#10837c" d="M0 198Q17 192 31 211 43 207 53 220 75 210 86 228 100 218 119 238L98 232 84 238 72 226 56 229 34 219 15 229 0 219ZM640 197Q618 201 602 223 579 217 563 245L589 232 603 236 611 225 629 220 640 205Z"/>
+  <path fill="#102e58" d="M0 228 39 244 30 229 77 255 109 241 95 260H0ZM640 221 608 250 593 242 596 253 567 248 575 260H640Z"/>
+  <path filter="url(#paper)" opacity=".067" d="M0 0H640V260H0Z"/>
+</svg>

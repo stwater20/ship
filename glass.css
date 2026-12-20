@@ -58,7 +58,7 @@ header {
 nav {
   gap: clamp(6px, 1vw, 24px);
 }
-nav button,
+nav :is(button, a),
 .tools button,
 .pageArrows button,
 #filters button,
@@ -71,14 +71,24 @@ nav button,
   border-radius: 40px;
   letter-spacing: 0.025em;
 }
-nav button {
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+  color: #075869;
+  background: #0e98991a;
+  text-decoration: none;
+}
+nav :is(button, a) {
   padding: 0 clamp(10px, 1.25vw, 28px);
   height: min(75%, 2.65em);
   font-size: clamp(14px, 1.12vw, 19px);
   font-weight: 550;
 }
 nav button.on,
-nav button:hover,
+nav :is(button, a):hover,
 .tools button:hover {
   color: var(--ink);
   background: #fff9;
@@ -564,7 +574,7 @@ kbd {
   nav {
     gap: 3px;
   }
-  nav button {
+  nav :is(button, a) {
     padding: 0 0.75em;
     gap: 6px;
   }
@@ -598,7 +608,7 @@ kbd {
   header {
     padding-inline: 14px;
   }
-  nav button {
+  nav :is(button, a) {
     font-size: 13px;
     padding-inline: 0.6em;
   }
@@ -644,7 +654,7 @@ kbd {
     height: 38px;
     gap: 0;
   }
-  nav button {
+  nav :is(button, a) {
     height: 100%;
     font-size: 14px;
     gap: 4px;
@@ -714,7 +724,7 @@ kbd {
   }
   #playModes button,
   .modes button,
-  nav button,
+  nav :is(button, a),
   #intro {
     font-size: 17px;
   }
@@ -733,7 +743,7 @@ kbd {
     --inset: 8px;
     --art-height: clamp(190px, min(68vw, calc(100svh - 605px)), 320px);
   }
-  nav button {
+  nav :is(button, a) {
     font-size: 13px;
     padding-inline: 0.45em;
   }
@@ -779,6 +789,11 @@ kbd {
     font-size: 13px;
   }
 }
+@media (max-width: 445px) {
+  nav .icon {
+    display: none;
+  }
+}
 @media (max-width: 385px) {
   .brand {
     font-size: 20px;
@@ -812,8 +827,8 @@ kbd {
   #points svg {
     display: none;
   }
-  nav button {
-    padding-inline: 5px;
+  nav :is(button, a) {
+    padding-inline: 4px;
   }
   .brand {
     font-size: 19px;

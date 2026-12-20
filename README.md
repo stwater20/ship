@@ -4,6 +4,16 @@
 
 繁體中文的艦艇收藏與航海遊戲。選擇 24 艘日本艦艇之一，和電腦挑戰艦砲對戰、駕機穿環、環島看風景，或航行到群島間的四個浮標閱讀艦歷。瀏覽器支援 WebGL 2 時會使用 3D 場景，其他裝置會自動開啟可操作的 2D 海圖。
 
+## 海港漫遊
+
+[台灣看船地圖](https://ship.sectools.tw/coast/) 的三個海域為 [基隆港](https://ship.sectools.tw/coast/keelung/)、[高雄港](https://ship.sectools.tw/coast/kaohsiung/) 和 [小琉球](https://ship.sectools.tw/coast/liuqiu/)。獨立於遊戲，僅供旅遊觀賞。地圖使用 ES 模組與站內圖資，請透過下方的本機伺服器開啟 [海港漫遊](http://127.0.0.1:8086/coast/)。
+
+- 客船船位取自交通部航港局、[TDX 船舶即時位置](https://tdx.transportdata.tw/api-service/swagger/basic/38e6a4c2-5111-4449-8f37-6347caf4a7fc)。[訪客](https://tdx.transportdata.tw/api-service/swagger/)以瀏覽器讀取，免 API 金鑰。三地共用快取，24 小時內自動查詢最多 14 次，含手動共 20 次。共用 IP、訊號覆蓋及服務狀態都會影響可見船隻。
+- 只顯示最近 30 分鐘有回報的客船。地圖可依航速與航向推估最多 120 秒，超過 5 分鐘僅顯示回報位置。航線漫遊的九條路線為獨立示意，與船位資料分開。
+- 港務紀錄來自臺灣港務股份有限公司 [基隆港](https://data.gov.tw/dataset/17017) 與 [高雄港](https://data.gov.tw/dataset/16826)，採 [政府資料開放授權條款第 1 版](https://data.gov.tw/license)。執行 `node scripts/ports-feed.mjs` 可更新隨站備份。公開原始儲存庫的 GitHub Actions 每小時第 17 與 47 分嘗試更新 `codex/coast-data` 分支的 `ports.json`，失敗時保留舊檔。網頁會標示收錄時間。小琉球船班提供公所與航港局連結。
+- 圖資 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，經 [OpenFreeMap](https://openfreemap.org/) 和 [OpenMapTiles](https://openmaptiles.org/) 擷取。衍生圖資在 `coast/data/{keelung,kaohsiung,liuqiu}.json`，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。維護時可執行 `node scripts/coast-map.mjs` 重新擷取，之後跑 `npm test` 檢查航線。
+- `npm run build` 會從 `scripts/build-coast.mjs` 及各區導覽產生可索引的 HTML 和 sitemap。建置與自動測試不會呼叫外部資料服務。
+
 ## 本機預覽
 
 下載完整專案後可直接開啟 `index.html`。也能用以下指令啟動本機伺服器。

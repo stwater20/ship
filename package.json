@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build-ships.mjs && node build-sitemap.mjs && esbuild port.js --bundle --platform=browser --target=es2020 --format=iife --alias:three=./vendor/three.module.js --minify --outfile=game.js",
+    "build": "node build-ships.mjs && node scripts/build-coast.mjs && node build-sitemap.mjs && esbuild port.js --bundle --platform=browser --target=es2020 --format=iife --alias:three=./vendor/three.module.js --minify --outfile=game.js",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "@mapbox/vector-tile": "^2.0.4",
+    "esbuild": "0.25.12",
+    "pbf": "^4.0.1"
   }
 }

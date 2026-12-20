@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" viewBox="0 0 640 260" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#37b6e3"/><stop offset=".48" stop-color="#9de2e7"/><stop offset=".95" stop-color="#ffdf9e"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#ffe38d"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sea" x2=".25" y2="1">
+      <stop stop-color="#247b9e"/><stop offset=".5" stop-color="#20bfc5"/><stop offset="1" stop-color="#0a779e"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".14" y2="1">
+      <stop stop-color="#16919b"/><stop offset="1" stop-color="#17476e"/>
+    </linearGradient>
+    <linearGradient id="paint" x1=".05" x2=".75" y2="1">
+      <stop stop-color="#ffb544"/><stop offset=".4" stop-color="#ff7541"/><stop offset="1" stop-color="#d74244"/>
+    </linearGradient>
+    <linearGradient id="hills" x1=".7" x2=".22" y2=".9">
+      <stop stop-color="#80cf87"/><stop offset=".58" stop-color="#13978a"/><stop offset="1" stop-color="#16627b"/>
+    </linearGradient>
+    <pattern id="grid" width="6" height="5" patternUnits="userSpaceOnUse"><path fill="#beeadd" d="M0 1H4V2H0Z"/></pattern>
+    <pattern id="windows" width="13" height="11" patternUnits="userSpaceOnUse"><rect width="10" height="8" rx="1.8" fill="#19486f"/></pattern>
+    <g id="tower">
+      <path fill="currentColor" d="M0 5 14 0 29 4V75H0Z"/><path fill="#173c65" opacity=".45" d="M14 0 29 4V75H14Z"/>
+      <path fill="#ffda87" d="M0 5 14 0V3L0 8Z"/>
+      <path fill="url(#grid)" opacity=".6" d="M2 8H26V72H2Z"/>
+    </g>
+    <path id="bird" d="M-13 -5Q-5 -6 0 -1Q5 -7 15 -6Q5 -3 0 3Q-5 -3 -13 -5"/>
+    <path id="spark" d="M0 -5 1 -1 5 0 1 1 0 5 -1 1 -5 0 -1 -1Z"/>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V166H0Z"/>
+  <circle cx="189" cy="75" r="161" fill="url(#halo)"/>
+  <circle cx="189" cy="75" r="43" fill="#fff1a5"/>
+  <path fill="#fffbee" d="M0 32Q17 24 41 40 59 32 74 57 92 48 102 68L179 74H0ZM161 90 218 87Q234 76 246 81 263 67 276 75 292 71 302 82L343 88ZM640 15Q620 4 598 25 578 14 559 42 539 35 525 54L457 60H640Z"/>
+  <path fill="#fff9d8" d="M0 79 106 83H0ZM46 29 163 26 104 30ZM252 44 313 40 346 43ZM481 70 640 65V70ZM192 102 352 98 322 102Z"/>
+  <g fill="#29638b">
+    <use xlink:href="#bird" transform="translate(313 56) rotate(11) scale(.8)"/>
+    <use xlink:href="#bird" transform="translate(335 39) rotate(-5) scale(.55)"/>
+    <use xlink:href="#bird" transform="translate(354 55) rotate(-2) scale(.38)"/>
+    <use xlink:href="#bird" transform="translate(124 44) rotate(-11) scale(.73)"/>
+  </g>
+  <!-- The channel between Cijin and the city. -->
+  <path fill="#7ec7c3" d="M0 137 68 122 93 127 149 112 174 124 198 120 220 127 248 125 290 114 334 119 386 98 404 109 485 90 539 102 595 82 640 79V168H0Z"/>
+  <path fill="#3b9ca9" d="M0 129 59 122 68 117 115 126 177 127 201 137 302 126 381 108 437 122 529 109 640 98V166H0Z"/>
+  <path fill="url(#hills)" d="M0 101 38 92 67 107 92 109 106 119 133 121 146 133 185 143 230 161H0Z"/>
+  <path fill="#166782" d="M0 116 21 112 61 118 71 125 90 123 109 135 133 137 154 149 180 153 186 162H0Z"/>
+  <path fill="#154369" d="M0 138 20 136 45 141 58 153 92 154 103 162H0Z"/>
+  <path fill="#ffffe6" d="M30 94 34 74H44L47 97ZM34 73V68H44V73ZM17 93V85H30V93Z"/>
+  <path fill="#244568" d="M39 76H43L47 97 40 94ZM31 68 39 62 47 68ZM31 73H47V76H31ZM16 82H30V85H16Z"/>
+  <path fill="#ff6744" d="M16 81H30V84H16Z"/>
+  <path fill="#358da4" d="M229 153V135H243V141H252V125H268V134H279V127H286V121H305V129H319V119H333V111H366V127H377V121H405V145H452V122H500V98H519V114H542V110H552V90H564V101H580V121H640V161H229Z"/>
+  <use xlink:href="#tower" color="#5eb5b1" transform="translate(292 110) scale(.74)"/>
+  <use xlink:href="#tower" color="#ffc980" transform="translate(320 123) scale(.72 .55)"/>
+  <use xlink:href="#tower" color="#59c6bc" transform="translate(340 81) scale(.92 1.02)"/>
+  <use xlink:href="#tower" color="#1889a1" transform="translate(364 110) scale(1 .66)"/>
+  <use xlink:href="#tower" color="#6dcabf" transform="translate(465 95) scale(1.24 .9)"/>
+  <use xlink:href="#tower" color="#fb9870" transform="translate(502 110) scale(.86 .7)"/>
+  <use xlink:href="#tower" color="#2fa9b1" transform="translate(519 76) scale(1.07 1.13)"/>
+  <use xlink:href="#tower" color="#5bbab6" transform="translate(575 85) scale(1.23 1.03)"/>
+  <use xlink:href="#tower" color="#138696" transform="translate(606 59) scale(1.25 1.46)"/>
+  <!-- The twin lower towers meet below the central spire. -->
+  <g>
+    <path stroke="#1d5674" stroke-width="2.5" d="M432 12V41M426 25V43M438 25V43"/>
+    <path fill="url(#glass)" d="M387 153V75L399 71H412V43L419 40V34L432 31 444 34V40L451 43V72H467L477 77V154H445V122L432 112 420 122V154Z"/>
+    <path fill="#123c63" d="M432 31 444 34V40L451 43V72H465V106L449 116 446 122 432 112ZM465 72 477 77V154H465ZM400 71H412V107L420 122V154H400Z"/>
+    <path fill="#2cb6ac" d="M412 43 432 37V111L422 116 412 108ZM387 75 400 71V153H387ZM450 78 465 72V153H449Z"/>
+    <path fill="#ffd382" d="M411 43 432 37V40L411 46ZM387 75 400 71V74L387 78ZM449 77 465 72V75L449 80Z"/>
+    <path fill="url(#grid)" opacity=".69" d="M414 47H448V106H414ZM388 80H409V144H388ZM452 80H475V144H452Z"/>
+    <path stroke="#173e65" stroke-width="2.2" fill="none" d="M431 40V109M388 92H410M451 92H475M413 68H450M413 88H450M387 105H410M451 105H476M388 118H415M450 118H476"/>
+    <path fill="#ffd786" d="M411 47H414V108H411ZM387 78H389V140H387ZM449 79H451V148H449Z"/>
+  </g>
+  <path fill="#155070" d="M277 151H304V148H313V144H329V149H342V142H359V150H374V138H392V146H406V141H420V149H446V141H463V148H473V139H487V146H518V134H543V142H567V139H579V130H595V144H617V135H640V167H273Z"/>
+  <path fill="#fff7d6" d="M469 147 485 125 518 122 547 139 586 116 614 123 637 147Z"/>
+  <path fill="#1c6081" d="M477 147 489 130 518 126 540 141 528 147ZM550 141 586 121 612 128 631 147H557Z"/>
+  <path fill="#28adad" d="M493 131 516 128 507 144 483 144ZM560 140 586 125 603 128 585 145Z"/>
+  <path fill="#1c3f63" d="M282 154H462V149H639V165H282ZM0 155H145V165H0Z"/>
+  <path fill="#f99a5f" d="M280 153H482V156H280ZM469 148H640V151H469ZM0 153H154V156H0Z"/>
+  <path fill="url(#sea)" d="M0 162H640V260H0Z"/>
+  <path fill="#145782" opacity=".78" d="M339 162H640V171L596 168 533 171 455 169 474 173 392 171 345 168 383 166ZM402 175 474 176 437 179 456 183 388 182 419 178 364 177ZM513 178 640 174V183L569 180ZM540 192 640 186V191ZM0 163H99L36 171 115 177 0 179ZM0 228 63 221 149 229 62 231 119 236 0 250ZM364 248 472 237 442 243 562 241 469 254 390 253 348 260H219Z"/>
+  <path fill="#ffb463" d="M312 166 412 164 401 168ZM445 165 493 165 453 169ZM468 172 559 170 534 174 497 175ZM588 167 640 165V168ZM355 181 399 178 390 181ZM464 186 527 181 495 186ZM510 201 589 196 547 201Z"/>
+  <path fill="#fff2b1" d="M46 185 117 181 107 186ZM133 217 237 214 187 219ZM132 223 210 221 249 224 169 226ZM88 237 194 231 221 234 182 237ZM119 243 234 239 279 244 184 246ZM144 256 220 250 286 254 228 257ZM343 171 432 169 387 172ZM510 177 631 170 586 175ZM468 193 523 189 500 194ZM398 212 518 207 492 212Z"/>
+  <path fill="#89f0df" d="M0 202 120 196 66 205ZM0 219 122 212 103 217ZM311 199 444 195 411 200ZM486 212 640 198V205ZM308 229 464 217 424 225ZM62 248 114 242 94 249ZM253 238 350 230 342 234ZM395 234 599 215 535 226ZM489 247 609 230 579 240ZM371 257 471 249 441 257Z"/>
+  <!-- A bright orange working ferry crossing to Cijin. -->
+  <path fill="#d0fff0" d="M27 197 133 198 319 193 401 186 377 192 506 181 449 193 571 184 500 199 387 204 297 211 140 212 48 204Z"/>
+  <path fill="#1f7191" d="M59 207 136 201 317 200 470 194 399 201 434 201 333 208 361 210 237 217 211 212 144 215Z"/>
+  <path fill="#fe8752" d="M114 210 324 210 240 216 195 213ZM231 222 318 217 298 222ZM64 218 133 215 119 219Z"/>
+  <g>
+    <path fill="none" stroke="#215374" stroke-width="2.4" d="M190 144V97M180 108H201M190 107 167 143M190 104 204 144M111 185V146M290 164V131"/>
+    <path fill="#f15c3e" d="M192 98 216 102 192 106ZM291 132 310 135 291 140Z"/>
+    <path fill="#163b60" d="M237 143 242 119H265L261 146Z"/>
+    <path fill="#fb6645" d="M240 128H264L262 138H238Z"/>
+    <path fill="#fff7d9" d="M107 184 121 145 145 142 153 124H215L227 141H266L299 159 304 181Z"/>
+    <path fill="#193f65" d="M145 140 154 127H170V140ZM174 127H194V140H174ZM198 127H214L223 140H198Z"/>
+    <path fill="#ffc33d" d="M145 120H218L224 125H141ZM114 143H280L286 148H111Z"/>
+    <path fill="#1b496b" d="M115 163 124 149H143V162ZM257 149H270L294 161H257Z"/>
+    <path fill="url(#windows)" d="M147 152H255V163H147Z"/>
+    <path fill="#2399a4" d="M107 164H303V169H107Z"/>
+    <path fill="#103b61" d="M108 181V170H311V182Z"/>
+    <path fill="#fff7d9" d="M121 168H126V182H121ZM151 168H156V182H151ZM181 168H186V182H181ZM211 168H216V182H211ZM241 168H246V182H241ZM271 168H276V182H271ZM299 166H304V182H299Z"/>
+    <path fill="url(#paint)" d="M74 170Q163 184 325 177L315 201 115 208Z"/>
+    <path fill="#ffcd4c" d="M72 169Q181 182 324 176L327 180Q167 187 78 175Z"/>
+    <path fill="#163c62" d="M98 193Q233 200 322 191L314 202 115 208Z"/>
+    <path stroke="#fff0c2" stroke-width="3" stroke-dasharray="9 7" d="M133 188H282"/>
+    <g fill="#173453" stroke="#395779" stroke-width="2">
+      <circle cx="130" cy="180" r="6"/><circle cx="209" cy="182" r="6"/><circle cx="288" cy="181" r="6"/>
+    </g>
+    <path fill="#fffce7" d="M44 198 79 197 63 190 89 195 81 184 104 196 129 203 176 207 107 207 86 202ZM259 206 315 197 337 190 329 197 372 193 359 198 399 197 352 203Z"/>
+  </g>
+  <g fill="#fffde2">
+    <use xlink:href="#spark" transform="translate(107 229)"/>
+    <use xlink:href="#spark" transform="translate(193 240) scale(.67)"/>
+    <use xlink:href="#spark" transform="translate(344 223) scale(.7)"/>
+    <use xlink:href="#spark" transform="translate(505 197)"/>
+    <use xlink:href="#spark" transform="translate(572 182) scale(.67)"/>
+  </g>
+  <path fill="#113b64" d="M0 210 57 243 50 220 83 252 149 260H0ZM640 184Q611 192 589 222 572 206 537 211L566 234Q520 221 497 228L535 247 449 260H640Z"/>
+  <path fill="#0b8181" d="M0 212 41 240 0 226ZM640 189 600 223 613 202ZM585 230 548 214Q577 216 585 230ZM555 246 513 230 552 236Z"/>
+  <path fill="#0b2c53" d="M0 234 88 260H0ZM640 206 599 243 584 231 583 247 548 242 556 260H640Z"/>
+  <path filter="url(#paper)" opacity=".067" d="M0 0H640V260H0Z"/>
+</svg>

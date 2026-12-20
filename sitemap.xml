@@ -2,6 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ship.sectools.tw/</loc></url>
   <url><loc>https://ship.sectools.tw/ships/</loc></url>
+  <url><loc>https://ship.sectools.tw/coast/</loc></url>
+  <url><loc>https://ship.sectools.tw/coast/keelung/</loc></url>
+  <url><loc>https://ship.sectools.tw/coast/kaohsiung/</loc></url>
+  <url><loc>https://ship.sectools.tw/coast/liuqiu/</loc></url>
   <url><loc>https://ship.sectools.tw/ships/mutsuki.html</loc></url>
   <url><loc>https://ship.sectools.tw/ships/fubuki.html</loc></url>
   <url><loc>https://ship.sectools.tw/ships/kagero.html</loc></url>
