@@ -1,12 +1,30 @@
 {
-  "updatedAt": "2026-12-26T15:19:23.014Z",
+  "updatedAt": "2026-12-26T19:44:26.674Z",
   "ports": [
     {
       "code": "KEL",
       "name": "基隆港",
       "source": "https://data.gov.tw/dataset/17017",
-      "updatedAt": "2026-12-26T15:19:21.851Z",
+      "updatedAt": "2026-12-26T19:44:25.738Z",
       "events": [
+        {
+          "direction": "departure",
+          "time": "2026-12-26T19:05:00.000Z",
+          "name": "華航3",
+          "nameEn": "HUA HANG 3",
+          "type": "全貨櫃船",
+          "imo": "9456185",
+          "otherPort": "馬尾港"
+        },
+        {
+          "direction": "arrival",
+          "time": "2026-12-26T18:35:00.000Z",
+          "name": "優秀",
+          "nameEn": "YUSHO STELLA",
+          "type": "雜貨船",
+          "imo": "9364863",
+          "otherPort": "福建寧德"
+        },
         {
           "direction": "arrival",
           "time": "2026-12-26T08:15:00.000Z",
@@ -51,24 +69,6 @@
           "type": "全貨櫃船",
           "imo": "9493262",
           "otherPort": "浙江寧波(舊)"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T18:25:00.000Z",
-          "name": "德翔廈門",
-          "nameEn": "TS XIAMEN",
-          "type": "全貨櫃船",
-          "imo": "9919254",
-          "otherPort": "臺中港"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T17:50:00.000Z",
-          "name": "來明",
-          "nameEn": "YM IMPROVEMENT",
-          "type": "全貨櫃船",
-          "imo": "9334014",
-          "otherPort": "高雄港"
         }
       ]
     },
@@ -76,16 +76,70 @@
       "code": "KHH",
       "name": "高雄港",
       "source": "https://data.gov.tw/dataset/16826",
-      "updatedAt": "2026-12-26T15:19:23.013Z",
+      "updatedAt": "2026-12-26T19:44:26.671Z",
       "events": [
         {
           "direction": "departure",
-          "time": "2026-12-26T15:15:00.000Z",
+          "time": "2026-12-26T19:09:00.000Z",
+          "name": "昇春",
+          "nameEn": "WAN HAI 103",
+          "type": "全貨櫃船",
+          "imo": "9596349",
+          "otherPort": "江蘇江陰"
+        },
+        {
+          "direction": "arrival",
+          "time": "2026-12-26T17:10:00.000Z",
+          "name": "雙子座",
+          "nameEn": "TG GEMINI",
+          "type": "油化船",
+          "imo": "9442562",
+          "otherPort": "廣東惠州(惠陽)"
+        },
+        {
+          "direction": "arrival",
+          "time": "2026-12-26T17:10:00.000Z",
+          "name": "團明",
+          "nameEn": "YM UNIFORM",
+          "type": "全貨櫃船",
+          "imo": "9337482",
+          "otherPort": "香港"
+        },
+        {
+          "direction": "departure",
+          "time": "2026-12-26T15:30:00.000Z",
+          "name": "立揚",
+          "nameEn": "UNI-PROMOTE",
+          "type": "全貨櫃船",
+          "imo": "9202211",
+          "otherPort": "臺北港"
+        },
+        {
+          "direction": "departure",
+          "time": "2026-12-26T15:25:00.000Z",
           "name": "嘉貝拉",
           "nameEn": "GABRIELLA",
           "type": "散裝船",
           "imo": "9522908",
           "otherPort": "江蘇江陰"
+        },
+        {
+          "direction": "arrival",
+          "time": "2026-12-26T15:15:00.000Z",
+          "name": "俊春輪",
+          "nameEn": "WAN HAI 277",
+          "type": "全貨櫃船",
+          "imo": "9833383",
+          "otherPort": "臺北港"
+        },
+        {
+          "direction": "arrival",
+          "time": "2026-12-26T15:10:00.000Z",
+          "name": "闊春輪",
+          "nameEn": "WAN HAI 178",
+          "type": "全貨櫃船",
+          "imo": "9555175",
+          "otherPort": "納卯"
         },
         {
           "direction": "departure",
@@ -464,51 +518,6 @@
           "type": "全貨櫃船",
           "imo": "9754771",
           "otherPort": "上海"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T19:40:00.000Z",
-          "name": "長敏",
-          "nameEn": "EVER CLEVER",
-          "type": "全貨櫃船",
-          "imo": "9903243",
-          "otherPort": "納卯"
-        },
-        {
-          "direction": "arrival",
-          "time": "2026-12-25T18:25:00.000Z",
-          "name": "雲明",
-          "nameEn": "YM IMMENSE",
-          "type": "全貨櫃船",
-          "imo": "9319131",
-          "otherPort": "香港"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T16:42:00.000Z",
-          "name": "長致",
-          "nameEn": "EVER CONFORM",
-          "type": "全貨櫃船",
-          "imo": "9913846",
-          "otherPort": "海防"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T16:30:00.000Z",
-          "name": "安運",
-          "nameEn": "AN YUN",
-          "type": "油化船",
-          "imo": "9981219",
-          "otherPort": "臺北港"
-        },
-        {
-          "direction": "departure",
-          "time": "2026-12-25T16:26:00.000Z",
-          "name": "長中",
-          "nameEn": "EVER CENTER",
-          "type": "全貨櫃船",
-          "imo": "9886990",
-          "otherPort": "胡志明"
         }
       ]
     }
