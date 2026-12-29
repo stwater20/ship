@@ -42,7 +42,7 @@ function chartFloor(renderer) {
 }
 
 const clamp = THREE.MathUtils.clamp;
-export function openViewer(container, ship) {
+export function openViewer(container, ship, livery) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({alpha:true,antialias:true});
@@ -72,7 +72,7 @@ export function openViewer(container, ship) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-32,32,16,-16,.1,240);
-  const vessel = buildVessel(ship.id,ship.type,ship.index);
+  const vessel = buildVessel(ship.id,ship.type,ship.index,false,livery);
   const floor = chartFloor(renderer);
   scene.add(vessel,floor,new THREE.HemisphereLight(0xe8f1ff,0x8e98b0,1.79));
   const sun = new THREE.DirectionalLight(0xffedd1,2.57);

@@ -1,3 +1,4 @@
+import { upgrades } from './expedition.js';
 import { gameHeight } from './viewport.js';
 const $ = (id) => document.getElementById(id);
 const label = (node, value) => {
@@ -52,7 +53,13 @@ export function escortHUD(m, boat) {
   const strip = $('escortStrip');
   strip.classList.toggle('warning', underFire || m.ally.hp < 26);
   label($('escortPartner'), '僚艦 ' + m.ally.spec.name + '　' + m.ally.hp);
-  label($('escortThreat'), underFire ? (guard ? '防守中' : '遭鎖定') : '擊沉 ' + m.stats.sunk + ' / 2');
+  const status =
+    m.expedition?.goal === 'leader'
+      ? '目標 ' + m.enemies[0].spec.name
+      : m.expedition?.goal === 'survive'
+        ? '保護僚艦'
+        : '擊沉 ' + m.stats.sunk + ' / 2';
+  label($('escortThreat'), underFire ? (m.autoGuard ? '自動防守' : guard ? '防守中' : '遭鎖定') : status);
   const change = $('escortTarget');
   change.disabled = !next.hp || !!m.result;
   label(change.querySelector('span'), next.hp ? '鎖定' + next.spec.name : '最後一艦');
@@ -98,10 +105,17 @@ export function escortHUD(m, boat) {
   });
 }
 
-export function escortSummary(m) {
+export function missionOrder(m) {
+  const goal = m.expedition?.goal;
+  if (goal === 'leader') return '限時擊沉旗艦' + m.enemies[0].spec.name;
+  if (goal === 'clear') return '限時擊沉兩艘敵艦';
+  return '雙艦存活 ' + (m.expedition?.seconds || 75) + ' 秒或擊沉全部敵艦';
+}
+export function escortSummary(m, stage) {
   const hp = m.enemies.map((e) => e.spec.name + ' ' + e.hp).join(' ／ ');
   return (
-    '護航演習　·　' +
+    (m.expedition ? '群島遠征　·　' + stage.name : '護航演習') +
+    '　·　' +
     (m.order === 'guard' ? '防守' : '集火') +
     '\n我方　' +
     m.playerSpec.name +
@@ -113,7 +127,13 @@ export function escortSummary(m) {
     m.ally.hp +
     '\n敵方　' +
     hp +
-    '\n\n保住兩艘友艦直到倒數結束，或提前擊沉兩艘敵艦。\n按 R 或點敵艦標記切換目標。已發射的攻擊會繼續追蹤原目標。\n按 V 切換僚艦命令。集火會一起攻擊鎖定目標，防守時僚艦受到與造成的傷害都會減半。\n\n' +
+    '\n\n' +
+    missionOrder(m) +
+    '。我方兩艦都必須存活。' +
+    (m.expedition?.mods.length
+      ? '\n改裝　' + m.expedition.mods.map((id) => upgrades[id].name).join('、')
+      : '') +
+    '\n按 R 或點敵艦標記切換目標。已發射的攻擊會繼續追蹤原目標。\n按 V 切換僚艦命令。集火會一起攻擊鎖定目標，防守時僚艦受到與造成的傷害都會減半。\n\n' +
     m.skill.name +
     '（E）　' +
     m.skill.desc

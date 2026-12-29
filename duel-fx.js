@@ -12,6 +12,8 @@ const foam = [0.48, 0.82, 0.93];
 const orange = [1, 0.32, 0.035];
 const smoke = [0.21, 0.22, 0.26];
 const gray = [0.67, 0.69, 0.71];
+const soot = [0.105, 0.12, 0.15];
+const copper = [1, 0.42, 0.085];
 const colorFor = (side) => (side === 'player' ? player : rival);
 const clip = (n) => Math.max(0, Math.min(n, 1));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -99,8 +101,16 @@ export function createDuelLayer(T, scene, capacity = 2304) {
           view.xy += normal2D*(p.y*mix(shape.x,shape.y,t));
         } else {
           float s = sin(shape.z), c = cos(shape.z);
+          if (kind == 7.) {
+            // A broken path of reflected fire extends towards the observer.
+            vec2 ray = cameraPosition.xz - center.xz;
+            ray *= inversesqrt(max(.0001,dot(ray,ray)));
+            c = ray.y;
+            s = ray.x;
+            uvNoise = p*vec2(.28,2.15)+vec2(shape.z*.09,shape.z*.42);
+          }
           vec2 offset = mat2(c,s,-s,c) * (p * shape.xy);
-          if (kind == 3. || kind == 6.) view += modelViewMatrix * vec4(offset.x,0.,-offset.y,0.);
+          if (kind == 3. || kind >= 6.) view += modelViewMatrix * vec4(offset.x,0.,-offset.y,0.);
           else {
             color.a *= smoothstep(0.,max(.5,shape.x*1.4),-view.z);
             view.xy += offset;
@@ -141,6 +151,12 @@ export function createDuelLayer(T, scene, capacity = 2304) {
             } else if(kind < 3.5) {
               float crest = abs(r-.86+(.5-f)*.085);
               a *= (1.-smoothstep(.008,.08,crest))*(.37+f);
+            } else if(kind > 6.5) {
+              // Keep the sea visible between short, warm wave glints.
+              float glint = smoothstep(.36,.69,f);
+              rgb = mix(rgb,vec3(1.,.89,.43),glint*.65);
+              a *= (.17+.83*glint)*(1.-smoothstep(.07,.97,edge));
+              cover = .38;
             } else if(kind > 5.5) {
               // Flecks in an expanding patch of propeller wash.
               a *= (1.-smoothstep(.18,.98,edge))*smoothstep(.29,.64,f);
@@ -264,12 +280,16 @@ function battery(shot, spec, boat, level, model, time) {
 }
 
 export function createDuelFX(THREE, scene, sea = () => 0) {
-  const { put, streak, flush } = createDuelLayer(THREE, scene);
+  const layer = createDuelLayer(THREE, scene);
+  const { put, streak, flush } = layer;
   const light = new THREE.PointLight(0xffaa34, 0, 54, 1.4);
   light.visible = false;
   scene.add(light);
   const pulses = [];
-  const launches = new WeakMap();
+  let launches = new WeakMap();
+  let airBursts = new WeakMap();
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  let disposed = false;
   let time = 0;
   // One shared set of meshes per livery. A deck can have a returning flight
   // and a second one taking off, so only the transforms are independent.
@@ -288,13 +308,103 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     return pool[slot];
   }
 
-  function airWing(sorties, playerDeck, rivalDeck) {
+  // Cosmetic return fire. Store both ends when the tracer leaves the deck.
+  // A changing target or moving plane must not drag a burst across the sky.
+  function flak(s, deck, target, hp, deckHeight) {
+    const pass = s.age - s.duration;
+    if (!target || !s.to || pass < -1.48 || pass >= 0.97 || reduced) return;
+    let volley = airBursts.get(s);
+    if (!volley) airBursts.set(s, (volley = []));
+    for (let i = 0; i < 5; i++) {
+      const t = pass + 1.18 - i * 0.31;
+      if (t < -0.3 || t >= 0.9) continue;
+      const sign = i % 2 ? 1 : -1;
+      if (!volley[i]) {
+        if (!hp) continue;
+        const p = aircraftPose(s, (i + 1) % 3, deck, s.age - t);
+        const dx = Math.sin(target.yaw),
+          dz = Math.cos(target.yaw);
+        const station = i % 3 === 1 ? -12 : 11;
+        volley[i] = {
+          sx: target.x + station * dx + sign * dz * 3.6,
+          sy: (target.y || 0) + deckHeight,
+          sz: target.z + station * dz - sign * dx * 3.6,
+          x: p.x + sign * 10 * Math.cos(p.yaw),
+          y: p.y + 4 - (i % 3) * 6,
+          z: p.z - sign * 10 * Math.sin(p.yaw),
+        };
+      }
+      const { sx, sy, sz, x, y, z } = volley[i];
+      if (t < 0) {
+        const u = 1 + t / 0.3;
+        const v = Math.max(0, u - 0.22);
+        streak(
+          mix(sx, x, v),
+          mix(sy, y, v),
+          mix(sz, z, v),
+          mix(sx, x, u),
+          mix(sy, y, u),
+          mix(sz, z, u),
+          player,
+          0.95,
+          0.13,
+          0.48,
+        );
+        put(sx, sy, sz, copper, clip(1 - u * 3.2), 3.6);
+        continue;
+      }
+      const fade = 1 - t / 0.9;
+      const hot = clip(1 - t * 5);
+      for (let k = 0; k < 6; k++) {
+        const a = k * 2.4 + i * 0.65;
+        const cos = Math.cos(a),
+          sin = Math.sin(a);
+        const r = (2 + k * 0.55) * Math.sqrt(t);
+        const size = 2.45 + 3 * t;
+        put(
+          x + r * cos + t * 3,
+          y + r * sin + t * 3,
+          z + r * sin * cos,
+          k % 3 ? soot : smoke,
+          fade * 0.84,
+          size,
+          size,
+          a + t,
+          1,
+        );
+        if (hot) {
+          const distance = 3 + t * 32;
+          streak(
+            x + r * cos,
+            y + r * sin,
+            z,
+            x + cos * distance,
+            y + sin * distance,
+            z + sin * cos * distance,
+            white,
+            hot,
+            0.55,
+            0.09,
+          );
+        }
+      }
+      put(x, y, z, copper, hot, 8);
+    }
+  }
+
+  function airWing(sorties, playerDeck, rivalDeck, match, boat, fleet) {
     for (const pool of Object.values(hangar)) for (const model of pool) model.visible = false;
     const next = { player: 0, rival: 0 };
     for (const s of sorties) {
       const mine = s.side === 'player';
       const deck = mine ? playerDeck : rivalDeck;
       const tint = mine ? foam : rival;
+      const receiver = fleet?.[s.targetId];
+      const target = receiver?.boat ?? (mine ? match?.rival : boat);
+      const hp = receiver?.hp ?? (mine ? match?.rivalHP : match?.playerHP);
+      const type = receiver?.spec.type ?? (mine ? match?.opponentSpec : match?.playerSpec)?.type;
+      const deckHeight = type === 'CV' ? 8.8 : 4.5;
+      flak(s, deck, target, hp, deckHeight);
       for (let i = 0; i < 3; i++) {
         const model = planeFor(s.side, next[s.side]++);
         const p = aircraftPose(s, i, deck);
@@ -331,21 +441,29 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         }
         const flash = strikeFlash(s, i);
         if (flash > 0 && flash < 1) {
-          const x = p.x + 5 * Math.sin(p.yaw),
-            z = p.z + 5 * Math.cos(p.yaw);
-          const count = boosted ? 3 : 1;
+          const dx = Math.sin(p.yaw),
+            dz = Math.cos(p.yaw);
+          const heading = target?.yaw ?? p.yaw;
+          const count = boosted ? 4 : 2;
           for (let j = 0; j < count; j++) {
             const f = flash * (1 + j * 0.22) - j * 0.22;
             if (f <= 0) continue;
-            const tx = s.to.x + (j - (count - 1) / 2) * 5,
-              tz = s.to.z + (i - 1) * 3;
+            const side = j % 2 ? 1 : -1;
+            const x = p.x + 3 * dx + side * 3.8 * dz,
+              y = p.y + 3 * Math.sin(p.pitch) + side * 3.8 * Math.sin(p.roll),
+              z = p.z + 3 * dz - side * 3.8 * dx;
+            const across = side * 1.7,
+              along = (i - 1) * 9 + (j - (count - 1) / 2) * 3;
+            const tx = s.to.x + along * Math.sin(heading) + across * Math.cos(heading),
+              ty = (target?.y || 0) + deckHeight,
+              tz = s.to.z + along * Math.cos(heading) - across * Math.sin(heading);
             const tail = Math.max(0, f - 0.32);
             const u = mix(x, tx, f),
-              v = mix(p.y, 4, f),
+              v = mix(y, ty, f),
               w = mix(z, tz, f);
             streak(
               mix(x, tx, tail),
-              mix(p.y, 4, tail),
+              mix(y, ty, tail),
               mix(z, tz, tail),
               u,
               v,
@@ -356,8 +474,8 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
               0.54,
             );
             put(u, v, w, white, 0.96, 2.25);
+            put(x, y, z, orange, 0.86 * (1 - f), 3.9, 2.6);
           }
-          put(x, p.y, z, orange, 0.83, 4.6, 2.3);
         }
       }
     }
@@ -372,7 +490,12 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     light.intensity = intensity;
   }
 
-  function powder({ guns, size }, side, age) {
+  function reflection(x, level, z, t, alpha, size) {
+    if (alpha <= 0 || reduced) return;
+    put(x, level + 0.54, z, orange, alpha, size * 0.75, size * 1.8, t, 7);
+  }
+
+  function powder({ guns, barrels, size, scale, kind }, side, age) {
     for (const g of guns) {
       const t = age - g.delay;
       if (t < 0 || t > 2.2) continue;
@@ -399,15 +522,44 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
           1,
         );
       }
+      // A battleship's blast pushes a low fan of white water out from
+      // beneath the muzzles. It stays in place after the hull steams on.
+      if (kind === 'BB' && t < 0.83 && !reduced) {
+        const u = t / 0.83;
+        const push = (5 + 15 * Math.sqrt(u)) * size;
+        const px = x + dx * push,
+          pz = z + dz * push;
+        const r = (4 + 11 * Math.sqrt(u)) * size;
+        const level = sea(px, pz);
+        put(px, level + 0.45, pz, mist, 0.8 * (1 - u), r, 0.36 * r, Math.atan2(dx, dz), 6);
+        put(px, level + 0.8, pz, foam, 0.46 * (1 - u), r, 1.25 * size, 0, 1);
+      }
       if (f > 0) {
         const length = (9 + 11 * (1 - f)) * size;
         const tx = x + dx * length,
           tz = z + dz * length;
+        if (!reduced) reflection(tx, sea(tx, tz), tz, t, 0.87 * f, 15 * size);
         streak(x, y, z, tx, y + length * 0.23, tz, orange, f, 4.9 * size, 0.2);
-        streak(x, y, z, tx, y + length * 0.23, tz, white, f, 1.8 * size, 0.12);
+        // Individual white-hot bore jets inside the wider orange flash.
+        for (const offset of barrels) {
+          const sx = x + dz * offset * scale,
+            sz = z - dx * offset * scale;
+          streak(
+            sx,
+            y,
+            sz,
+            tx + dz * offset * size * 1.9,
+            y + length * 0.17,
+            tz - dx * offset * size * 1.9,
+            white,
+            f,
+            size * 0.96,
+            0.08,
+          );
+        }
         put(x, y, z, orange, f, 19 * size);
         put(x + dx * 3, y + 1, z + dz * 3, orange, f, 8 * size, 6 * size, 5 * t, 4);
-        put(x, y, z, white, f, 16 * size, 1.3 * size);
+        if (!reduced) put(x, y, z, white, f * f, 14 * size, 1.15 * size);
       }
     }
   }
@@ -428,7 +580,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       const lateral = barrels[j % barrels.length] * launch.scale;
       const sx = g.x + g.dz * lateral,
         sz = g.z - g.dx * lateral;
-      const spread = (j / (count - 1) - 0.5) * 2;
+      const spread = count > 1 ? (j / (count - 1) - 0.5) * 2 : 0;
       const height = arc * (1 + 0.12 * spread + 0.035 * Math.cos(j * 2.4));
       const tx = to.x + dz * spread * 3.5,
         tz = to.z - dx * spread * 3.5;
@@ -439,6 +591,27 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         z = mix(sz, tz, t) - dx * bow * curve;
       const c = camera.position;
       const width = size * Math.min(1.64, 1 + Math.hypot(c.x - x, c.y - y, c.z - z) * 0.0016);
+      // The hot streak burns out first. Heavy shells leave a longer, curved
+      // vapour trace, sampled directly from the arc instead of frame history.
+      if (shot.special === 'heavy' && !reduced && j % barrels.length === 0) {
+        for (let k = 0; k < 9; k++) {
+          const u = t - 0.09 - 0.044 * k;
+          if (u < 0) break;
+          const bend = 4 * u * (1 - u);
+          const r = size * (0.82 + 0.31 * k);
+          put(
+            mix(sx, tx, u) + dz * bow * bend + k * 0.27,
+            mix(g.y, 3, u) + height * bend,
+            mix(sz, tz, u) - dx * bow * bend,
+            mist,
+            0.55 * (1 - k / 9),
+            r,
+            r,
+            2.4 * k + t,
+            1,
+          );
+        }
+      }
       put(x, y, z, tint, 0.86, 3.85 * width);
       put(x, y, z, white, 0.97, 1.4 * width);
       for (let k = 1; k <= 6; k++) {
@@ -475,6 +648,13 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       let x = mix(sx, ex, t),
         z = mix(sz, ez, t),
         y = sea(x, z) + 0.66;
+      // Long, narrow bubble wash identifies a surface run at low angles.
+      if (!reduced) {
+        const yaw = Math.atan2(ex - sx, ez - sz);
+        const run = Math.min(8, range * t * 0.5);
+        put(x - dx * run, y - 0.1, z - dz * run, mist, 0.8, 1.34, run, yaw, 6);
+        put(x + 1.2 * dx, y, z + 1.2 * dz, mist, 0.9, 1.35, 2.2, yaw, 3);
+      }
       put(x, y, z, mist, 0.95, 2.2, 2.7, i + time, 1);
       put(x, y + 0.42, z, side === 'player' ? foam : rival, 0.96, 3.8);
       for (let k = 1; k <= 9; k++) {
@@ -507,7 +687,11 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
   }
 
   function ripples(x, z, t, scale) {
+    if (t > 2.2) return;
     const level = sea(x, z) + 0.71;
+    const froth = t / 2.2;
+    const radius = scale * (4 + 21 * Math.sqrt(froth));
+    put(x, level - 0.22, z, mist, 0.9 * (1 - froth), radius, radius * 0.9, t * 0.52, 6);
     for (let i = 0; i < 3; i++) {
       const u = (t - i * 0.17) / 1.84;
       if (u < 0 || u >= 1) continue;
@@ -545,7 +729,15 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       );
       put(u, y + height * 0.86, v, mist, 0.75 * (1 - f), r * (1 + f), r * 1.27, a + t, 1);
     }
-    for (let i = 0; i < 36; i++) {
+    // Falling spray rejoins the surface in a thin widening skirt.
+    if (!reduced && f > 0.26) {
+      const u = (f - 0.26) / 0.74;
+      const r = (5 + 19 * Math.sqrt(u)) * scale;
+      put(x + f * 3, y + 0.62, z, mist, 0.73 * (1 - u), r, r, 0.1 * t, 3);
+      put(x + f * 3, y + 0.48, z, mist, 0.8 * (1 - u), r * 0.92, r * 0.78, 0.2 * t, 6);
+    }
+    const droplets = reduced ? 8 : scale < 0.7 ? 18 : 36;
+    for (let i = 0; i < droplets; i++) {
       const a = i * 2.4;
       const u = t / (0.66 + (i % 7) * 0.15);
       if (u >= 1) continue;
@@ -573,6 +765,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     if (t < 0 || t > 2.8) return;
     const flash = clip(1 - t / 0.47);
     illuminate(x, y, z, side, 720 * flash * size);
+    if (!reduced && t < 1.05) reflection(x, sea(x, z), z, t, clip(1 - t / 1.05), 23 * size);
     for (let i = 0; i < 15; i++) {
       const a = i * 2.4,
         u = t / (2.2 + 0.5 * Math.cos(a));
@@ -584,7 +777,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         x + r * Math.cos(a) + 9 * u,
         y + h,
         z + r * Math.sin(a),
-        i % 4 ? smoke : gray,
+        i % 4 ? (i % 2 ? smoke : soot) : gray,
         clip(6 * u) * (1 - u) * 0.79,
         width,
         width * 0.96,
@@ -611,7 +804,8 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         4,
       );
     }
-    for (let i = 0; i < 32; i++) {
+    const fragments = reduced ? 8 : size < 0.8 ? 16 : 32;
+    for (let i = 0; i < fragments; i++) {
       const a = i * 2.4,
         f = t / (0.62 + (i % 6) * 0.15);
       if (f >= 1) continue;
@@ -626,8 +820,8 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       streak(x + dx * tail, h(tail), z + dz * tail, px, h(f), pz, orange, 1 - f, 0.16, 0.44 * size);
       put(px, h(f), pz, i % 4 ? player : white, 1 - f * f, size * (1.9 - f));
     }
-    put(x, y + 3, z, orange, flash, 37 * size);
-    put(x, y + 3, z, white, flash, 31 * size, 2 * size);
+    put(x, y + 3, z, orange, flash, 32 * size);
+    if (!reduced) put(x, y + 3, z, white, flash * flash, 22 * size, 1.6 * size);
   }
 
   function impact(e) {
@@ -643,7 +837,20 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     }
     const level = sea(x, z);
     const torpedo = e.special === 'torpedo';
-    const y = level + (torpedo ? 2 : 5);
+    const y = level + (torpedo ? 2 : e.carrier ? 8.8 : 5);
+    if (e.air && !e.fatal) {
+      // The three attack lines rake the deck from stern to bow. The
+      // water beyond the rails catches the overshoot, never extra hits.
+      const boosted = e.special === 'wing';
+      for (let i = -1; i <= 1; i++) {
+        const age = t - (i + 1) * 0.105;
+        const u = x + fx * i * 11,
+          v = z + fz * i * 11;
+        explosion(u, y, v, age, size * (i === 0 ? 0.81 : 0.56), e.side);
+        if (i && !reduced) plume(u + fz * i * 13, v - fx * i * 13, age - 0.03, boosted ? 0.73 : 0.43);
+      }
+      return;
+    }
     for (const s of [-1, 1]) {
       plume(x + fz * s * 8, z - fx * s * 8, t - 0.12, torpedo ? 0.91 : 0.56);
       if (e.special === 'heavy' || torpedo || e.fatal) {
@@ -651,6 +858,15 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       }
     }
     explosion(x, y, z, t, size, e.side);
+    if (e.fatal && !reduced && t > 0.62) {
+      // The delayed secondary failure kicks a final pulse of foam out
+      // along the waterline while the hull begins to roll.
+      const age = t - 0.62;
+      const r = Math.sqrt(age);
+      put(x, level + 0.64, z, mist, 0.98 * clip(1 - age / 2.4), 8 + 26 * r, 27 + 24 * r, heading, 3);
+      put(x, level + 0.41, z, foam, 0.9 * clip(1 - age / 2), 10 + 14 * r, 26 + 20 * r, heading, 6);
+      for (const sign of [-1, 1]) plume(x + sign * fz * 7, z - sign * fx * 7, age, 0.82);
+    }
   }
 
   function damage(boat, hp, carrier, hull) {
@@ -705,6 +921,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     rivalModel,
     escorts,
   ) {
+    if (disposed) return;
     time += dt;
     light.visible = true;
     light.intensity = 0;
@@ -772,7 +989,8 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
           z += dz * shift;
         }
       }
-      add({ ...e, x, z, age: 0, heading, size, fatal });
+      const carrier = (actor?.spec ?? (mine ? match?.opponentSpec : match?.playerSpec))?.type === 'CV';
+      add({ ...e, x, z, age: 0, heading, size, fatal, carrier });
     }
     for (let i = 0; i < pulses.length; ) {
       const e = pulses[i];
@@ -790,7 +1008,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       if (shot.special === 'torpedo') torpedoes(shot);
       else salvo(shot, launches.get(shot), camera);
     }
-    airWing(sorties, playerDeck, rivalDeck);
+    airWing(sorties, playerDeck, rivalDeck, match, boat, fleet);
     flush();
   }
 
@@ -803,9 +1021,19 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       for (const model of pool) model.removeFromParent();
       pool.length = 0;
     }
+    launches = new WeakMap();
+    airBursts = new WeakMap();
     time = pulses.length = light.intensity = 0;
     light.visible = false;
     flush();
   }
-  return { update, clear };
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clear();
+    layer.dispose();
+    light.removeFromParent();
+    light.dispose();
+  }
+  return { update, clear, dispose };
 }

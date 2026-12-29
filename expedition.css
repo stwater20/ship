@@ -1,0 +1,1141 @@
+/* The voyage desk shares the harbour's frosted glass and brass instruments. */
+#port #playModes [data-mode='expedition'] {
+  color: #075c75;
+}
+#port #playModes button {
+  flex: 1 1 auto;
+  padding-inline: 2px;
+  gap: 3px;
+  font-size: clamp(13px, 1vw, 17px);
+}
+@media (max-width: 1430px) and (min-width: 781px), (max-width: 449px) {
+  #port #playModes button:not([data-mode='expedition']) .icon {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  #port #playModes button {
+    font-size: 12px;
+  }
+}
+dialog.exDialog {
+  width: min(695px, 95vw);
+  background: linear-gradient(128deg, #f7fbffff, #deecf8e8);
+  color: #143451;
+}
+dialog.exWide {
+  width: min(1040px, 96vw);
+}
+.exDialog .windowHead {
+  background: linear-gradient(104deg, #264661df, #15374ae6);
+}
+.exDialog .windowHead h2 {
+  letter-spacing: 0.09em;
+}
+#window.exDialog #panel {
+  --pad: 20px;
+  padding: var(--pad);
+  line-height: 1.5;
+}
+#panel .exHelp {
+  font-size: 15px;
+  color: #385872;
+  margin: 14px 0;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.exDialog :is(button, div, span) {
+  min-width: 0;
+}
+.exDialog button {
+  font-size: 15px;
+  gap: 6px;
+  font-weight: 600;
+}
+.exDialog .windowHead button {
+  color: white;
+}
+.exTop,
+.exTop > div,
+.exTop b,
+.exMods,
+.exMods span,
+.exPlan .exIntelBody > strong,
+.exPlan strong span,
+.exFoes,
+.exHull b,
+.exActions,
+.exSupplyTitle,
+.exTrack,
+.exSwatches small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exTop,
+.exSupplyTitle {
+  justify-content: space-between;
+}
+.exTop {
+  margin-bottom: 12px;
+}
+.exTop b {
+  font-size: 18px;
+  color: #143a56;
+}
+.exTop > div:nth-child(1) {
+  gap: 16px;
+}
+#panel .exTop small,
+#panel .exSupplyTitle small {
+  color: #4a677f;
+}
+.exTop button,
+.exOpenPaint {
+  padding: 6px 12px;
+  background: var(--glass);
+  border: var(--rim);
+  border-radius: 99px;
+  color: #1a5276;
+  box-shadow: var(--satin);
+  font-size: 14px;
+}
+.exTop button:hover,
+.exOpenPaint:hover {
+  background: white;
+}
+.exOpenPaint {
+  margin-top: 10px;
+}
+.exPlan,
+.exUnder {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(264px, 1fr);
+  gap: 16px;
+}
+.exChart {
+  position: relative;
+  aspect-ratio: 1.56;
+  background: #073049 url('art/expedition.webp') 50% 50% / 100% 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    inset 0 0 42px #03193055,
+    0 7px 20px #14325024;
+}
+.exChart::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid #fff6;
+  box-shadow: inset 0 0 0 6px #10233225;
+}
+.exRoutes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #021425);
+}
+.exRoutes path {
+  fill: none;
+  stroke: #f5fffeaa;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.9;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+}
+.exRoutes path.next {
+  stroke: #ffdc81;
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+  animation: exTravel 1.6s linear infinite;
+}
+.exRoutes path.done {
+  stroke: #7cffda;
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+}
+@keyframes exTravel {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.exCompass {
+  position: absolute;
+  top: 3%;
+  left: 2%;
+  display: grid;
+  place-items: center;
+  background: #0b2c4096;
+  border-radius: 50%;
+  color: #ffefbf;
+  padding: 5px;
+  box-shadow: inset 0 0 0 1px #ffefbf99;
+}
+.exCompass .icon {
+  height: 26px;
+  width: 26px;
+  transform: rotate(-25deg);
+}
+.exChart .exPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  background: none;
+  border: none;
+  color: #fdffff;
+  overflow: visible;
+  --size: 43px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 100%;
+}
+.exPin i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid #d3ebffad;
+  background: linear-gradient(145deg, #284d63, #0a2940);
+  box-shadow:
+    inset 0 0 0 3px #0b1e3070,
+    0 3px 9px #071e3280;
+  transition: transform 0.2s;
+}
+.exPin i .icon {
+  width: 51%;
+  height: 51%;
+}
+.exPin b {
+  position: absolute;
+  top: calc(100% + 5px);
+  border-radius: 7px;
+  padding: 2px 8px;
+  background: #041f33da;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  line-height: 1.55;
+  text-shadow: 0 1px 2px #0008;
+}
+.exPin.available i {
+  background: linear-gradient(150deg, #268893, #10576b);
+  border: 2px solid #83ffea;
+}
+.exPin.done i {
+  background: #08675e;
+  color: #a7f7dc;
+  border-color: #73e3c4;
+}
+.exPin.final i {
+  background: linear-gradient(150deg, #ad553b, #601f28);
+  border-color: #ffc197;
+  color: #ffe8c6;
+}
+.exPin em {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: #80fbd5;
+  border: 2px solid #185053;
+}
+.exPin:hover i {
+  transform: scale(1.11);
+}
+.exPin[aria-pressed='true'] i {
+  background: linear-gradient(135deg, #fff2b6, #f0b354);
+  color: #142d42;
+  border: 2px solid #fff3bf;
+  box-shadow:
+    inset 0 0 0 2px #88502e42,
+    0 0 18px #ffc94570;
+}
+.exPin[aria-pressed='true'] b {
+  color: #162e3a;
+  text-shadow: none;
+  background: #ffe4a6;
+}
+.exPin[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1px solid #ffe7a3;
+  border-radius: 50%;
+  animation: exRing 2.4s ease-out infinite;
+}
+@keyframes exRing {
+  0% {
+    transform: scale(0.86);
+  }
+  80%,
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+.exProgress {
+  position: absolute;
+  right: 13px;
+  bottom: 13px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: white;
+  background: #08273fce;
+  padding: 6px 11px;
+  border: 1px solid #ffffff50;
+  backdrop-filter: blur(10px);
+  border-radius: 30px;
+  font-size: 12px;
+}
+.exProgress i {
+  background: #c0d4d65e;
+  width: 17px;
+  height: 5px;
+  border-radius: 4px;
+}
+.exProgress i.now {
+  background: #f7c566;
+}
+.exProgress i.filled {
+  background: #78fed2;
+}
+.exProgress b {
+  margin-left: 3px;
+}
+.exIntel {
+  background: linear-gradient(145deg, #fffdf7e8, #ffffffa3);
+  border: 1px solid white;
+  box-shadow: var(--satin);
+  border-radius: 19px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(15px, 1.5vw, 24px);
+}
+.exKicker {
+  color: #93602c;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+}
+#panel .exIntel h3 {
+  font: 800 clamp(26px, 2.5vw, 39px) / 1.4 var(--serif);
+  letter-spacing: 0.065em;
+  margin: 6px 0 12px;
+  color: #132c46;
+}
+.exIntel strong {
+  font-size: 16px;
+  color: #085f66;
+}
+.exIntel strong span {
+  color: #966126;
+  margin-left: auto;
+  font-size: 15px;
+  gap: 4px;
+}
+#panel .exIntel p {
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 14px 0;
+  color: #334d63;
+}
+.exFoes {
+  font-size: 14px;
+  font-weight: 600;
+}
+.exFoesSmall {
+  display: none;
+}
+.exEnemyCards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.exEnemyCards > div {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px #12334d21;
+  background: #fff;
+}
+.exEnemyCards img {
+  object-fit: cover;
+  width: 100%;
+  aspect-ratio: 1.88;
+  display: block;
+}
+.exEnemyCards b {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: 15px;
+}
+#panel .exEnemyCards small {
+  color: #45617a;
+  font-size: 12px;
+}
+.exFoesSmall img {
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 2px 7px #16334a24;
+}
+.exPlanNote {
+  margin-top: 15px;
+  border-top: 1px solid #15335525;
+  padding-top: 14px;
+  font-size: 14px;
+  color: #3d647b;
+  line-height: 1.65;
+}
+.exUnder {
+  margin-top: 17px;
+}
+.exPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.exPair .exHull {
+  background: var(--glass);
+  border: var(--rim);
+  padding: 7px;
+  border-radius: 16px;
+  box-shadow: var(--satin);
+  gap: 12px;
+  justify-content: flex-start;
+  white-space: normal;
+  opacity: 1;
+}
+.exPair .exHull:not(:disabled):hover,
+.exChoices button:hover,
+.exRoster button:hover {
+  background: white;
+  border-color: #73b6cb;
+}
+.exHull img {
+  width: 40%;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 11px;
+}
+.exHull span {
+  text-align: left;
+  flex: 1;
+  padding-right: 4px;
+}
+.exHull b {
+  justify-content: space-between;
+  font: 700 19px/1.5 var(--serif);
+}
+.exHull em {
+  font: 600 14px var(--ui);
+  color: #086c71;
+}
+#panel .exHull small {
+  font-size: 12px;
+  color: #48657e;
+}
+.exMeter,
+.exMeter i {
+  display: block;
+  background: #c4d4dc;
+  height: 5px;
+  border-radius: 4px;
+}
+.exMeter i {
+  background: linear-gradient(90deg, #22828b, #4abdac);
+}
+.exMods {
+  color: #44617a;
+  font-size: 13px;
+  gap: 12px;
+  margin: 9px 3px 0;
+}
+.exMods span {
+  gap: 4px;
+}
+.exMods button {
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.exLaunch {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+}
+.exLaunch button.auto {
+  min-height: 32px;
+  gap: 10px;
+}
+#panel .exLaunch button.primary {
+  font-size: 18px;
+  height: 54px;
+}
+.exRoster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.exRoster button {
+  display: block;
+  text-align: left;
+  border: 2px solid #fffd;
+  background: #fff9;
+  padding: 0 0 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--satin);
+}
+.exRoster button[aria-pressed='true'],
+.exSwatches button[aria-pressed='true'] {
+  border-color: #077eb6;
+  background: #fff;
+}
+.exRoster img {
+  width: 100%;
+  aspect-ratio: 2;
+  display: block;
+  object-fit: cover;
+  margin-bottom: 6px;
+}
+.exRoster button div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 10px;
+}
+.exRoster b {
+  font-size: 17px;
+}
+.exRoster span {
+  font-size: 13px;
+  color: #086477;
+  margin: 0 10px;
+}
+#panel .exRoster small {
+  color: #506580;
+}
+.exDialog .exBanner {
+  margin-bottom: 14px;
+}
+.exSupplyTitle {
+  margin-top: 5px;
+}
+#panel .exSupplyTitle h3 {
+  font: 700 22px var(--serif);
+}
+#panel .exSupplyTitle + .exHelp {
+  margin-top: 2px;
+}
+.exChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.exChoices button {
+  white-space: normal;
+  border-radius: 16px;
+  background: var(--glass);
+  border: var(--rim);
+  box-shadow: var(--satin);
+  padding: 16px 12px;
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.exChoices i {
+  background: #174868;
+  border-radius: 13px;
+  color: #fce2ac;
+  padding: 10px;
+  display: flex;
+}
+.exChoices button[data-supply='repair'] i {
+  background: #087977;
+  color: white;
+}
+.exChoices button > .icon {
+  margin-left: auto;
+  width: 15px;
+}
+#panel .exChoices small {
+  display: block;
+  font-size: 13px;
+  color: #445f74;
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+.exActions {
+  margin-top: 16px;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.exStats {
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+  margin: 15px 0;
+  color: #47617a;
+  font-size: 14px;
+  text-align: center;
+}
+.exStats b {
+  display: block;
+  font: 700 28px/1.5 var(--serif);
+  color: #133a5b;
+}
+.exJournal {
+  border-radius: 16px;
+  background: #ffffff89;
+}
+.exJournal > div {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #1733511a;
+  padding: 11px 16px;
+  font-size: 15px;
+}
+.exJournal > div:last-child {
+  border: none;
+}
+.exJournal strong {
+  color: #0b7375;
+}
+#panel .exJournal small {
+  color: #556b80;
+}
+.exAward {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 22px 0 24px;
+  background:
+    radial-gradient(ellipse, #0b314bea 12%, #04284540),
+    url('art/expedition.webp') 50% 37% / cover;
+  color: white;
+  border-radius: 18px;
+}
+.exAward > .icon {
+  font-size: 34px;
+  color: #ffdf8a;
+}
+#panel .exAward h3 {
+  font: 700 34px/1.5 var(--serif);
+  letter-spacing: 0.15em;
+  color: #fff5d9;
+  margin: 6px;
+}
+#panel .exAward p {
+  font-size: 15px;
+  margin: 0;
+}
+.exTrack {
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  padding: 12px 0;
+  border-radius: 14px;
+  background: #ffffff82;
+}
+.exTrack .icon {
+  width: 16px;
+}
+.exModel {
+  width: 100%;
+  aspect-ratio: 2;
+  display: grid;
+  place-items: center;
+  background: #17384e;
+  color: white;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.exModel canvas {
+  min-height: 0;
+  min-width: 0;
+}
+.exSwatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.exSwatches button {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #fffb;
+  border-radius: 14px;
+  padding: 10px 6px;
+  background: #fff9;
+  gap: 4px;
+}
+.exSwatches button i {
+  width: 75%;
+  height: 18px;
+  background: linear-gradient(115deg, #4e6175 38%, #d0b27e 38% 55%, #758fa2 55%);
+  border-radius: 99px;
+}
+.exSwatches button[data-paint='indigo'] i {
+  background: linear-gradient(115deg, #142e59 38%, #ffd067 38% 55%, #31538d 55%);
+}
+.exSwatches button[data-paint='frost'] i {
+  background: linear-gradient(115deg, #e1f5f7 38%, #56b4bd 38% 55%, #166681 55%);
+}
+#panel .exSwatches small {
+  color: #32526a;
+  white-space: normal;
+  justify-content: center;
+  gap: 2px;
+}
+@media (max-width: 970px) {
+  .exPlan,
+  .exUnder {
+    grid-template-columns: minmax(0, 1.9fr) 254px;
+    gap: 12px;
+  }
+  .exChart {
+    align-self: center;
+    aspect-ratio: 1.44;
+  }
+  .exIntel {
+    padding: 12px;
+  }
+  .exEnemyCards {
+    display: none;
+  }
+  .exFoesSmall {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .exFoesSmall img {
+    width: 34px;
+    height: 34px;
+  }
+  .exFoesSmall img + img {
+    margin-left: -12px;
+  }
+  #panel .exIntel p {
+    margin: 10px 0;
+    font-size: 14px;
+    line-height: 1.54;
+  }
+  .exPlanNote {
+    padding-top: 9px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .exPair .exHull {
+    gap: 6px;
+  }
+  .exHull img {
+    width: 34%;
+  }
+}
+@media (max-width: 790px) {
+  dialog.exWide {
+    width: min(620px, 96vw);
+  }
+  #window.exDialog #panel {
+    --pad: 14px;
+  }
+  .exPlan,
+  .exUnder {
+    display: block;
+  }
+  .exChart {
+    aspect-ratio: 1.55;
+  }
+  .exChart .exPin {
+    --size: 34px;
+  }
+  .exPin b {
+    font-size: 12px;
+    padding: 1px 5px;
+    top: calc(100% + 3px);
+  }
+  .exCompass .icon {
+    height: 18px;
+    width: 18px;
+  }
+  .exProgress {
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 8px;
+  }
+  .exProgress i {
+    width: 11px;
+    height: 4px;
+  }
+  .exTop {
+    margin-bottom: 9px;
+  }
+  .exTop button {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .exTop b {
+    font-size: 16px;
+  }
+  #panel .exTop small {
+    font-size: 12px;
+  }
+  .exTop > div:nth-child(1) {
+    gap: 6px;
+  }
+  .exIntel {
+    margin-top: 10px;
+    border-radius: 15px;
+  }
+  .exIntelBody {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 7px;
+  }
+  .exIntel .exKicker {
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+  #panel .exIntel h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .exIntel strong {
+    margin-left: auto;
+    font-size: 14px;
+  }
+  .exIntel strong span {
+    margin-left: 0;
+    font-size: 13px;
+  }
+  #panel .exIntel p {
+    margin: 2px 0;
+    flex-basis: 100%;
+    font-size: 14px;
+  }
+  .exFoes {
+    font-size: 13px;
+    flex: 1;
+  }
+  .exFoes img {
+    width: 28px;
+    height: 28px;
+  }
+  .exFoes img + img {
+    margin-left: -17px;
+  }
+  .exPlanNote {
+    margin-top: 5px;
+    padding-top: 5px;
+    font-size: 12px;
+  }
+  .exUnder {
+    margin-top: 12px;
+  }
+  .exMods {
+    font-size: 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .exLaunch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    bottom: calc(0px - var(--pad));
+    background: #e4f0faed;
+    backdrop-filter: blur(18px);
+    padding: 10px var(--pad);
+    margin: 8px calc(0px - var(--pad)) calc(0px - var(--pad));
+    border-top: 1px solid #ffffff9a;
+  }
+  .exLaunch button {
+    font-size: 14px;
+  }
+  #panel .exLaunch button.primary {
+    font-size: 16px;
+    height: 46px;
+  }
+  .exPair {
+    gap: 8px;
+  }
+  .exHull img {
+    height: 56px;
+  }
+  #panel .exHull small {
+    font-size: 11px;
+  }
+  .exHull b {
+    font-size: 16px;
+  }
+  .exHull em {
+    font-size: 12px;
+  }
+  .exChoices button {
+    padding: 10px;
+  }
+}
+@media (max-width: 540px) {
+  .exDialog .windowHead {
+    padding: 12px 16px;
+  }
+  .exRoster {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .exTop > div {
+    gap: 5px;
+  }
+  .exChoices {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .exPair .exHull {
+    position: relative;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .exHull img {
+    height: 48px;
+    width: 32%;
+  }
+  .exHull > .icon {
+    display: none;
+  }
+  .exHull span {
+    padding-right: 1px;
+  }
+  .exSupplyTitle {
+    margin-top: 0;
+  }
+  #panel .exHelp {
+    font-size: 14px;
+    margin: 10px 0;
+  }
+  .exChoices i {
+    padding: 8px;
+  }
+  .exChoices button {
+    padding: 7px 10px;
+  }
+  #panel .exChoices small {
+    margin: 0;
+  }
+  .exActions {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #panel .exActions button {
+    padding-inline: 12px;
+    font-size: 14px;
+    flex: auto;
+    height: 44px;
+  }
+  .exStats {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .exStats b {
+    font-size: 23px;
+  }
+  .exJournal > div {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .exSwatches {
+    gap: 7px;
+  }
+  .exSwatches button {
+    padding: 8px 2px;
+    font-size: 14px;
+  }
+  #panel .exSwatches small {
+    font-size: 11px;
+  }
+  .exTrack {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .exTrack .icon {
+    width: 11px;
+  }
+  .exModel {
+    aspect-ratio: 1.45;
+  }
+}
+@media (max-width: 375px) {
+  #window.exDialog #panel {
+    --pad: 10px;
+  }
+  .exChart .exPin {
+    --size: 30px;
+  }
+  .exTop > div:first-child .icon {
+    display: none;
+  }
+  #panel .exTop small {
+    font-size: 11px;
+  }
+  .exLaunch {
+    gap: 4px;
+  }
+  #panel .exLaunch button {
+    gap: 5px;
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  #panel .exLaunch button.primary {
+    padding-inline: 12px;
+  }
+  .exTrack {
+    flex-wrap: wrap;
+  }
+  .exSwatches small .icon {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exPin[aria-pressed='true']::before,
+  .exRoutes path.next {
+    animation: none;
+  }
+}
+#saveNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  z-index: 9;
+  color: #44280b;
+  background: #fff2c6;
+  border-bottom: 1px solid #88674142;
+  font-size: 14px;
+  padding: 7px 14px;
+}
+body > #saveNotice {
+  position: fixed;
+  top: var(--reserved-top, 0);
+  inset-inline: 0;
+  box-shadow: 0 1px 6px #1119;
+}
+#saveNotice button {
+  min-height: 34px;
+  color: #6d4209;
+  font-weight: bold;
+  font-size: 13px;
+}
+#saveNotice #reloadSave {
+  border-radius: 24px;
+  background: #fffd;
+  padding-inline: 10px;
+}
+.exHonours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.exHonours > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  background: #fff7;
+  padding: 7px 9px 12px;
+  border-radius: 12px;
+  line-height: 1.45;
+}
+.exHonours i {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 40% 15%, #fff8ab, #d29040);
+  color: #633d14;
+  border: 1px solid #a16b29;
+  box-shadow:
+    inset 0 0 0 2px #f9e0a3,
+    0 1px 5px #33210e33;
+  border-radius: 50%;
+}
+.exHonours i::after {
+  content: '';
+  position: absolute;
+  top: 96%;
+  left: 19%;
+  right: 19%;
+  height: 9px;
+  background: linear-gradient(90deg, var(--ribbon) 37%, #fff1a1 37% 63%, var(--ribbon) 63%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 60%, 0% 100%);
+}
+.exHonours > div:not(.earned) i {
+  filter: grayscale(1);
+  opacity: 0.52;
+}
+.exHonours b {
+  display: block;
+  font-size: 14px;
+}
+#panel .exHonours small {
+  font-size: 12px;
+  color: #3e5c71;
+}
+.exNewAwards {
+  margin-top: 14px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exHonours.compact {
+  display: flex;
+  flex-wrap: wrap;
+}
+.exHonours.compact i {
+  width: 29px;
+  height: 29px;
+}
+.exRoster button span .icon {
+  float: right;
+  margin-right: 8px;
+  color: #a3531d;
+}
+@media (max-width: 600px) {
+  .exHonours:not(.compact) {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .exHonours.compact {
+    gap: 5px;
+  }
+  .exHonours.compact > div {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .exHonours.compact b {
+    font-size: 12px;
+  }
+}

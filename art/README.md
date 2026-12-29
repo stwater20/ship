@@ -51,3 +51,7 @@ Produce a perfectly square contact sheet of EIGHT original painted panoramic mar
 ## 雙艦護航
 
 [escort.webp](escort.webp) 由 ImageGen 生成，依序為落日航道、珊瑚水道、風雨海峽與月下歸航。編隊和戰報畫面共用四幅演習情境插畫。
+
+## 群島遠征
+
+[expedition.webp](expedition.webp) 是由 ImageGen 生成的原創虛構群島插畫。海圖的分支航線、圖標、可操作的海域標記和進度由遊戲另行繪製。該圖不供實際導航使用。

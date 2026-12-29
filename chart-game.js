@@ -424,7 +424,7 @@ export function startGame(options) {
   dispose?.();
   const { ship, voyage, stage, opponent } = options;
   const match = voyage.escort
-    ? createEscort(options.stageIndex, ship, options.ally, options.enemies)
+    ? createEscort(options.stageIndex, ship, options.ally, options.enemies, options.expedition)
     : voyage.battle
       ? createDuel(options.stageIndex, ship, opponent)
       : null;
@@ -797,6 +797,7 @@ export function startGame(options) {
     );
     if (match) {
       const events = match.update(b, dt, auto, fire, input.boost || held, skill);
+      if (match.result) options.onBattleEnd?.(match);
       dodge = skill = false;
       for (const e of events) {
         hitNotice(e, toast, match);
@@ -908,7 +909,17 @@ export function startGame(options) {
     }
     escort?.draw(g, elapsed);
     if (flight) {
-      drawVessel(g, ship, { ...deck, vF: 0, speed: 0 }, '#6ee8ff', elapsed);
+      drawVessel(
+        g,
+        ship,
+        { ...deck, vF: 0, speed: 0 },
+        '#6ee8ff',
+        elapsed,
+        undefined,
+        100,
+        0,
+        options.livery,
+      );
       g.save();
       g.translate(b.x, b.z);
       g.rotate(-angle);
@@ -934,7 +945,7 @@ export function startGame(options) {
       );
       disk(g, 0, -5, 3, '#e85332');
       g.restore();
-    } else drawVessel(g, ship, b, '#6de2ce', elapsed, match?.rival, match?.playerHP, finale);
+    } else drawVessel(g, ship, b, '#6de2ce', elapsed, match?.rival, match?.playerHP, finale, options.livery);
     if (match) {
       if (!escort) drawVessel(g, opponent, match.rival, red, elapsed, b, match.rivalHP, finale);
       drawWarning(g, match, b);

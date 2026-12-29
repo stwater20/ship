@@ -109,13 +109,50 @@ function widthAt(z) {
   return 0;
 }
 
+// Cosmetic finishes use the same mesh and lighting as the original paint.
+// Split each plate into coloured strips instead of floating decals over a
+// curved hull. Adjacent sections use the same seam at their shared station.
+const indigo = {
+  hull: 0x142e59, steel: 0x31538d, trim: 0xffd067, crown: 0x4267a1,
+  planks: [0x253d70,0x1c335e,0x29457e,0x213966],
+  bands: [0x132957,0x407caf,0x1a3465,0xffd067,0x203974,0xffd067],
+};
+const frost = {
+  hull: 0xace0e7, steel: 0xd5e9ee, trim: 0x166681, crown: 0x91dce4,
+  planks: [0x80b0bf,0x7aa6bb,0x8abaca,0x75a1b3],
+  bands: [0xe1f5f7,0x56b4bd,0x166681,0xb0e0ec,0xf0fcff,0x2e899f],
+};
+
+function inlay(m, finish, i, a, b, c, d, z0, z1) {
+  const mix = (p,q,t) => p.map((v,k) => v+(q[k]-v)*t);
+  const steps = finish === indigo ? Math.ceil(z1-z0) : 1;
+  let previous;
+  for (let n = 0; n <= steps; n++) {
+    const t = n/steps;
+    const lo = mix(a,b,t), hi = mix(c,d,t);
+    const angle = (z0+(z1-z0)*t)*Math.PI/5;
+    const wave = .45+.19*Math.sin(angle)+.07*Math.sin(2*angle+.7);
+    const cuts = finish === indigo
+      ? [0,wave-.17,wave-.105,wave,wave+.092,.90,1]
+      : (i+n)%2 ? [0,.1,.16,.33,.75,.91,1] : [0,.49,.76,.84,.88,.91,1];
+    const row = cuts.map(k => mix(lo,hi,k));
+    if (previous) for (let j = 0; j < finish.bands.length; j++)
+      m.face(finish.bands[j], [previous[j],row[j],row[j+1],previous[j+1]]);
+    previous = row;
+  }
+}
+
 // Clip each run of deck boards to the flared bow and rounded transom.
-function planks(m, profile, timber, step) {
+function planks(m, profile, timber, step, finish) {
   let seed = 893;
   const light = timber === 'light';
-  const colors = light ? [0xd5a76e,0xe1bb82,0xdbae78,0xdeb57d] : [0xae7d54,0xc19064,0xba865b,0xc4976f];
+  const colors = finish?.planks ?? (light
+    ? [0xd5a76e,0xe1bb82,0xdbae78,0xdeb57d] : [0xae7d54,0xc19064,0xba865b,0xc4976f]);
   for (let i = 1; i < profile.length; i++) {
-    const [z0,w0,y0] = profile[i-1], [z1,w1,y1] = profile[i];
+    const [z0,full0,y0] = profile[i-1], [z1,full1,y1] = profile[i];
+    const w0 = finish ? full0*.4 : full0, w1 = finish ? full1*.4 : full1;
+    if (finish) for (const s of sides)
+      inlay(m,finish,i,[s*w0,y0,z0],[s*w1,y1,z1],[s*full0,y0,z0],[s*full1,y1,z1],z0,z1);
     for (const s of sides) for (let x = 0; x < Math.max(w0,w1); x += step) {
       const a = Math.min(x,w0), b = Math.min(x,w1);
       const c = Math.min(x+step,w0), d = Math.min(x+step,w1);
@@ -158,22 +195,30 @@ function inscription(m, id, beam, sheer, s) {
   });
 }
 
-function hull(m, {id, beam, deck, sheer, hullColor, steel, carrier, small}) {
+function hull(m, {id, beam, deck, sheer, hullColor, steel, carrier, small, finish}) {
   const profile = stations.map(([z,w]) => [z,w*beam,deck(z)]);
   const edges = [
-    // Baseline, local breadth, local length, how much to follow the sheer line, paint
+    // Baseline, breadth, length, amount to follow sheer, paint, optional patterned plate
     [-2.6,.48,.80,0,0x862f2d], [-2.35,.68,.865,0,0x832c2d], [-1.8,.86,.923,0,0x9d3430],
     [.46,.97,.952,0,0xcd4534], [.72,.985,.957,0,ink],
-    [1,.993,.96,.06,dark], [sheer-.48,1,.993,.92,hullColor],
-    [sheer-.36,1.016,.995,.95,steel], [sheer-.16,1,.998,1,hullColor],
+    [1,.993,.96,.06,dark], [sheer-.48,1,.993,.92,hullColor,finish],
+    [sheer-.36,1.016,.995,.95,finish?.trim ?? steel], [sheer-.16,1,.998,1,hullColor],
     [sheer-.05,1.006,1,1,rim], [sheer,1,1,1,dark],
   ];
   for (const s of sides) {
     let previous;
-    for (const [base, ratio, len, rise, c] of edges) {
+    for (const [base, ratio, len, rise, c, panelFinish] of edges) {
       const points = profile.map(([z,w,y]) => [s*w*ratio,base+(y-sheer)*rise,z*len]);
       if (previous) {
         for (let i = 1; i < points.length; i++) {
+          if (panelFinish) {
+            const z0 = profile[i-1][0], z1 = profile[i][0];
+            // Keep a plain, dark nameplate behind the silver lettering.
+            if (small && z0 >= -6 && z1 <= 6)
+              m.face(ink,[previous[i-1],previous[i],points[i],points[i-1]]);
+            else inlay(m,panelFinish,i,previous[i-1],previous[i],points[i-1],points[i],z0,z1);
+            continue;
+          }
           // Slight variations in plate paint and a soft contact shadow at the water.
           const light = 1 - (i*7 % 5)*.024;
           const tint = c === hullColor ? [.61*light,.61*light,light,light] : null;
@@ -219,7 +264,7 @@ function hull(m, {id, beam, deck, sheer, hullColor, steel, carrier, small}) {
     }
     m.rod(dark,[s*.39,deck(23)+.085,23],[s*.3,deck(28)+.1,28],.068);
   }
-  planks(m,profile,small || carrier ? 'dark' : 'light',.32);
+  planks(m,profile,small || carrier ? 'dark' : 'light',.32,finish);
   m.rod(brass,[0,deck(30)-.56,29.44],[0,deck(30)-.56,30.04],.29,.29,12);
   m.rod(dark,[0,deck(29),29.1],[0,deck(29)+1.64,29.22],.074,.049);
   m.rod(rim,[0,deck(-29),-29.1],[0,deck(-29)+3.6,-29.36],.088,.048);
@@ -357,7 +402,7 @@ export function batteryLayout(id, type) {
   return {scale, barrels, stations};
 }
 
-function deckPod(m,z,y,s,lift,steel,barrels,mounts) {
+function deckPod(m,z,y,s,lift,steel,barrels,mounts,finish) {
   const f = mounts ? 1 : Math.sign(z);
   m.round(dark,0,y-.23,z,2.03*s,.53,2.03*s,.97);
   if (lift) {
@@ -372,10 +417,10 @@ function deckPod(m,z,y,s,lift,steel,barrels,mounts) {
     m = new Model();
     z = y = 0;
   }
-  m.round(rim,0,y,z,1.91*s,.18,1.91*s,.99);
+  m.round(finish?.trim ?? rim,0,y,z,1.91*s,.18,1.91*s,.99);
   m.box(steel,0,y+.18,z,s*4,s*1.68,s*4.36,s*.79,.81,-f*s*.36);
-  m.box(rim,0,y+.18+s*1.68,z-f*s*.36,s*3.26,.12,s*3.58,s*.62);
-  m.box(dark,0,y+.3+s*1.68,z-f*s*1.25,s*2.17,.16,s*.43,.09);
+  m.box(finish?.crown ?? rim,0,y+.18+s*1.68,z-f*s*.36,s*3.26,.12,s*3.58,s*.62);
+  m.box(finish?.trim ?? dark,0,y+.3+s*1.68,z-f*s*1.25,s*2.17,.16,s*.43,.09);
   for (const n of barrels) {
     const a = [n*s,y+.18+s*.72,z+f*s*1.54];
     const b = [n*s,y+.18+s*1.62,z+f*s*7.4];
@@ -525,7 +570,7 @@ function superstructure(m, cfg, anchor) {
     if (!early) skylight(m,0,base+.13,bridge-3.58,2.06,1.42,steel);
   }
   const {scale,barrels,stations} = batteryLayout(id,cfg.type);
-  for (const [z,lift] of stations) deckPod(m,z,deck(z),scale,scale*lift,steel,barrels,cfg.mounts);
+  for (const [z,lift] of stations) deckPod(m,z,deck(z),scale,scale*lift,steel,barrels,cfg.mounts,cfg.finish);
   if (broad || longForedeck || id === 'mogami') {
     const z = longForedeck ? -16 : -25;
     m.box(dark,0,deck(z),z,2,.21,4.8,.12);
@@ -585,10 +630,10 @@ function flightDeck(m, cfg, anchor) {
   const underside = outline(h-.39);
   m.loft(steel,underside,outline(h),false);
   m.face(dark,underside);
-  planks(m,profile,id==='kaga' || id==='hiryu' ? 'dark' : 'light',.31);
+  planks(m,profile,id==='kaga' || id==='hiryu' ? 'dark' : 'light',.31,cfg.finish);
   for (const s of sides) {
     m.box(cream,s*d*.73,h+.01,0,.12,.04,56);
-    m.box(rim,s*d,h-.36,-4,.23,.35,46);
+    m.box(cfg.finish?.trim ?? rim,s*d,h-.36,-4,.23,.35,46);
     for (let z=-22; z<=24;z+=2)
       m.box(silver,s*d*.91,h+.015,z,.42,.04,.12);
   }
@@ -629,20 +674,21 @@ function flightDeck(m, cfg, anchor) {
   airplane(m,0,h+.089,10,1.09);
 }
 
-export function buildVessel(id, type, index = 0, active = false) {
+export function buildVessel(id, type, index = 0, active = false, livery = 'standard') {
   const m = new Model();
   const group = new THREE.Group();
   group.name = id;
   const [beam,sheer,bridge,floors,stacks,top] = designs[id] || designs.shimakaze;
   const small = type === 'DD', heavy = type === 'BB', carrier = type === 'CV';
-  const hullColor = [0x56687a,0x647689,0x54677a,0x718187,0x506475,0x516678][index % 6];
-  const steel = [0x899ba6,0x93a1aa,0x8699a5,0x95a6ac,0x7f919e,0x8a9eae][index % 6];
-  const band = [cream,red,ink,cream,brass,red][index % 6];
+  const finish = livery === 'indigo' ? indigo : livery === 'frost' ? frost : null;
+  const hullColor = finish?.hull ?? [0x56687a,0x647689,0x54677a,0x718187,0x506475,0x516678][index % 6];
+  const steel = finish?.steel ?? [0x899ba6,0x93a1aa,0x8699a5,0x95a6ac,0x7f919e,0x8a9eae][index % 6];
+  const band = finish?.trim ?? [cream,red,ink,cream,brass,red][index % 6];
   const deck = z => sheer + Math.max(0,z-16)*.04 + Math.max(0,z-23)*.086
     + (small ? Math.max(0,Math.min(1,(z-6)/6))*.48 : 0);
   const mounts = active && !carrier ? [] : null;
   group.userData.halfBeam = beam;
-  const cfg = {id,type,mounts,beam,deck,sheer,bridge,floors,stacks,top,small,heavy,carrier,steel,hullColor,band};
+  const cfg = {id,type,mounts,finish,beam,deck,sheer,bridge,floors,stacks,top,small,heavy,carrier,steel,hullColor,band};
   hull(m,cfg);
   if (carrier) flightDeck(m,{...cfg, launching: active},group.userData);
   else superstructure(m,cfg,group.userData);

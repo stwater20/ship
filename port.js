@@ -19,6 +19,8 @@ import {
   restoreOperations,
   escortReport,
 } from './escort-missions.js';
+import { passages, paints, canPaint, battlePlan, settleLeg, restoreExpedition } from './expedition.js';
+import { expeditionDesk, paintSheet } from './expedition-ui.js';
 import { clearEscortHUD } from './escort-hud.js';
 import { briefing, roleCopy, debrief, missionPreview } from './escort-briefing.js';
 import { STAGES } from './stages.js';
@@ -44,9 +46,11 @@ const keyFor = (index) => (index === 0 ? current.id : String(index));
 const clockTime = (seconds) =>
   Math.floor(seconds / 60) + ' 分 ' + String(Math.floor(seconds % 60)).padStart(2, '0') + ' 秒';
 const query = new URLSearchParams(location.search);
+let stored;
 const saved = (() => {
   try {
-    return JSON.parse(localStorage.getItem('sokai.v1')) || {};
+    stored = localStorage.getItem('sokai.v1');
+    return JSON.parse(stored) || {};
   } catch {
     return {};
   }
@@ -56,7 +60,8 @@ const owned = new Set([
   ...ids.filter((id) => Array.isArray(saved.ships) && saved.ships.includes(id)),
 ]);
 let xp = Number.isSafeInteger(saved.xp) && saved.xp >= 0 ? saved.xp : 0;
-const modeNames = ['battle', 'escort', 'tour', 'story'];
+const book = restoreExpedition(saved.expedition, owned);
+const modeNames = ['battle', 'escort', 'expedition', 'tour', 'story'];
 const requestedMode = query.get('mode') || saved.mode;
 let mode = modeNames.includes(requestedMode) ? requestedMode : 'battle';
 const routeNumber = Number(query.get('route') ?? saved.route);
@@ -96,32 +101,48 @@ let filter = 'all',
 let disposeViewer, backAction;
 const unlocked = (s) => owned.has(s.id);
 
+function storageNotice(conflict) {
+  const notice = $('saveNotice');
+  if (!notice.hidden && notice.dataset.conflict === String(conflict)) return;
+  notice.dataset.conflict = String(conflict);
+  notice.hidden = false;
+  notice.querySelector('span').textContent = conflict
+    ? '另一個分頁已更新進度，這一頁已停止儲存。'
+    : '無法寫入瀏覽器，進度只保留到關閉此頁。';
+  $('reloadSave').hidden = !conflict;
+}
+$('reloadSave').onclick = () => location.reload();
+$('hideNotice').onclick = () => ($('saveNotice').hidden = true);
 function save() {
   try {
-    localStorage.setItem(
-      'sokai.v1',
-      JSON.stringify({
-        current: unlocked(current) ? current.id : owned.has(saved.current) ? saved.current : 'shimakaze',
-        ships: [...owned],
-        xp,
-        mode,
-        route,
-        stageIndex,
-        wins: [...wins],
-        medals,
-        operation,
-        fleetStars,
-        partner: choosePartner(current, owned, partnerId).id,
-        auto,
-        muted,
-        animateHarbor,
-        quality,
-        complete: [...complete],
-        best,
-      }),
-    );
+    // Another tab can be several battles ahead. Don't replace its save with
+    // stale in-memory progress when the player changes a preference here.
+    if (localStorage.getItem('sokai.v1') !== stored) return storageNotice(true);
+    const value = JSON.stringify({
+      current: unlocked(current) ? current.id : owned.has(saved.current) ? saved.current : 'shimakaze',
+      ships: [...owned],
+      xp,
+      mode,
+      route,
+      stageIndex,
+      wins: [...wins],
+      medals,
+      operation,
+      fleetStars,
+      expedition: book,
+      partner: choosePartner(current, owned, partnerId).id,
+      auto,
+      muted,
+      animateHarbor,
+      quality,
+      complete: [...complete],
+      best,
+    });
+    localStorage.setItem('sokai.v1', value);
+    stored = value;
+    $('saveNotice').hidden = true;
   } catch {
-    /* Session progress still works with disabled storage. */
+    storageNotice(false);
   }
 }
 function soundIcon() {
@@ -138,7 +159,7 @@ function updateFeature() {
   $('painting').src = special ? `art/${s.type}.webp` : s.art;
   $('harbor').classList.toggle('alternate', !special);
   $('painting').alt = TYPES[s.type].name + s.name + '航行插畫';
-  motion(s, mode === 'escort' ? 'battle' : mode, animateHarbor);
+  motion(s, mode === 'escort' || mode === 'expedition' ? 'battle' : mode, animateHarbor);
   $('name').textContent = s.name;
   $('roman').textContent = s.id.toUpperCase();
   $('intro').textContent = data.intro;
@@ -148,10 +169,23 @@ function updateFeature() {
   $('owned').innerHTML = `<b>${owned.size}</b> / ${SHIPS.length}`;
   $('auto').setAttribute('aria-checked', auto);
   const escort = mode === 'escort';
-  const battle = mode === 'battle' || escort;
+  const expedition = mode === 'expedition';
+  const battle = mode === 'battle' || escort || expedition;
   if (escort) {
     const ally = choosePartner(s, owned, partnerId);
     $('intro').textContent = '與' + ally.name + '並肩出擊。兩艦存活 75 秒，或提前擊沉兩艘敵艦。';
+  }
+  if (expedition) {
+    const run = book.run;
+    $('intro').textContent =
+      run && run.phase !== 'won'
+        ? BY_ID[run.flag].name +
+          '與' +
+          BY_ID[run.ally].name +
+          '正在遠征。已通過 ' +
+          run.route.length +
+          ' / 4 戰，返回海圖繼續。'
+        : '選擇雙艦航線，經歷四場演習。戰間維修、改裝，通關獲得專屬塗裝。';
   }
   const cv = s.type === 'CV';
   $('signature').hidden = !battle;
@@ -164,29 +198,39 @@ function updateFeature() {
   document
     .querySelectorAll('[data-mode]')
     .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
-  $('routeName').textContent = escort
-    ? operations[operation].name + ' · 編隊'
-    : battle
-      ? `0${stageIndex + 1}　${STAGES[stageIndex].short} · ${trials[stageIndex].sky}`
-      : mode === 'story'
-        ? s.name + ' · 四章'
-        : routesList[route].name;
-  $('routes').title = escort
-    ? '選擇僚艦與護航演習'
-    : battle
-      ? '選擇關卡與電腦對手'
-      : mode === 'story'
-        ? '查看艦歷航程'
-        : '選擇臺灣航線';
+  $('routeName').textContent = expedition
+    ? '群島遠征 · 海圖'
+    : escort
+      ? operations[operation].name + ' · 編隊'
+      : battle
+        ? `0${stageIndex + 1}　${STAGES[stageIndex].short} · ${trials[stageIndex].sky}`
+        : mode === 'story'
+          ? s.name + ' · 四章'
+          : routesList[route].name;
+  $('routes').title = expedition
+    ? '檢視海圖與編隊'
+    : escort
+      ? '選擇僚艦與護航演習'
+      : battle
+        ? '選擇關卡與電腦對手'
+        : mode === 'story'
+          ? '查看艦歷航程'
+          : '選擇臺灣航線';
   $('autoLabel').textContent = $('autoLabelSea').textContent = battle ? '自動戰鬥' : '自動航行';
   $('auto').title = battle ? (cv ? '自動操艦、閃避與派機' : '自動操艦、閃避與開砲') : '自動前往每一個航點';
-  $('startBtn').innerHTML = unlocked(s)
-    ? icon(escort ? 'formation' : battle ? (cv ? 'plane' : 'duel') : 'wheel') +
-      `<span>${escort ? '編隊出擊' : battle ? (cv ? '航母出擊' : '開始對戰') : '出航'}</span>` +
+  $('startBtn').innerHTML = expedition
+    ? icon('compass') +
+      '<span>' +
+      (book.run ? (book.run.phase === 'won' ? '遠征戰果' : '繼續遠征') : '規劃遠征') +
+      '</span>' +
       icon('right')
-    : s.type === 'CV'
-      ? icon('plane') + (battle ? '免費體驗' : '免費試飛')
-      : icon('tree') + '研發艦艇';
+    : unlocked(s)
+      ? icon(escort ? 'formation' : battle ? (cv ? 'plane' : 'duel') : 'wheel') +
+        `<span>${escort ? '編隊出擊' : battle ? (cv ? '航母出擊' : '開始對戰') : '出航'}</span>` +
+        icon('right')
+      : s.type === 'CV'
+        ? icon('plane') + (battle ? '免費體驗' : '免費試飛')
+        : icon('tree') + '研發艦艇';
   document
     .querySelectorAll('#cards button')
     .forEach((el) => el.setAttribute('aria-pressed', el.dataset.id === s.id));
@@ -270,6 +314,7 @@ $('playModes').onclick = (e) => {
   updateFeature();
   save();
   if (mode === 'escort') prepareEscort();
+  if (mode === 'expedition') expeditionMap(current, partnerId);
 };
 function closeViewer() {
   disposeViewer?.();
@@ -283,13 +328,19 @@ function open(title, content, name = '', back = null) {
   $('windowTitle').textContent = title;
   document.querySelector('.windowXp').innerHTML = icon('star') + ' ' + xp.toLocaleString();
   panel.innerHTML = content;
+  dialog.insertBefore($('saveNotice'), panel);
   if (!dialog.open) dialog.showModal();
   $('close').focus({ preventScroll: true });
   panel.scrollTop = 0;
 }
 $('close').onclick = () => dialog.close();
 $('back').onclick = () => backAction?.();
-dialog.addEventListener('close', closeViewer);
+dialog.addEventListener('close', () => {
+  if (!dialog.open) {
+    closeViewer();
+    document.body.append($('saveNotice'));
+  }
+});
 dialog.addEventListener('click', (e) => {
   if (e.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
@@ -298,7 +349,7 @@ dialog.addEventListener('click', (e) => {
 function tree() {
   open(
     '日本科技樹',
-    `<p class="lead">海戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
+    `<p class="lead">單艦戰每場獲得 80–200 研發點，遠征每場勝利獲得 120–400 點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
     <div class="tree">${Object.entries(TYPES)
       .map(
         ([key, t]) =>
@@ -379,6 +430,7 @@ function detail(s, back = null) {
     `<div class="dossier">
     <div>
       <div id="vessel"><img src="${s.art}" alt="${s.name}插畫"><button id="view">${icon('compass')} 3D 賞艦</button></div>
+      <button id="openPaint" class="exOpenPaint">${icon('medal')} 艦艇塗裝 · ${paints[book.paint].name} ${icon('right')}</button>
       <h3>${s.tier}　${s.name} <small>${s.id.toUpperCase()}</small></h3>
       <b>日本　·　${t.name}　·　${h.year} 年</b><p>${h.intro}</p>
       <div class="stats">${[
@@ -427,6 +479,7 @@ function detail(s, back = null) {
     dialog.close();
   };
   if ($('deckTrial')) $('deckTrial').onclick = () => chooseCarrier(s);
+  $('openPaint').onclick = () => paintShop(s, () => detail(s, back));
   $('view').onclick = async () => {
     const box = $('vessel');
     box.textContent = '載入模型中…';
@@ -434,13 +487,55 @@ function detail(s, back = null) {
       const { openViewer } = await import('./vessel-viewer.js');
       if (!box.isConnected || !dialog.open) return;
       box.textContent = '';
-      disposeViewer = openViewer(box, s);
+      disposeViewer = openViewer(box, s, book.paint);
     } catch (e) {
       console.error(e);
       box.textContent = '無法載入模型，請檢查瀏覽器的 WebGL 設定。';
     }
   };
 }
+async function paintShop(ship, back, choice = book.paint) {
+  open('艦艇塗裝', paintSheet(book, ship, choice), 'exDialog', back);
+  const box = $('exModel');
+  panel.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.paint && b.dataset.paint !== choice) paintShop(ship, back, b.dataset.paint);
+    if (b.id === 'exPaintBack') back();
+    if (b.id === 'exApply' && canPaint(book, choice)) {
+      book.paint = choice;
+      save();
+      back();
+    }
+  };
+  try {
+    const { openViewer } = await import('./vessel-viewer.js');
+    if (box.isConnected && dialog.open) disposeViewer = openViewer(box, ship, choice);
+  } catch {
+    box.textContent = '3D 預覽無法載入，仍可選擇塗裝。';
+  }
+}
+const expeditionMap = expeditionDesk({
+  book,
+  owned,
+  open,
+  panel,
+  save: () => {
+    save();
+    updateFeature();
+  },
+  depart: () => {
+    dialog.close();
+    sail({ expedition: true });
+  },
+  getAuto: () => auto,
+  toggleAuto: () => {
+    auto = !auto;
+    save();
+    updateFeature();
+  },
+  paint: paintShop,
+});
 function stars(mask) {
   const marks = [1, 2, 4];
   const count = marks.filter((bit) => mask & bit).length;
@@ -537,6 +632,7 @@ function escortResults(match, elapsed, report, carrier) {
   };
 }
 function routes() {
+  if (mode === 'expedition') return expeditionMap(current, partnerId);
   if (mode === 'escort') return prepareEscort();
   if (mode === 'battle') return stages();
   if (mode === 'story') {
@@ -579,6 +675,9 @@ function settings() {
     <label>海面畫質<select id="quality"><option value="high">高畫質</option><option value="low">省電</option></select></label>
     <label>母港動畫<button id="ambient">${animateHarbor ? '已開啟' : '已關閉'}</button></label>
     <label>音效<button id="audio">${muted ? '已關閉' : '已開啟'}</button></label>
+    <h3>群島遠征</h3>
+    <p>每輪四戰，出航後編隊固定。雙艦都要存活，再依海域要求守到倒數結束、擊沉敵方旗艦或全殲敵隊。守備戰可提早全殲獲勝。戰後兩艦各修復 35 點並加裝一件裝備，或選擇完全修復。失敗可整補重試，回港保留出戰前進度。</p>
+    <p>開啟自動戰鬥時，僚艦耐久低於 50 且遭攻擊會自動防守。使用 V 或按下僚艦命令後，這場由你指揮。完成一輪解鎖「紺海金浪」，累計通過六個海域可獲得「白潮」。可在海圖或艦艇詳情中預覽及套用塗裝。</p>
     <h3>雙艦護航演習</h3>
     <p>從已入列的驅逐艦、巡洋艦和戰艦挑一艘擔任僚艦。按 R 或點敵艦標記鎖定目標，按 V 切換僚艦集火或防守。兩艦存活 75 秒或擊沉全部敵艦就能獲勝。勝利得 260 點，落敗得 100 點。四場護航演習都是虛構任務，星級和單艦戰分開記錄。</p>
     <h3>單艦戰</h3>
@@ -622,7 +721,7 @@ function settings() {
   };
   $('ambient').onclick = (e) => {
     animateHarbor = !animateHarbor;
-    motion(current, mode === 'escort' ? 'battle' : mode, animateHarbor);
+    motion(current, mode === 'escort' || mode === 'expedition' ? 'battle' : mode, animateHarbor);
     e.currentTarget.textContent = animateHarbor ? '已開啟' : '已關閉';
     save();
   };
@@ -755,14 +854,17 @@ function flightResults(ship, flight) {
   };
 }
 let game;
-async function sail({ carrier, flight = false, limited = false } = {}) {
+async function sail({ carrier, flight = false, limited = false, expedition = false } = {}) {
   if (busy) return;
-  if (!carrier && !unlocked(current))
+  if (!expedition && !carrier && mode === 'expedition') return expeditionMap(current, partnerId);
+  if (!expedition && !carrier && !unlocked(current))
     return current.type === 'CV' ? chooseCarrier(current) : detail(current, tree);
   busy = true;
   $('loading').hidden = false;
-  const s = carrier || current,
-    escort = !flight && mode === 'escort',
+  const run = expedition ? book.run : null;
+  const node = run ? passages[run.target] : null;
+  const s = run ? BY_ID[run.flag] : carrier || current,
+    escort = !!run || (!flight && mode === 'escort'),
     battle = !flight && (!!carrier || mode === 'battle' || escort),
     voyage = flight
       ? { flight: true, limited, name: limited ? '限時試飛' : '自由飛行', start: 0 }
@@ -770,7 +872,7 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
         ? {
             battle: true,
             escort,
-            name: escort ? '雙艦護航' : s.type === 'CV' ? '航母對戰' : '艦砲對戰',
+            name: run ? '群島遠征' : escort ? '雙艦護航' : s.type === 'CV' ? '航母對戰' : '艦砲對戰',
             start: 0,
           }
         : mode === 'story'
@@ -785,14 +887,35 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
       game = useChart ? await import('./chart-game.js') : await import('./main.js');
     }
     $('port').hidden = true;
+    // Persist the result before the sinking animation. The player may
+    // return to port or reload while the last shot is still on screen.
+    let report;
+    function settleBattle(match) {
+      if (report || !match?.result) return;
+      if (run) {
+        report = { reward: settleLeg(book, match) };
+      } else if (escort) {
+        report = escortReport(match, fleetStars[operation]);
+        fleetStars[operation] = report.best;
+      } else {
+        report = evaluateTrial(stageIndex, match, medals[stageIndex]);
+        medals[stageIndex] = report.best;
+        if (match.result === 'win') wins.add(stageIndex);
+      }
+      xp += escort ? report.reward : battleReward[match.result] + report.bonus;
+      save();
+    }
     game.startGame({
+      onBattleEnd: settleBattle,
       ship: s,
       voyage,
-      stage: escort ? operations[operation] : battle ? STAGES[stageIndex] : null,
-      stageIndex: escort ? operation : stageIndex,
-      opponent: escort ? operations[operation].enemies[0] : enemies[stageIndex],
-      ally: escort ? choosePartner(s, owned, partnerId) : undefined,
-      enemies: escort ? operations[operation].enemies : undefined,
+      livery: book.paint,
+      expedition: run ? battlePlan(run) : undefined,
+      stage: node || (escort ? operations[operation] : battle ? STAGES[stageIndex] : null),
+      stageIndex: node?.stage ?? (escort ? operation : stageIndex),
+      opponent: node ? node.enemies[0] : escort ? operations[operation].enemies[0] : enemies[stageIndex],
+      ally: run ? BY_ID[run.ally] : escort ? choosePartner(s, owned, partnerId) : undefined,
+      enemies: node ? node.enemies : escort ? operations[operation].enemies : undefined,
       auto: flight ? query.get('mode') === 'flight' && query.get('auto') === '1' : auto,
       quality,
       muted,
@@ -819,30 +942,15 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
           if (finished) flightResults(s, match);
           return;
         }
-        if (escort) {
-          clearEscortHUD();
-          const report = finished && escortReport(match, fleetStars[operation]);
-          if (finished) {
-            fleetStars[operation] = report.best;
-            xp += report.reward;
-          }
-          save();
-          $('port').hidden = false;
-          renderCards(true);
-          if (finished) escortResults(match, elapsed, report, carrier);
-          return;
-        }
         if (battle) {
-          const trial = finished && evaluateTrial(stageIndex, match, medals[stageIndex]);
-          if (finished) {
-            medals[stageIndex] = trial.best;
-            xp += battleReward[match.result] + trial.bonus;
-            if (match.result === 'win') wins.add(stageIndex);
-          }
-          save();
+          if (escort) clearEscortHUD();
+          settleBattle(match);
           $('port').hidden = false;
           renderCards(true);
-          if (finished) battleResults(s, match, elapsed, carrier, trial);
+          if (!report) return;
+          if (run) expeditionMap(s, run.ally, false, match);
+          else if (escort) escortResults(match, elapsed, report, carrier);
+          else battleResults(s, match, elapsed, carrier, report);
           return;
         }
         const record = finished && manual && (!best[key] || elapsed < best[key]);
@@ -869,7 +977,10 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
     panel.onclick = null;
     $('tryChart').onclick = () => {
       const url = new URL(location.href);
-      url.searchParams.set('mode', flight ? 'flight' : escort ? 'escort' : battle ? 'battle' : mode);
+      url.searchParams.set(
+        'mode',
+        run ? 'expedition' : flight ? 'flight' : escort ? 'escort' : battle ? 'battle' : mode,
+      );
       url.searchParams.set('ship', s.id);
       url.searchParams.set('route', String(route));
       url.searchParams.set('stage', String((escort ? operation : stageIndex) + 1));
@@ -889,5 +1000,6 @@ if (query.get('mode') === 'flight') {
   const carrier = current.type === 'CV' ? current : BY_ID.akagi;
   if (query.has('play')) sail({ carrier, flight: true, limited: true });
   else chooseCarrier(carrier);
-} else if (query.has('play')) sail();
+} else if (query.get('mode') === 'expedition') expeditionMap(current, partnerId, query.has('play'));
+else if (query.has('play')) sail();
 else if (mode === 'escort' && query.has('brief')) prepareEscort();

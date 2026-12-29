@@ -191,15 +191,48 @@ function wake(g, b, half, time) {
   g.restore();
 }
 
-function turret(g, y, yaw, type, triple) {
+// Use the same pair of finishes as the 3D miniatures, with fewer, wider
+// bands so the motifs still read at tactical chart scale.
+const indigo = { hull: '#142e59', deck: '#29457e', edge: '#ffd067', steel: '#4267a1' };
+const frost = { hull: '#166681', deck: '#e1f5f7', edge: '#56b4bd', steel: '#9fd9e6' };
+
+function deckInlay(g, half, finish) {
+  // The caller leaves either the hull or the flight-deck outline current.
+  g.save();
+  g.clip();
+  for (const side of sides) {
+    const x = side * half;
+    if (finish === indigo) {
+      for (const offset of [0.68, 0.49]) {
+        g.beginPath();
+        g.moveTo(x * offset, -32);
+        for (let y = -32; y < 32; y += 8) {
+          const bend = offset + (y % 16 ? -0.25 : 0.25);
+          g.bezierCurveTo(x * bend, y + 2, x * bend, y + 6, x * offset, y + 8);
+        }
+        g.strokeStyle = offset > 0.5 ? finish.edge : '#619dd3';
+        g.lineWidth = offset > 0.5 ? 0.9 : 0.52;
+        g.stroke();
+      }
+    } else {
+      for (let y = -33; y < 31; y += 16) {
+        line(g, x * 0.28, y, x * 1.12, y + 7, 4, finish.edge);
+        line(g, x * 1.12, y + 7, x * 0.28, y + 16, 1.8, finish.hull);
+      }
+    }
+  }
+  g.restore();
+}
+
+function turret(g, y, yaw, type, triple, finish) {
   g.save();
   g.translate(0, y);
   g.rotate(yaw);
   const heavy = type === 'BB';
   const r = heavy ? 3.5 : 2.65;
   circle(g, 0, 0, r + 0.6, ink);
-  circle(g, 0, 0, r - 0.15, '#99afbf');
-  g.fillStyle = '#586d80';
+  circle(g, 0, 0, r - 0.15, finish?.edge ?? '#99afbf');
+  g.fillStyle = finish?.steel ?? '#586d80';
   g.fillRect(-r * 0.86, -r * 0.72, r * 1.72, r * 1.38);
   line(g, -r * 0.9, -r * 0.6, r * 0.9, -r * 0.6, 1, foam);
   for (const x of triple ? [-1.7, 0, 1.7] : [-1, 1]) {
@@ -209,15 +242,20 @@ function turret(g, y, yaw, type, triple) {
   g.restore();
 }
 
-function flightDeck(g, half, tint) {
-  g.fillStyle = '#304253';
+function flightDeck(g, half, tint, finish) {
+  g.fillStyle = finish?.edge ?? '#304253';
   g.fillRect(-half - 1, -30, half * 2 + 2, 60);
-  g.fillStyle = '#af9068';
+  g.fillStyle = finish === frost ? '#79a8b9' : (finish?.deck ?? '#af9068');
   g.fillRect(-half, -29, half * 2, 57);
-  for (let x = -half; x < half; x += 2) line(g, x, -29, x, 28, 0.55, '#674c3b8c');
+  if (finish) {
+    g.beginPath();
+    g.rect(-half, -29, half * 2, 57);
+    deckInlay(g, half, finish);
+  }
+  for (let x = -half; x < half; x += 2) line(g, x, -29, x, 28, 0.55, finish ? '#183c5b40' : '#674c3b8c');
   for (const side of sides) line(g, side * (half - 1), -28, side * (half - 1), 27, 0.9, foam);
   for (let y = -27; y <= 25; y += 5) line(g, 0, y, 0, y + 2, 0.85, foam);
-  g.strokeStyle = '#644738';
+  g.strokeStyle = finish?.edge ?? '#644738';
   g.lineWidth = 0.65;
   for (const y of [-20, -4, 15]) g.strokeRect(-4.6, y, 9.2, 7);
   for (let y = 14; y < 24; y += 2) line(g, -7, y, 7, y, 0.55, ink);
@@ -230,7 +268,8 @@ function flightDeck(g, half, tint) {
   circle(g, half, -4, 1.6, ink);
 }
 
-export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0) {
+export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0, livery = 'standard') {
+  const finish = livery === 'indigo' ? indigo : livery === 'frost' ? frost : null;
   const type = spec.type;
   const { half, size, turrets, stacks, triple } = decks[spec.id] || classes[type];
   g.save();
@@ -261,24 +300,25 @@ export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0)
   g.stroke();
   g.restore();
   const deck = g.createLinearGradient(-half, 0, half, 0);
-  deck.addColorStop(0, '#72899a');
-  deck.addColorStop(0.24, type === 'DD' ? '#9eb3bb' : '#e5c59c');
-  deck.addColorStop(1, type === 'DD' ? '#607685' : '#93744f');
+  deck.addColorStop(0, finish?.hull ?? '#72899a');
+  deck.addColorStop(0.24, finish?.deck ?? (type === 'DD' ? '#9eb3bb' : '#e5c59c'));
+  deck.addColorStop(1, finish?.hull ?? (type === 'DD' ? '#607685' : '#93744f'));
   g.fillStyle = deck;
   g.fill();
   g.lineWidth = 1.2;
-  g.strokeStyle = '#e5f8f8';
+  g.strokeStyle = finish?.edge ?? '#e5f8f8';
   g.stroke();
   if (type === 'CV') {
     g.save();
     if (spec.id === 'akagi' || spec.id === 'hiryu') g.scale(-1, 1);
-    flightDeck(g, half, tint);
+    flightDeck(g, half, tint, finish);
     g.restore();
   } else {
+    if (finish) deckInlay(g, half, finish);
     const w = half * 0.62;
     g.fillStyle = ink;
     g.fillRect(-w, -9, 2 * w, 21);
-    g.fillStyle = '#7191a4';
+    g.fillStyle = finish?.steel ?? '#7191a4';
     g.fillRect(-w, -8, 2 * w, 19);
     for (const side of sides) {
       for (let y = -9; y <= 10; y += 5) circle(g, side * (half - 1.5), y, 1.25, ink);
@@ -286,7 +326,7 @@ export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0)
     }
     for (const y of stacks || (type === 'BB' ? [4] : [1, 8])) {
       const r = type === 'BB' ? 3.3 : stacks?.length > 2 ? 1.9 : 2.4;
-      circle(g, 0, y, r, '#c8dbe3');
+      circle(g, 0, y, r, finish?.edge ?? '#c8dbe3');
       circle(g, 0, y, r - 0.75, '#142437');
     }
     if (triple) {
@@ -302,7 +342,7 @@ export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0)
     for (const y of turrets) {
       const rest = y > 0 ? Math.PI : 0;
       // Avoid training barrels through the bridge when chasing bow-on.
-      turret(g, y, target && canBear(aim, y) ? aim : rest, type, triple);
+      turret(g, y, target && canBear(aim, y) ? aim : rest, type, triple, finish);
     }
     g.fillStyle = '#324555';
     g.fillRect(-w, -9, w * 2, 6);

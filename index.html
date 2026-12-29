@@ -6,7 +6,7 @@
     <title>蒼海艦誌｜免費 3D 海戰遊戲、航母試飛與台灣環島｜SecTools.tw</title>
     <meta
       name="description"
-      content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰單艦戰，或指揮僚艦參加 2 對 2 護航演習。支援自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
+      content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰單艦戰、雙艦護航與群島遠征，選擇航線、改裝和解鎖艦艇塗裝。支援自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
     />
     <meta name="theme-color" content="#101e2b" />
     <link rel="icon" href="crest.svg" />
@@ -38,7 +38,7 @@
         "gamePlatform": "Web browser",
         "playMode": "https://schema.org/SinglePlayer",
         "genre": ["海戰遊戲", "航海模擬"],
-        "description": "駕駛日本艦艇與電腦對戰，編組雙艦挑戰四場護航演習，從航空母艦試飛，或在臺灣海岸觀光。",
+        "description": "駕駛日本艦艇與電腦對戰，編組雙艦挑戰護航演習與群島遠征，從航空母艦試飛，或在臺灣海岸觀光。",
         "image": "https://ship.sectools.tw/art/DD.webp",
         "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
       }
@@ -49,7 +49,8 @@
     <link rel="stylesheet" href="bridge.css?v=flight2" />
     <link rel="stylesheet" href="combat.css?v=salvo1" />
     <link rel="stylesheet" href="escort.css?v=formation1" />
-    <script defer src="game.js?v=formation1"></script>
+    <link rel="stylesheet" href="expedition.css?v=voyage1" />
+    <script defer src="game.js?v=voyage1"></script>
   <style>
 /* SecTools.tw support */
 .st-support { display: flex; align-items: center; }
@@ -118,6 +119,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
           <div id="playModes" role="group" aria-label="遊戲模式">
             <button data-mode="battle"><i data-icon="duel"></i>單艦戰</button>
             <button data-mode="escort"><i data-icon="formation"></i>艦隊戰</button>
+            <button data-mode="expedition"><i data-icon="compass"></i>遠征</button>
             <button data-mode="tour"><i data-icon="map"></i>臺灣觀光</button>
             <button data-mode="story"><i data-icon="book"></i>艦歷航程</button>
           </div>
@@ -153,11 +155,12 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <div>
           <small>FLEET CHRONICLES</small>
           <h2>蒼海艦誌 · 免費 3D 海戰遊戲</h2>
-          <p>從島風到赤城，沿著四條科技樹收集 24 艘日本艦艇。駕駛驅逐艦扇射魚雷，指揮航母派出艦載機，或在四場海戰演習中挑戰完美閃避。</p>
+          <p>從島風到赤城，沿著四條科技樹收集 24 艘日本艦艇。駕駛驅逐艦扇射魚雷，指揮航母派出艦載機，或在群島遠征裡選擇航線、改裝艦艇並收集專屬塗裝。</p>
           <a href="ships/index.html">查閱艦艇圖鑑與裝備 →</a>
         </div>
         <div>
           <h3>選擇你的航程</h3>
+          <a href="?mode=expedition&amp;ship=akagi&amp;ally=takao">群島遠征 · 四戰解鎖艦艇塗裝</a>
           <a href="?mode=escort&amp;ship=akagi&amp;stage=1&amp;ally=takao&amp;auto=1&amp;play">赤城與高雄 · 雙艦護航演習</a>
           <a href="?mode=battle&amp;ship=shimakaze&amp;stage=1&amp;auto=1&amp;play">島風 · 中途島自動海戰</a>
           <a href="?mode=flight&amp;ship=akagi&amp;play">赤城 · 航母甲板試飛</a>
@@ -173,6 +176,11 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         </div>
       </section>
 </footer>
+    <div id="saveNotice" role="status" hidden>
+      <span></span>
+      <button id="reloadSave">載入最新存檔</button>
+      <button id="hideNotice" aria-label="關閉儲存提示"><i data-icon="cross"></i></button>
+    </div>
     <dialog id="window" aria-labelledby="windowTitle">
       <div class="windowHead">
         <button id="back" aria-label="返回"><i data-icon="left"></i></button>

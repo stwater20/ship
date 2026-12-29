@@ -1065,7 +1065,13 @@ function disposeVessel(group) {
 }
 function selectShip(spec) {
   disposeVessel(model);
-  model = buildVessel(spec.id, spec.type, spec.index, !!session.voyage.flight || !!session.voyage.battle);
+  model = buildVessel(
+    spec.id,
+    spec.type,
+    spec.index,
+    !!session.voyage.flight || !!session.voyage.battle,
+    session.livery,
+  );
   ship.add(model);
   light.position.copy(model.userData.bridgeCam);
 }
@@ -2271,6 +2277,7 @@ function updateActions(dt) {
   const pressed = !!(state.fire || keys.Space || keys.KeyF);
   state.fire = false;
   if (match) {
+    const active = !match.result;
     const events = match.update(
       B,
       dt,
@@ -2279,6 +2286,7 @@ function updateActions(dt) {
       state.boost || state.tapDodge,
       state.special,
     );
+    if (active && match.result) session.onBattleEnd?.(match);
     state.tapDodge = state.special = false;
     if (escortView) {
       escortView.update(dt, camera, B);
@@ -2885,7 +2893,7 @@ export function startGame(options) {
   configureBridge(options, flight);
   skyUniforms.uBattle.value = voyage.battle ? 1 : 0;
   if (voyage.escort) {
-    match = createEscort(options.stageIndex, spec, options.ally, options.enemies);
+    match = createEscort(options.stageIndex, spec, options.ally, options.enemies, options.expedition);
     escortView = createEscortView(THREE, scene, match, waterHeight);
     rivalModel = escortView.models.enemy0;
   } else if (voyage.battle) {

@@ -86,7 +86,14 @@ function flags(shot) {
   return { sourceId, targetId, side, ...attackFlags(shot) };
 }
 
-export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
+export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, expedition = undefined) {
+  // Every leg starts from a snapshot. No damage or elapsed time is written
+  // back to the checkpoint unless the expedition controller commits a win.
+  const mods = new Set(expedition?.mods);
+  const goal = expedition?.goal ?? 'survive';
+  const playerReload = mainWeapons[playerSpec.type].reload * (mods.has('reload') ? 0.8 : 1);
+  const defense = mods.has('armor') ? 0.8 : 1;
+  const allyPower = mods.has('wing') ? 1.3 : 1;
   const [x, z, course, reload, specialEvery] = scenarios[stageIndex];
   const yaw = (course * Math.PI) / 180;
   const dx = Math.sin(yaw),
@@ -96,6 +103,8 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
   const start = hull(lane(0, -18), yaw + 0.48);
   const player = vessel('player', playerSpec, { ...start }, 'enemy0', 0);
   const ally = vessel('ally', allySpec, hull(lane(80, 40), yaw - 0.35), 'enemy0', 1);
+  player.hp = expedition?.playerHP ?? 100;
+  ally.hp = expedition?.allyHP ?? 100;
   const enemies = [
     vessel('enemy0', enemySpecs[0], hull(lane(183, -44), yaw + 0.55), 'player', 2),
     vessel('enemy1', enemySpecs[1], hull(lane(212, 42), yaw - 0.52), 'ally', 3.85),
@@ -118,12 +127,16 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
   const shots = [],
     sorties = [],
     bursts = [];
+  let counterPending = false;
+  let assistOrder = !!expedition;
   let serial = 0,
     held = false;
   const stats = { shots: 0, hits: 0, dodges: 0, skills: 0, damage: 0, perfect: 0, sunk: 0 };
   const skill = SKILLS[playerSpec.type];
   const match = {
     escort: true,
+    expedition,
+    counterattack: false,
     start,
     openingBearing: yaw,
     ally,
@@ -134,13 +147,14 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
     stats,
     targetIndex: 0,
     order: 'focus',
-    timeLeft: 75,
+    autoGuard: false,
+    timeLeft: expedition?.seconds ?? 75,
     result: null,
     skill,
     skillMax: skill.cooldown,
     skillCooldown: 0,
     cooldown: 0,
-    cooldownMax: mainWeapons[playerSpec.type].reload,
+    cooldownMax: playerReload,
     counterLeft: 0,
     broadside: false,
     cover: false,
@@ -205,8 +219,18 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
   }
 
   function toggleOrder() {
-    if (!match.result) match.order = match.order === 'focus' ? 'guard' : 'focus';
+    if (match.result) return match.order;
+    // A direct command overrides assistance for this battle, even if the
+    // player later switches the helm back to autopilot.
+    assistOrder = match.autoGuard = false;
+    match.order = match.order === 'focus' ? 'guard' : 'focus';
     return match.order;
+  }
+
+  function assistWing(auto) {
+    if (!assistOrder) return;
+    match.autoGuard = !!(auto && ally.hp < 50 && incoming(shots, 'ally'));
+    match.order = match.autoGuard ? 'guard' : 'focus';
   }
 
   function autoInput(boat, dt) {
@@ -289,8 +313,9 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
     if (!salvo && (target === player || target === ally)) {
       if (target.boat.speed < 5) damage += 2;
       damage += [0, 1, 1, 2][stageIndex];
+      if (from === enemies[0] && counterPending) damage += 4;
     }
-    if (from === ally && match.order === 'guard') damage = Math.ceil(damage / 2);
+    if (from === ally) damage = Math.round(damage * allyPower * (match.order === 'guard' ? 0.5 : 1));
     const shot = {
       id: ++serial,
       kind,
@@ -321,7 +346,7 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
     if (mine) stats.shots++;
     if (!salvo) {
       from.volleys++;
-      if (mine) match.cooldown = gun.reload;
+      if (mine) match.cooldown = playerReload;
       else from.cooldown = from === ally ? gun.reload : reload;
     }
     shots.push(shot);
@@ -359,7 +384,8 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
         continue;
       }
       const guard = target === ally && match.order === 'guard';
-      const damage = Math.min(target.hp, guard ? Math.ceil(shot.damage / 2) : shot.damage);
+      const armor = shot.side === 'rival' ? defense : 1;
+      const damage = Math.min(target.hp, Math.round(shot.damage * armor * (guard ? 0.5 : 1)));
       target.hp -= damage;
       if (shot.sourceId === 'player') {
         stats.hits++;
@@ -393,14 +419,24 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
       v.cooldown = tick(v.cooldown, dt);
     }
     const events = [];
+    assistWing(auto);
     resolve(dt, events);
     // Resolve every hit first. A lost friendly takes precedence even on
     // the final tick or if the final hostile has also been sunk.
     if (!player.hp || !ally.hp) match.result = 'loss';
-    else if (!match.timeLeft || enemies.every((v) => !v.hp)) match.result = 'win';
+    else if (enemies.every((v) => !v.hp) || (goal === 'leader' && !enemies[0].hp)) match.result = 'win';
+    else if (!match.timeLeft) match.result = goal === 'survive' ? 'win' : 'loss';
     if (match.result) {
       shots.length = sorties.length = bursts.length = 0;
+      assistWing(false);
       return events;
+    }
+    // At half durability the elite flagship brings its next salvo forward
+    // once. This replaces a volley in its cycle, never doubles an attack.
+    const leader = enemies[0];
+    if (expedition?.elite && !match.counterattack && leader.hp > 0 && leader.hp <= 50) {
+      counterPending = match.counterattack = true;
+      leader.cooldown = Math.min(leader.cooldown, 1);
     }
     if (!match.rivalHP) selectTarget();
     sight();
@@ -423,11 +459,17 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs) {
     if (!ally.cooldown) launch(ally, events, (ally.volleys + 1) % 5 === 0);
     for (const [index, v] of enemies.entries()) {
       if (!v.hp) continue;
-      if (v.cooldown < 1.5) {
+      const counter = v === leader && counterPending;
+      if (counter) v.targetId = 'player';
+      else if (v.cooldown < 1.5) {
         v.targetId = (Math.floor(v.volleys / 3) + index) % 2 ? 'ally' : 'player';
       }
-      if (!v.cooldown) launch(v, events, (v.volleys + 1) % specialEvery === 0);
+      if (!v.cooldown) {
+        launch(v, events, counter || (v.volleys + 1) % specialEvery === 0);
+        if (counter) counterPending = false;
+      }
     }
+    assistWing(auto);
     return events;
   }
 

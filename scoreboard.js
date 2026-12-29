@@ -1,4 +1,4 @@
-import { escortHUD, escortSummary } from './escort-hud.js';
+import { escortHUD, escortSummary, missionOrder } from './escort-hud.js';
 import { SKILLS } from './duel.js';
 import { trials } from './battle-records.js';
 import { icon } from './icons.js';
@@ -104,10 +104,11 @@ export function updateDuelHUD(m, touch, boat) {
   reload('skill', m.skillCooldown, m.skillMax, m.result);
 }
 export function stageSummary({ stage, ship, opponent, stageIndex }, match) {
-  if (match.escort) return escortSummary(match);
+  if (match.escort) return escortSummary(match, stage);
   return `${stage.name} · ${stage.date}\n${stage.intro}\n\n本關目標　${trials[stageIndex].goal}\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n${match.skill.name}（E）　${match.skill.desc}\n${ship.type === 'CV' ? '加速至約 16 節可提高機隊傷害。' : '約 16 節可加 3 點傷害，敵艦在左右舷 60° 至 120° 可再加 2 點。'}\n命中前 0.2 秒閃避，接著 4 秒內反擊可加 3 點傷害。\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
 }
 export function battleGuide(auto, touch, match) {
+  if (match?.expedition) return missionOrder(match) + (touch ? '' : '　·　R 換目標　V 切換防守');
   if (match?.escort)
     return touch ? '點敵艦標記鎖定 · 僚艦可切換防守' : '兩艦存活 75 秒　·　R 切換目標　·　V 集火或防守';
   const attack = match?.playerSpec?.type === 'CV' ? '派機' : '開砲';
@@ -116,10 +117,15 @@ export function battleGuide(auto, touch, match) {
     ? '拖曳操艦 · 長按' + attack + ' · 亮起時閃避'
     : 'W / S 換檔　A / D 轉舵　F ' + attack + '　E 戰技　Shift 閃避';
 }
+const counters = new WeakSet();
 const banners = new WeakMap();
 export function hitNotice(e, toast, match) {
   if (match?.escort) {
     if (e.lost) return;
+    if (match.counterattack && !counters.has(match) && !match.result) {
+      counters.add(match);
+      return toast('大和反擊 · 準備閃避', '', 'hot', 1800);
+    }
     if (e.sunk && e.targetId?.startsWith('enemy')) {
       const lost = match.enemies[Number(e.targetId.slice(-1))];
       return toast('擊沉 ' + lost.spec.name, '', 'cyan', 1350);
