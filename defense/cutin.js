@@ -40,7 +40,7 @@ export function createCutin(root, finish) {
       get('#specialShip').textContent = ship.name + '　/　' + ship.roman;
       get('#specialTitle').textContent = modern ? '垂直齊射' : '彈幕齊射';
       get('#specialTargets').textContent =
-        (modern ? 'VLS' : '全艦主砲') + '　·　鎖定 ' + String(count).padStart(2, '0') + ' 架';
+        (modern ? 'VLS' : '全艦主砲') + '　·　鎖定 ' + String(count).padStart(2, '0') + ' 個目標';
       root.hidden = false;
       root.focus({ preventScroll: true });
       timer = setTimeout(skip, 2050);
