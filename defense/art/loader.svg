@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold">
+      <stop stop-color="#b55316"/><stop offset=".12" stop-color="#f79716"/><stop offset=".28" stop-color="#ffdc55"/>
+      <stop offset=".41" stop-color="#fff8b3"/><stop offset=".54" stop-color="#ffdd60"/><stop offset=".72" stop-color="#ea8f1a"/>
+      <stop offset=".9" stop-color="#9c4618"/><stop offset="1" stop-color="#ffb135"/>
+    </linearGradient>
+    <linearGradient id="copper">
+      <stop stop-color="#9d3822"/><stop offset=".23" stop-color="#ff8940"/><stop offset=".42" stop-color="#ffdfa0"/>
+      <stop offset=".7" stop-color="#e76b2a"/><stop offset=".9" stop-color="#9e361e"/><stop offset="1" stop-color="#fa8641"/>
+    </linearGradient>
+    <linearGradient id="cap">
+      <stop stop-color="#486184"/><stop offset=".4" stop-color="#faffe3"/><stop offset=".7" stop-color="#7f9bbb"/><stop offset="1" stop-color="#324b77"/>
+    </linearGradient>
+    <g id="round" stroke="#151b2d">
+      <path d="M0 0Q8 9 8 21V30L10 35 11 68 10 70 12 72V75Q0 79 -12 75V72L-10 70 -11 68 -10 35 -8 30V21Q-8 9 0 0Z" fill="url(#gold)" stroke-width="2.6"/>
+      <path d="M0 0Q8 9 8 21V30Q0 32 -8 30V21Q-8 9 0 0Z" fill="url(#copper)" stroke-width="1.8"/>
+      <path d="M0 .9Q3.3 5 4.8 9Q1 10 -4.8 9Q-3.3 5 0 .9Z" fill="url(#cap)" stroke-width="1.1"/>
+      <path d="M-8 22Q0 24 8 22V27Q0 29 -8 27Z" fill="url(#gold)" stroke-width="1"/>
+      <path d="M-9 34Q0 36 9 34L10 37Q0 40 -10 37Z" fill="#fff393" stroke="#9a4c21" stroke-width=".9"/>
+      <path d="M-10.6 63Q0 65 10.6 63L11 68Q0 70 -11 68Z" fill="url(#copper)" stroke-width="1.3"/>
+      <path d="M-11 71Q0 73 11 71" stroke-width="1.8"/>
+      <path d="M-10 73Q0 75 10 73M-5 39 -5.6 58M-3 12 -4 20" stroke="#fffdb2" stroke-width="1.5"/>
+      <path d="M6.7 41V59" stroke="#ffce46" stroke-width="1"/>
+    </g>
+  </defs>
+  <g transform="rotate(21 50 50)">
+    <use href="#round" transform="translate(25 15) scale(.94 .87)"/>
+    <use href="#round" transform="translate(75 15) scale(.94 .87)"/>
+    <path d="M13 48Q27 53 38 48H63Q75 53 87 48L88 59Q75 65 63 59H37Q25 65 12 59Z" fill="#455478" stroke="#0d1c35" stroke-width="2.5"/>
+    <path d="M14 51Q25 55 36 51M64 51Q75 55 86 51" stroke="#a9c3e0" stroke-width="2.4"/>
+    <path d="M19 56H28M69 56H78" stroke="#18283f" stroke-width="2.3"/>
+    <use href="#round" transform="translate(50 3) scale(1.21 1.17)"/>
+  </g>
+  <path d="M83 6 85 13 92 15 85 17 83 24 81 17 74 15 81 13Z" fill="#ffe58b"/>
+  <path d="M83 10V20M78 15H88" stroke="#fffce3" stroke-width="1.6"/>
+</svg>

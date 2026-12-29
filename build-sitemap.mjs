@@ -5,6 +5,7 @@ const root = 'https://ship.sectools.tw/';
 const paths = [
   '',
   'ships/',
+  'defense/',
   'coast/',
   'coast/keelung/',
   'coast/kaohsiung/',

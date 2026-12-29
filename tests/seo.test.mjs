@@ -10,6 +10,7 @@ const read = (path) => readFileSync(local(path), 'utf8');
 const pages = [
   '',
   'ships/',
+  'defense/',
   'coast/',
   'coast/keelung/',
   'coast/kaohsiung/',
@@ -47,6 +48,7 @@ test('Sitemap includes every canonical game, catalogue, ship and coast page', ()
 
 test('All local assets and links resolve and ships are discoverable without JavaScript', () => {
   assert.ok(htmlFor('').includes('href="ships/index.html"'));
+  assert.ok(htmlFor('').includes('href="defense/"'));
   const index = htmlFor('ships/');
   for (const path of pages) {
     for (const [, link] of htmlFor(path).matchAll(/\b(?:href|src)="([^"]+)"/g)) {

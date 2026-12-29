@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#47658c"/><stop offset=".18" stop-color="#a9def2"/><stop offset=".33" stop-color="#5798bb"/>
+      <stop offset=".61" stop-color="#22446b"/><stop offset=".85" stop-color="#367599"/><stop offset="1" stop-color="#abefff"/>
+    </linearGradient>
+    <linearGradient id="mesh" x2=".42" y2="1">
+      <stop stop-color="#1379a6"/><stop offset=".39" stop-color="#0b415f"/><stop offset=".79" stop-color="#047d99"/><stop offset="1" stop-color="#3decfa"/>
+    </linearGradient>
+    <linearGradient id="bowl" x2=".1" y2="1">
+      <stop stop-color="#c0effb"/><stop offset=".28" stop-color="#619ac6"/><stop offset=".7" stop-color="#1c476e"/><stop offset="1" stop-color="#387598"/>
+    </linearGradient>
+    <linearGradient id="wave" x2=".67" y2="1">
+      <stop stop-color="#dcfff8"/><stop offset=".45" stop-color="#64fffc"/><stop offset="1" stop-color="#0fc6f9"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#081a33" stroke-width="2.6">
+    <path d="M20 82V89C22 98 69 99 73 89V82" fill="#20426e"/>
+    <ellipse cx="46" cy="83" rx="27" ry="7.5" fill="#83c6e4"/>
+    <path d="M25 76V85Q45 93 66 85V76" fill="url(#steel)" stroke-width="1.8"/>
+    <ellipse cx="45.5" cy="76" rx="20.5" ry="5.7" fill="#aacada" stroke-width="1.7"/>
+    <path d="M36 61 31 76Q42 82 59 77L52 61Z" fill="url(#steel)"/>
+    <path d="M24 55 21 63 36 75 51 66 53 56Z" fill="#5378a1"/>
+    <path d="M26 80Q43 87 65 81" stroke="#45faff" stroke-width="1.9"/>
+    <circle cx="30" cy="63" r="10" fill="#6aacc9"/>
+    <circle cx="30" cy="63" r="5.3" fill="#0b4766" stroke-width="1.7"/>
+    <circle cx="30" cy="63" r="2.4" fill="#52e9ee" stroke="none"/>
+    <g transform="translate(39 40) rotate(40)">
+      <path d="M-38 0Q-33 27 -8 32L8 32Q32 26 38 0Z" fill="url(#bowl)"/>
+      <path d="M-26 7Q-19 27 -9 31M-12 11 -5 31M4 13 4 31M21 9Q16 24 10 30" stroke="#173459" stroke-width="2.2"/>
+      <path d="M-23 9Q-16 25 -10 29M-10 11 -4 30M6 13 6 29" stroke="#9bcce5" stroke-width="1.2"/>
+      <ellipse rx="39" ry="16" fill="#87f8fd"/>
+      <ellipse rx="36.5" ry="13.5" fill="url(#mesh)" stroke="#112b51" stroke-width="1.6"/>
+      <path d="M-31-6Q-26 0 -31 6M-23-10Q-18 0 -23 10M-14-12Q-11 0 -14 12M-5-13 -4 13M5-13 4 13M14-12Q11 0 14 12M23-10Q18 0 23 10M31-6Q26 0 31 6M-33-4Q0-12 33-4M-36 0H36M-33 4Q0 12 33 4" stroke="#66eaff" stroke-width="1.15"/>
+      <path d="M-36-3Q-23-15 -6-14M8 14Q27 13 34 6" stroke="#ddfffa" stroke-width="2.2"/>
+      <path d="M-25 7 0-22 25 7M0 8V-23" stroke-width="4"/>
+      <path d="M-25 7 0-22 25 7M0 8V-23" stroke="#d0f4ff" stroke-width="1.65"/>
+      <path d="M-5-27H5L4-17H-4Z" fill="url(#steel)" stroke-width="2"/>
+      <ellipse cy="-27" rx="5" ry="2.7" fill="#b4ffff" stroke="#105976" stroke-width="1.5"/>
+    </g>
+  </g>
+  <g transform="translate(67 31) rotate(35) scale(.88)">
+    <path d="M-8-9Q0-15 8-9M-14-16Q0-26 14-16M-20-23Q0-37 20-23" stroke="#0d456c" stroke-width="6.4"/>
+    <path d="M-8-9Q0-15 8-9M-14-16Q0-26 14-16M-20-23Q0-37 20-23" stroke="url(#wave)" stroke-width="4"/>
+  </g>
+</svg>
