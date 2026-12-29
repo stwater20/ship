@@ -155,7 +155,6 @@ h3 { font-size: 17px; font-weight: 600; line-height: 1.44 }
 [data-kind=計畫] { background: #c5b2ff1c; color: #d4c3ff }
 [data-kind=評估] { background: #69b4f71f; color: #a9d6ff }
 .source { text-align: center; padding: 11px 2px; color: #a5dcff; font-size: 14px }
-.source::after { content: ' ↗' }
 .source:hover, #reset:hover { text-decoration: underline; text-underline-offset: 4px }
 #empty { padding: 54px 20px; text-align: center; color: var(--muted) }
 #empty p { margin-top: 9px }

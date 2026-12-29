@@ -52,6 +52,11 @@ test('Sitemap includes every canonical game, catalogue, ship and coast page', ()
 test('All local assets and links resolve and ships are discoverable without JavaScript', () => {
   assert.ok(htmlFor('').includes('href="ships/index.html"'));
   assert.ok(htmlFor('').includes('href="defense/"'));
+  assert.ok(htmlFor('').includes('href="fleet/"'));
+  for (const path of ['defense/', 'defense/history/', 'defense/air/', 'fleet/']) {
+    assert.doesNotMatch(htmlFor(path), /↗/);
+  }
+  assert.doesNotMatch(read('defense/air/archive.css'), /↗/);
   const index = htmlFor('ships/');
   for (const path of pages) {
     for (const [, link] of htmlFor(path).matchAll(/\b(?:href|src)="([^"]+)"/g)) {
