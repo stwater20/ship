@@ -1,5 +1,7 @@
 import { icon } from '../icons.js';
 import { BY_ID } from '../fleet.js';
+import { exchange } from './sortie-fx.js?v=2';
+import { paintScene, paintShips } from './scenes.js?v=2';
 import {
   SAVE,
   hulls,
@@ -80,6 +82,10 @@ function top() {
     .map(([id, name, label]) => button('tab:' + id, icon(name) + label, tab === id ? 'on' : '', !!b))
     .join('');
 }
+function miniature(id, options = '') {
+  const tune = g.ships[id]?.tune || 0;
+  return `<canvas aria-hidden="true" width="240" height="132" data-ship="${id}" data-tune="${tune}" ${options}></canvas>`;
+}
 function card(id, pick = 'detail', slot = -1) {
   const s = BY_ID[id],
     h = g.ships[id],
@@ -96,9 +102,8 @@ function card(id, pick = 'detail', slot = -1) {
           : null;
   return button(
     pick + ':' + id,
-    '<span class="art"><img src="../' +
-      s.art +
-      '" alt="" loading="lazy">' +
+    '<span class="art">' +
+      miniature(id) +
       (badges ? '<em>' + badges + '</em>' : '') +
       '<span class="legend">' +
       icon(s.type) +
@@ -120,11 +125,32 @@ function team() {
 function heading(text, other = '') {
   return '<div class="row"><h2>' + text + '</h2>' + other + '</div>';
 }
+let preview = 0;
+function vesselLabel() {
+  const id = g.team[preview];
+  return (
+    (preview ? '第 ' + (preview + 1) + ' 艦' : '旗艦') + '　' + BY_ID[id].name + '　Lv.' + level(g.ships[id])
+  );
+}
+function berth() {
+  const id = g.team[preview];
+  return `<div class="berth">
+      <canvas aria-hidden="true" class="scenery" data-id="${id}" data-tune="${g.ships[id].tune}"></canvas>
+      <canvas aria-hidden="true" class="pier" width="130" height="86"></canvas>
+      <div class="berth-controls">
+        <button data-act="preview:-1" aria-label="展示上一艘">${icon('left')}</button>
+        <button id="vessel" data-act="detail:${id}" aria-live="polite">${vesselLabel()}</button>
+        <button data-act="preview:1" aria-label="展示下一艘">${icon('right')}</button>
+      </div>
+    </div>`;
+}
 function home() {
   const n = next(),
     s = BY_ID[prizes[n]];
   return (
-    '<section class="harbor"><div class="frame"><div class="hero"><div class="eyebrow"><i></i> 第 ' +
+    '<section class="harbor">' +
+    berth() +
+    '<div class="frame"><div class="hero"><div class="eyebrow"><i></i> 第 ' +
     pad(n + 1) +
     ' 海域　/　20</div><h2>' +
     zone(n).split('・')[0] +
@@ -206,9 +232,8 @@ function map() {
       .map((id, n) =>
         button(
           'sail:' + n,
-          '<img src="../' +
-            BY_ID[id].art +
-            '" alt=""><span><small>' +
+          miniature(id, 'data-region="' + Math.floor(n / 4) + '"') +
+            '<span><small>' +
             pad(n + 1) +
             '　' +
             (n < g.cleared ? '已通過' : n > g.cleared ? '未開放' : '可出擊') +
@@ -227,13 +252,16 @@ function map() {
   );
 }
 function render() {
+  if (tab !== 'home') preview = 0;
   top();
   $('page').className = tab === 'home' ? '' : 'frame sub';
   $('page').innerHTML = { home, collection, fleet: organize, map }[tab]();
+  paintScene($('page'));
 }
 const modal = $('modal');
 function show(html, wide = false) {
   $('sheet').innerHTML = html;
+  paintShips($('sheet'));
   modal.classList.toggle('wide', wide);
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
@@ -333,7 +361,7 @@ function meter(name, n, max) {
 }
 function drawBattle(message = '') {
   top();
-  $('page').className = 'frame sub';
+  $('page').className = 'frame sub exercise';
   $('page').innerHTML =
     heading(
       zone(b.n),
@@ -345,26 +373,30 @@ function drawBattle(message = '') {
     '<div class="board"><div class="meters">' +
     meter('第一艦隊', b.hp, b.max) +
     meter('演習對手', b.hull, b.target) +
-    '</div><div class="duel">' +
+    '</div><div class="duel"><canvas aria-hidden="true" class="scenery" data-region="' +
+    Math.floor(b.n / 4) +
+    '"></canvas>' +
     b.actors
       .map(
         (a, i) =>
-          '<div class="unit" style="--i:' +
+          '<div class="unit vessel-' +
           i +
-          '"><img src="../' +
-          BY_ID[a.id].art +
-          '" alt="">' +
+          '" style="--i:' +
+          i +
+          '">' +
+          miniature(a.id, 'data-open') +
+          '<span>' +
           BY_ID[a.id].name +
-          '<small>' +
+          '</span><small>' +
           kit[g.ships[a.id].gear][0] +
           '</small></div>',
       )
       .join('') +
-    '<div class="rival"><img src="../' +
-    BY_ID[prizes[b.n]].art +
-    '" alt="">' +
+    '<div class="rival">' +
+    miniature(prizes[b.n], 'data-open data-flip') +
+    '<span>' +
     BY_ID[prizes[b.n]].name +
-    '演習隊</div></div><div class="broadcast" role="status">' +
+    '演習隊</span></div></div><div class="broadcast" role="status">' +
     (message || '下一波　' + danger[b.threat]) +
     '</div></div><div class="row command"><h3>艦隊指令</h3>' +
     button('auto', auto ? '停止自動' : '自動指揮', auto ? 'on' : '') +
@@ -380,6 +412,7 @@ function drawBattle(message = '') {
       )
       .join('') +
     '</div><p>金框為建議指令。六回合內讓對方耐久歸零，完成演習。</p>';
+  paintScene($('page'));
 }
 let autoTimer;
 function choose(i) {
@@ -405,57 +438,15 @@ function choose(i) {
   );
   b.round = round;
   const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : auto ? 830 : 1450;
-  const field = document.querySelector('.duel'),
-    box = field.getBoundingClientRect(),
-    end = field.querySelector('.rival').getBoundingClientRect();
-  for (const [j, unit] of field.querySelectorAll('.unit').entries()) {
-    const carrier = b.actors[j].type === 'CV',
-      r = unit.getBoundingClientRect();
-    const x = r.right - box.left - 18,
-      y = r.top - box.top + 17,
-      dx = end.left - box.left - x + 30,
-      dy = end.top - box.top - y + end.height * 0.37;
-    const t = (x, y, a = 0) => 'translate(' + x + 'px,' + y + 'px) rotate(' + a + 'deg)';
-    for (let k = -1; k <= (carrier ? 1 : 0); k++) {
-      const p = document.createElement(carrier ? 'img' : 'span');
-      p.className = carrier ? 'wing' : 'shell';
-      if (carrier) {
-        p.src = '../defense/art/fighter.webp';
-        p.alt = '艦載機隊';
-      }
-      field.appendChild(p);
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const travel = carrier
-        ? [
-            { transform: t(x, y, 90), opacity: 0 },
-            {
-              transform: t(x + dx * 0.36, y + dy * 0.36 + k * 20 - 16, 90 + angle),
-              opacity: 1,
-              offset: 0.28,
-            },
-            { transform: t(x + dx, y + dy + k * 17, 90 + angle), opacity: 1, offset: 0.57 },
-            { transform: t(x + dx * 0.74, y + dy * 0.8 + k * 18 + 39, 260), opacity: 1, offset: 0.75 },
-            { transform: t(x, y, 270 + angle), opacity: 0 },
-          ]
-        : [
-            { transform: t(x, y, angle), opacity: 1 },
-            { transform: t(x + dx * 0.5, y + dy * 0.5 - 23 + k * 7, angle) },
-            { transform: t(x + dx, y + dy, angle), opacity: 0.6 },
-          ];
-      if (!speed) continue;
-      p.animate(travel, {
-        duration: speed * (carrier ? 0.87 : 0.42),
-        delay: speed * (0.02 * j + 0.04 * (k + 1)),
-      });
-    }
-  }
+  const field = document.querySelector('.duel');
+  exchange(field, b.actors, g.ships, prizes[b.n], result.incoming, speed);
   if (result.support) {
-    const s = BY_ID[result.support],
-      img = document.createElement('img');
-    img.className = 'reinforce';
-    img.src = '../' + s.art;
-    img.alt = s.name + '支援';
-    field.appendChild(img);
+    field.insertAdjacentHTML(
+      'beforeend',
+      '<div class="reinforce">' + miniature(result.support, 'data-open') + '</div>',
+    );
+    const img = field.querySelector('.reinforce');
+    paintShips(img);
     img.animate(
       [
         { transform: 'translateY(50%)', opacity: 0 },
@@ -466,38 +457,6 @@ function choose(i) {
       { duration: speed },
     );
   }
-  if (result.incoming)
-    for (const [i, unit] of field.querySelectorAll('.unit').entries()) {
-      const r = unit.getBoundingClientRect(),
-        retaliation = document.createElement('span');
-      retaliation.className = 'shell hostile';
-      field.appendChild(retaliation);
-      const dx = r.left - end.left + 26,
-        dy = r.top - end.top - 30;
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const x = end.left - box.left + 10,
-        y = end.top - box.top + 46;
-      retaliation.animate(
-        [
-          { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + angle + 'deg)', opacity: 1 },
-          {
-            transform: 'translate(' + (dx + x) + 'px,' + (dy + y) + 'px) rotate(' + angle + 'deg)',
-            opacity: 1,
-          },
-        ],
-        { duration: speed * 0.24, delay: speed * (0.63 + 0.022 * i) },
-      );
-      unit.animate([{ filter: 'none' }, { filter: 'brightness(1.65)' }, { filter: 'none' }], {
-        duration: speed * 0.12,
-        delay: speed * 0.84,
-      });
-    }
-  field
-    .querySelector('.rival')
-    .animate(
-      [{ filter: 'none' }, { filter: 'brightness(2.4) drop-shadow(0 0 28px orange)' }, { filter: 'none' }],
-      { duration: speed * 0.29, delay: speed * 0.47 },
-    );
   finish = () => {
     locked = false;
     finish = null;
@@ -590,6 +549,16 @@ document.addEventListener('click', (e) => {
     render();
   }
   if (key === 'detail') details(id);
+  if (key === 'preview') {
+    preview = (preview + Number(id) + g.team.length) % g.team.length;
+    const shown = g.team[preview];
+    const canvas = document.querySelector('.berth .scenery');
+    canvas.dataset.id = shown;
+    canvas.dataset.tune = g.ships[shown].tune;
+    canvas.dispatchEvent(new Event('preview'));
+    $('vessel').textContent = vesselLabel();
+    $('vessel').dataset.act = 'detail:' + shown;
+  }
   if (key === 'gear' || key === 'tune') {
     if (key === 'gear' ? equip(g, id, extra) : refit(g, id)) {
       save();
@@ -643,6 +612,7 @@ document.addEventListener('click', (e) => {
     notify(BY_ID[extra].name + ' 已編入第一艦隊');
   }
   if (key === 'sail') {
+    preview = 0;
     b = sortie(g, Number(id));
     if (!b) return;
     modal.close();
