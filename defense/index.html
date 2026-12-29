@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>蒼海防線｜戰艦掛機防衛遊戲・擊落無人機升級裝備｜SecTools.tw</title>
+    <meta
+      name="description"
+      content="免費戰艦掛機防衛遊戲。指揮金剛、長門與大和迎擊六種無人機，升級高射砲、裝填機、雷達與裝甲，挑戰 100 關。支援自動戰鬥、離線收益與手機操作。"
+    />
+    <meta name="theme-color" content="#081e39" />
+    <link rel="icon" href="art/crest.svg" />
+    <link rel="canonical" href="https://ship.sectools.tw/defense/" />
+    <meta property="og:title" content="蒼海防線｜日本戰艦掛機防衛遊戲" />
+    <meta property="og:description" content="從金剛出航，擊落無人機賺取金幣，強化裝備，解鎖長門與大和。" />
+    <meta property="og:url" content="https://ship.sectools.tw/defense/" />
+    <meta property="og:image" content="https://ship.sectools.tw/defense/art/cover.jpg" />
+    <meta property="og:image:alt" content="蒼海防線的金剛戰艦在夕照下迎擊機群" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "蒼海防線",
+        "alternateName": "Fleet Defense",
+        "url": "https://ship.sectools.tw/defense/",
+        "inLanguage": "zh-Hant-TW",
+        "applicationCategory": "GameApplication",
+        "isAccessibleForFree": true,
+        "gamePlatform": "Web browser",
+        "playMode": "https://schema.org/SinglePlayer",
+        "genre": ["掛機遊戲", "防衛遊戲"],
+        "description": "以二戰日本戰列艦為原型的架空防衛遊戲。自動擊落無人機賺取金幣，升級裝備並挑戰 100 關。",
+        "image": "https://ship.sectools.tw/defense/art/cover.jpg",
+        "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
+      }
+    </script>
+    <link rel="preload" href="art/sunset.webp" as="image" />
+    <link rel="preload" href="art/kongo.webp" as="image" />
+    <link rel="stylesheet" href="game.css?v=4" />
+    <script type="module" src="app.js?v=3"></script>
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="battle" aria-label="戰艦自動迎擊無人機。可點選目標集火，或按空白鍵使用彈幕齊射。"></canvas>
+      <div id="vignette"></div>
+      <header>
+        <div class="identity">
+          <a class="emblem" href="../" title="返回蒼海艦誌母港" aria-label="返回母港"
+            ><img src="art/crest.svg" alt=""
+          /></a>
+          <h1>蒼海防線<small>FLEET DEFENSE</small></h1>
+          <button class="info" id="help" aria-label="遊戲說明" title="遊戲說明">?</button>
+        </div>
+        <button id="stage" title="關卡記錄與無人機圖鑑" aria-label="關卡記錄與無人機圖鑑">
+          <div class="mission">
+            <strong id="wave">第 01 關</strong><b id="location">晨曦海峽</b><i data-icon="down"></i>
+          </div>
+          <div class="track">
+            <div class="bar"><div id="progress"></div></div>
+            <span id="score">0 / 12</span>
+          </div>
+        </button>
+        <div class="topBtns">
+          <button id="coins" title="金幣與掛機收益">
+            <img src="art/coin.svg" alt="金幣" /><b id="balance">80</b>
+          </button>
+          <button id="speed" class="circle" title="切換戰鬥速度">1×</button>
+          <button id="sound" class="circle" aria-label="開啟音效"><i data-icon="mute"></i></button>
+          <button id="pause" class="circle" aria-label="暫停遊戲" title="暫停遊戲">
+            <i data-icon="pause"></i>
+          </button>
+        </div>
+      </header>
+      <div id="alert" role="status"></div>
+      <div id="toasts" role="status"></div>
+      <div id="phase" hidden><b id="phaseName"></b><span id="phaseBody"></span></div>
+      <div id="console">
+        <div class="readings">
+          <button id="switch" title="更換防衛艦" aria-label="更換防衛艦">
+            <i data-icon="BB"></i><span id="shipName">金剛</span><i data-icon="swap"></i>
+          </button>
+          <div class="life">
+            <i data-icon="shield"></i>
+            <div class="bar"><div id="hull"></div></div>
+            <b id="health">180 / 180</b>
+          </div>
+          <span class="autoFire"><i></i>自動迎擊</span>
+          <button id="auto" role="switch" aria-checked="false">自動升級<span></span></button>
+        </div>
+        <section id="upgrades" aria-label="升級裝備">
+          <button data-slot="0">
+            <img class="tool" src="art/gun.svg" alt="" /><span class="part">高射砲</span>
+          </button>
+          <button data-slot="1">
+            <img class="tool" src="art/loader.svg" alt="" /><span class="part">裝填機</span>
+          </button>
+          <button data-slot="2">
+            <img class="tool" src="art/radar.svg" alt="" /><span class="part">火控雷達</span>
+          </button>
+          <button data-slot="3">
+            <img class="tool" src="art/armor.svg" alt="" /><span class="part">裝甲帶</span>
+          </button>
+        </section>
+        <button id="burst" title="命中所有目標，射速加倍 5 秒 · 空白鍵" aria-label="彈幕齊射">
+          <span class="disc"><img src="art/salvo.svg" alt="" /><b></b></span>
+          <strong>彈幕齊射</strong>
+        </button>
+      </div>
+      <noscript>請啟用 JavaScript 以開始掛機防衛遊戲。</noscript>
+    </main>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="head">
+        <h2 id="heading"></h2>
+        <button class="circle" id="close" aria-label="關閉"><i data-icon="cross"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <footer>
+      <a href="../">蒼海艦誌</a><a href="../ships/">艦艇圖鑑</a><a href="https://sectools.tw/">SecTools.tw</a>
+    </footer>
+  </body>
+</html>

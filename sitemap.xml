@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ship.sectools.tw/</loc></url>
   <url><loc>https://ship.sectools.tw/ships/</loc></url>
+  <url><loc>https://ship.sectools.tw/defense/</loc></url>
   <url><loc>https://ship.sectools.tw/coast/</loc></url>
   <url><loc>https://ship.sectools.tw/coast/keelung/</loc></url>
   <url><loc>https://ship.sectools.tw/coast/kaohsiung/</loc></url>

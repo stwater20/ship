@@ -1,0 +1,28 @@
+/* Leave room in the harbour navigation for both spin-offs. */
+@media (min-width: 781px) and (max-width: 1160px) and (min-aspect-ratio: 1/1) {
+  #port nav {
+    gap: 3px;
+  }
+  #port nav > :is(button, a) {
+    padding-inline: 0.55em;
+    gap: 4px;
+  }
+}
+@media (max-width: 940px) and (min-aspect-ratio: 1/1), (max-width: 545px) {
+  #port nav .icon {
+    display: none;
+  }
+}
+@media (max-width: 545px) {
+  #port nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 1px;
+    justify-content: space-between;
+  }
+  #port nav > :is(button, a) {
+    font-size: clamp(12px, 3.3vw, 14px);
+    padding-inline: 0.32em;
+    white-space: nowrap;
+  }
+}
