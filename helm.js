@@ -49,7 +49,7 @@ export function createHelm() {
   };
 }
 export const gearKeys = { KeyW: 1, ArrowUp: 1, KeyS: -1, ArrowDown: -1, KeyX: 0 };
-export function configureBridge({ voyage, ship }, flight) {
+export function configureBridge({ voyage, ship, stage }, flight) {
   const carrier = voyage.battle && ship?.type === 'CV';
   const battle = !!voyage.battle;
   const hud = $('hud');
@@ -59,7 +59,19 @@ export function configureBridge({ voyage, ship }, flight) {
   $('telegraph').hidden = !!flight;
   $('altimeter').hidden = !flight;
   $('autoLabelSea').textContent = battle ? '自動戰鬥' : flight ? '自動飛行' : '自動航行';
-  $('tBoost').textContent = battle ? '閃避' : '加速';
+  $('skillBanner').hidden = true;
+  $('incoming').hidden = true;
+  $('tBoost').className = '';
+  if (battle) {
+    $('armament').prepend($('tBoost'));
+    $('tBoost').innerHTML = icon('wheel') + '<span>閃避</span><kbd>Shift</kbd>';
+    $('tBoost').title = '攻擊抵達前 0.55 秒內閃避 (Shift)';
+    $('battleTime').querySelector('small').textContent = stage.short;
+  } else {
+    $('touch').append($('tBoost'));
+    $('tBoost').title = '加速 (Shift)';
+    $('tBoost').textContent = '加速';
+  }
   $('fire').classList.remove('ready', 'cooling');
   $('fire').querySelector('svg').outerHTML = icon(carrier || flight ? 'plane' : battle ? 'duel' : 'festival');
   const action = carrier ? '派機' : battle ? '開砲' : flight ? '重新起飛' : '放煙火';

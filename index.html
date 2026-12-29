@@ -47,7 +47,8 @@
     <link rel="stylesheet" href="style.css?v=flight1" />
     <link rel="stylesheet" href="glass.css?v=coast1" />
     <link rel="stylesheet" href="bridge.css?v=flight2" />
-    <script defer src="game.js?v=airwing7"></script>
+    <link rel="stylesheet" href="combat.css?v=salvo1" />
+    <script defer src="game.js?v=salvo1"></script>
   <style>
 /* SecTools.tw support */
 .st-support { display: flex; align-items: center; }
@@ -105,6 +106,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <div id="feature">
           <div class="meta">
             <i class="flag"></i>日本<span></span><b id="kind"></b><span></span><b id="year"></b>
+            <b id="signature" hidden></b>
           </div>
           <div class="title">
             <h1 id="name">島風</h1>
@@ -149,7 +151,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <div>
           <small>FLEET CHRONICLES</small>
           <h2>蒼海艦誌 · 免費 3D 海戰遊戲</h2>
-          <p>從島風到赤城，沿著四條科技樹收集 24 艘日本艦艇。每艘都有自己的航海故事。</p>
+          <p>從島風到赤城，沿著四條科技樹收集 24 艘日本艦艇。駕駛驅逐艦扇射魚雷，指揮航母派出艦載機，或在四場海戰演習中挑戰完美閃避。</p>
           <a href="ships/index.html">查閱艦艇圖鑑與裝備 →</a>
         </div>
         <div>
@@ -181,6 +183,14 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
     <canvas id="c" hidden></canvas>
     <div id="hud" hidden>
       <div id="markers"></div>
+      <div id="duelBar" class="duelOnly">
+        <div id="playerSide" class="team"><div><span></span><b></b></div><i></i></div>
+        <div id="battleTime"><small></small><b></b></div>
+        <div id="rivalSide" class="team"><div><span></span><b></b></div><i></i></div>
+      </div>
+      <div id="maneuver" class="duelOnly"><span id="speedBonus"></span><span id="bearing"></span></div>
+      <div id="incoming" class="duelOnly" hidden><span></span><b></b><i></i></div>
+      <div id="skillBanner" class="duelOnly" hidden><small></small><strong></strong></div>
       <div id="opponentMark" hidden></div>
       <div class="hudbox" id="voyage">
         <div><span id="mission"></span><b id="tourCount"></b></div>
@@ -224,9 +234,12 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <button id="tBoost">加速</button>
       </div>
       <div id="guide"></div>
-      <button data-act="fire" id="fire" title="放煙火 (F 或空白鍵)">
-        <i data-icon="festival"></i><span id="fireLabel">放煙火</span><kbd>F</kbd>
-      </button>
+      <div id="armament">
+        <button data-act="skill" class="duelOnly" id="skill"></button>
+        <button data-act="fire" id="fire" title="放煙火 (F 或空白鍵)">
+          <i data-icon="festival"></i><span id="fireLabel">放煙火</span><kbd>F</kbd>
+        </button>
+      </div>
       <div id="toast" role="status"></div>
       <div id="pause" hidden>
         <div class="sheet">

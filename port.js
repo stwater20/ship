@@ -13,6 +13,8 @@ import { HISTORY } from './history.js';
 import { CHAPTERS } from './chapters.js';
 import { icon } from './icons.js';
 import { STAGES } from './stages.js';
+import { SKILLS } from './duel.js';
+import { trials, evaluateTrial, readMedals } from './battle-records.js';
 import { TOUR_SPOTS } from './geography.js';
 import { observeViewport } from './viewport.js';
 
@@ -57,6 +59,7 @@ const difficulty = ['入門', '普通', '進階', '挑戰'];
 const wins = new Set(
   STAGES.map((_, i) => i).filter((i) => Array.isArray(saved.wins) && saved.wins.includes(i)),
 );
+const medals = readMedals(wins, saved.medals);
 const battleReward = { win: 200, draw: 120, loss: 80 };
 let muted = !!saved.muted;
 let animateHarbor = saved.animateHarbor !== false;
@@ -89,6 +92,7 @@ function save() {
         route,
         stageIndex,
         wins: [...wins],
+        medals,
         auto,
         muted,
         animateHarbor,
@@ -126,6 +130,12 @@ function updateFeature() {
   $('auto').setAttribute('aria-checked', auto);
   const battle = mode === 'battle';
   const cv = s.type === 'CV';
+  $('signature').hidden = !battle;
+  if (battle) {
+    const skill = SKILLS[s.type];
+    $('signature').innerHTML = icon(skill.id) + skill.name;
+    $('signature').title = skill.desc;
+  }
   document.querySelector('[data-mode="battle"]').innerHTML = cv
     ? icon('plane') + '航母對戰'
     : icon('duel') + '艦砲對戰';
@@ -133,7 +143,7 @@ function updateFeature() {
     .querySelectorAll('[data-mode]')
     .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
   $('routeName').textContent = battle
-    ? `0${stageIndex + 1}　${STAGES[stageIndex].short}`
+    ? `0${stageIndex + 1}　${STAGES[stageIndex].short} · ${trials[stageIndex].sky}`
     : mode === 'story'
       ? s.name + ' · 四章'
       : routesList[route].name;
@@ -400,18 +410,30 @@ function detail(s, back = null) {
     }
   };
 }
+function stars(mask) {
+  const marks = [1, 2, 4];
+  const count = marks.filter((bit) => mask & bit).length;
+  return `<span class="trialStars" aria-label="累計 ${count} 星">${marks
+    .map((bit) => `<i class="${mask & bit ? 'lit' : ''}">${icon('star')}</i>`)
+    .join('')}</span>`;
+}
 function stages() {
+  const skill = SKILLS[current.type];
   open(
-    '海戰 · 選擇關卡',
-    `<p class="lead">和電腦進行 90 秒的海戰演習。雙方各有 100 點耐久，對手耐久歸零或時間到時領先就能獲勝。開啟自動戰鬥，由電腦代為操艦、開砲或派機，並閃避來襲的攻擊。</p>
-    <div class="routeList stages">${STAGES.map(
+    '選擇海戰',
+    `<div class="briefing">${icon(skill.id)}<div><strong>${current.name} · ${skill.name}</strong>
+    <span>冷卻 ${skill.cooldown} 秒</span><p>${skill.desc}</p></div></div>
+    <div class="trialList">${STAGES.map(
       (stage, i) => `
-    <button data-stage="${i}" aria-pressed="${stageIndex === i}">
-      <div><strong>0${i + 1}　${stage.name} ${wins.has(i) ? icon('check') : ''}</strong>
-      <p>${stage.date}　·　${stage.intro}</p></div>
-      <div>${difficulty[i]}<b>電腦 · ${enemies[i].name}</b></div>
-    </button>`,
-    ).join('')}</div><small>演習設於虛構群島。每場結束可閱讀海戰的歷史故事與出處。</small>`,
+      <button data-stage="${i}" aria-pressed="${stageIndex === i}">
+        <div class="trialArt art${i}"><b>0${i + 1} / ${trials[i].sky}</b>${stars(medals[i])}</div>
+        <div class="trialDetails"><strong>${stage.name}</strong><span>${difficulty[i]} · ${enemies[i].name}</span>
+        <p>${icon('medal')}${trials[i].goal}</p></div>
+      </button>`,
+    ).join('')}</div>
+      <p class="rules">90 秒內擊沉對手或在時間到時耐久領先，即可獲得第一星。獲勝時達成關卡目標、完成一次完美閃避，各可再拿一星。額外兩星可以分場取得，首次各得 50 研發點。</p>
+      <small>演習設於虛構群島，艦艇配對與天候為遊戲設計。戰後可閱讀史實與出處。</small>`,
+    'trialDialog',
   );
   panel.onclick = (e) => {
     const button = e.target.closest('[data-stage]');
@@ -465,7 +487,10 @@ function settings() {
     <label>母港動畫<button id="ambient">${animateHarbor ? '已開啟' : '已關閉'}</button></label>
     <label>音效<button id="audio">${muted ? '已關閉' : '已開啟'}</button></label>
     <h3>艦砲與航母對戰</h3>
-    <p>90 秒內讓對方耐久歸零，或在時間到時保有更多耐久。按 F 開砲，使用航母則按 F 派出三架艦載機，攻擊後機隊會自動返航。兩種攻擊的冷卻時間都是 3.6 秒。出現閃避提示時按一下 Shift。自動戰鬥會操艦並依艦種開砲或派機，隨時可接手。航速達 15.6 節時，扣除的耐久由 5 提升為 8。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
+    <p>90 秒內讓對方耐久歸零，或時間到時保有更多耐久。勝利獲 200 點、平手 120 點、落敗 80 點。按 G 切換自動戰鬥，隨時可以手動接手。</p>
+    <p>按住 F 持續開砲，航母會派出三架艦載機。按 E 發動艦種戰技，裝填時也能用。島嶼可以擋住砲彈與魚雷，機隊仍可飛越。</p>
+    <p>航速約 16 節時傷害加 3。敵艦在左舷或右舷 60° 到 120° 之間，水面艦攻擊再加 2。看小地圖上的扇形區，轉舵讓敵人進入射界。</p>
+    <p>命中前 0.55 秒內按一下 Shift 閃避。抓準最後 0.2 秒完成完美閃避，可回復 20% 加速能量，並讓 4 秒內的下一次攻擊傷害加 3。</p>
     <h3>航母試飛</h3>
     <p>每趟可借用一艘航母試飛 3 分鐘，完成後可以再玩。W / S 控制升降，A / D 轉向，G 切換自動飛行。已入列的航母也可不限時間自由飛行。</p>
     <h3>車鐘與航速</h3>
@@ -478,7 +503,8 @@ function settings() {
       ['A / D', '左、右轉舵'],
       ['Shift', '加速／閃避'],
       ['F / 空白鍵', '開砲或派機／煙火／重新起飛'],
-      ['G', '切換自動航行'],
+      ['E / Q', '發動海戰戰技'],
+      ['G', '切換自動戰鬥或自動航行'],
       ['C', '切換視角'],
       ['H', '汽笛'],
       ['T / N', '天氣、時間'],
@@ -546,14 +572,24 @@ function results(s, voyage, elapsed, clear, record) {
     routes();
   };
 }
-function battleResults(s, match, elapsed, carrier) {
+function battleResults(s, match, elapsed, carrier, record) {
+  const { hits, shots, dodges, perfect, skills } = match.stats;
+  const goals = ['勝利', trials[stageIndex].goal, '完美閃避'];
   const stage = STAGES[stageIndex];
   const result = { win: '對戰勝利', draw: '雙方平手', loss: '電腦勝出' }[match.result];
   open(
     result,
     `<div class="report">
-    <small>剩餘耐久</small><div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerHP}  :  ${match.rivalHP}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
-    <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result]} 研發點　·　${clockTime(elapsed)}</b>
+    <div class="trialArt endArt art${stageIndex}">${stars(record.best)}<b>${stage.short}　/　${clockTime(elapsed)}</b></div>
+    <div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerHP}  :  ${match.rivalHP}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
+    <div class="battleStats">
+      <span><b>${hits} / ${shots}</b>命中 / 攻擊</span>
+      <span><b>${dodges}</b>閃避</span>
+      <span><b>${perfect}</b>完美閃避</span>
+      <span><b>${skills}</b>${match.skill.name}</span>
+    </div>
+    <div class="goals">${goals.map((goal, i) => `<span class="${record.earned & (1 << i) ? 'earned' : ''}">${icon('star')}${goal}</span>`).join('')}</div>
+    <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result] + record.bonus} 研發點${record.bonus ? '（含新星獎勵 ' + record.bonus + ' 點）' : ''}</b>
     <h3>${stage.name}　<small>${stage.date}</small></h3>
     <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher}</a>
     ${crosslink}<div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
@@ -680,14 +716,16 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
           return;
         }
         if (battle) {
+          const trial = finished && evaluateTrial(stageIndex, match, medals[stageIndex]);
           if (finished) {
-            xp += battleReward[match.result];
+            medals[stageIndex] = trial.best;
+            xp += battleReward[match.result] + trial.bonus;
             if (match.result === 'win') wins.add(stageIndex);
           }
           save();
           $('port').hidden = false;
           renderCards(true);
-          if (finished) battleResults(s, match, elapsed, carrier);
+          if (finished) battleResults(s, match, elapsed, carrier, trial);
           return;
         }
         const record = finished && manual && (!best[key] || elapsed < best[key]);

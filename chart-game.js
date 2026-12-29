@@ -1,10 +1,11 @@
-import { showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
+import { drawBroadside, showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
 // Heading-up nautical chart for devices without a WebGL context.
 // The same helm, shorelines, scoring and route planner run in both renderers.
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { aircraftPose, strikeFlash, visibleWings } from './carrier-flight.js';
 import { createDuel } from './duel.js';
+import { makeSea, drawVessel, drawSalvo, drawImpact, drawWarning } from './chart-art.js';
 import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
 import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
 import { gameHeight } from './viewport.js';
@@ -43,6 +44,8 @@ const actions = {
   Escape: 'pause',
   KeyG: 'auto',
   KeyH: 'horn',
+  KeyE: 'skill',
+  KeyQ: 'skill',
   KeyF: 'fire',
   Space: 'fire',
 };
@@ -206,12 +209,22 @@ function coastline(g, chart, night, time) {
     [75, '#4fd8c41c'],
     [42, '#66e4d544'],
     [19 + 3 * Math.sin(time * 1.6), '#a7ffff68'],
-    [10, '#f6dfac'],
   ]) {
     g.lineWidth = width;
     g.strokeStyle = ink;
     g.stroke(chart.land);
   }
+  // Thin broken breakers advance and fade along the edge of the shelf.
+  g.save();
+  g.setLineDash([6, 11, 14, 27]);
+  g.lineDashOffset = -time * 4;
+  g.lineWidth = 13 + 4 * Math.sin(time * 1.6);
+  g.strokeStyle = night ? '#d8ffff65' : '#f6ffffa6';
+  g.stroke(chart.land);
+  g.restore();
+  g.lineWidth = 10;
+  g.strokeStyle = '#f6dfac';
+  g.stroke(chart.land);
   g.fillStyle = night ? '#465e60' : '#99b990';
   g.fill(chart.land);
   g.fillStyle = night ? '#384e50' : '#78a786';
@@ -225,21 +238,29 @@ function coastline(g, chart, night, time) {
 }
 
 function drawSortie(g, s) {
-  const tint = s.side === 'player' ? '#40e6ec' : red;
+  const elite = s.special === 'wing';
+  const tint = s.side === 'player' ? (elite ? gold : '#40e6ec') : red;
   for (let i = 0; i < 3; i++) {
     const p = aircraftPose(s, i);
     g.save();
     g.strokeStyle = tint;
     g.lineWidth = 1.7;
     if (p.scale > 1.2) {
-      g.beginPath();
-      for (let k = 0; k < 11; k++) {
-        const q = aircraftPose(s, i, 8, s.age - 0.021 * k);
-        g.lineTo(q.x, q.z);
+      // Split the elite wing's vapour trails at the wingtips.
+      for (const side of elite ? [-1, 1] : [0]) {
+        g.beginPath();
+        for (let k = 0; k < 11; k++) {
+          const q = aircraftPose(s, i, 8, s.age - 0.021 * k);
+          g.lineTo(q.x + side * 8 * Math.cos(q.yaw), q.z - side * 8 * Math.sin(q.yaw));
+        }
+        g.globalAlpha = 0.65;
+        g.stroke();
       }
-      g.globalAlpha = 0.65;
-      g.stroke();
       g.globalAlpha = 1;
+      g.shadowOffsetX = 2;
+      g.shadowOffsetY = p.y * 0.23;
+      g.shadowBlur = 4;
+      g.shadowColor = '#00132b96';
     }
     const flash = strikeFlash(s, i);
     if (flash > 0 && flash < 1) {
@@ -254,7 +275,7 @@ function drawSortie(g, s) {
     g.rotate(Math.PI - p.yaw);
     g.scale(p.scale * (1 - 0.22 * Math.abs(p.roll)), p.scale);
     g.strokeStyle = '#132941';
-    g.lineWidth = 1.1;
+    g.lineWidth = 0.74;
     polygon(
       g,
       [
@@ -276,81 +297,18 @@ function drawSortie(g, s) {
         [-1, -2],
         [-1, -4],
       ],
-      ivory,
+      elite ? '#ffe098' : ivory,
     );
+    g.shadowColor = 'transparent';
     g.stroke();
     g.fillStyle = tint;
     for (const x of [-5, 4]) g.fillRect(x, 0, 1, 1.3);
-    g.fillRect(-0.7, -2, 1.4, 4);
+    g.fillStyle = elite ? '#a04420' : '#25597a';
+    g.fillRect(-0.7, -2, 1.4, 2.2);
+    g.fillStyle = tint;
+    g.fillRect(-2, 4, 4, 0.75);
     g.restore();
   }
-}
-
-function drawVessel(g, spec, b, tint, time) {
-  const half = { DD: 5.3, CL: 6.5, BB: 8.3, CV: 9.4 }[spec.type];
-  const size = 0.9 + spec.index * 0.02;
-  g.save();
-  g.translate(b.x, b.z);
-  g.rotate(Math.PI - b.yaw);
-  g.scale(size, size);
-  const wake = Math.abs(b.vF) * (b.boosting ? 6 : 4);
-  for (let i = 0; i < 9 && wake > 0; i++) {
-    const f = (time * 0.85 + i / 9) % 1,
-      w = half + f * wake * 0.32;
-    const y = (b.vF >= 0 ? 1 : -1) * (f * wake + 10);
-    g.strokeStyle = 'rgba(238,255,248,' + 0.65 * (1 - f) + ')';
-    g.lineWidth = 1 + (1 - f) * 4;
-    g.beginPath();
-    g.moveTo(-w, y);
-    g.quadraticCurveTo(0, y + 16, w, y);
-    g.stroke();
-  }
-  g.shadowColor = '#041f36bd';
-  g.shadowBlur = 5;
-  g.shadowOffsetY = 2;
-  polygon(
-    g,
-    [
-      [0, -35],
-      [half, -19],
-      [half, 18],
-      [half * 0.6, 31],
-      [-half * 0.6, 31],
-      [-half, 18],
-      [-half, -19],
-    ],
-    '#132940',
-  );
-  g.lineWidth = 1.7;
-  g.strokeStyle = ivory;
-  g.stroke();
-  g.shadowBlur = g.shadowOffsetY = 0;
-  g.fillStyle = '#cfa978';
-  g.fillRect(-half + 1, -19, 2 * half - 2, 43);
-  g.fillStyle = tint;
-  if (spec.type === 'CV') {
-    g.fillRect(-half, -28, 2 * half, 56);
-    g.fillStyle = ivory;
-    for (let j = -25; j <= 23; j += 7) g.fillRect(-1, j, 2, 4);
-    g.fillStyle = '#30465a';
-    g.fillRect(half - 3, -10, 5, 15);
-  } else {
-    g.fillRect(1 - half, -11, 2 * half - 2, 24);
-    for (const y of [-17, 0, 9, 19]) disk(g, 0, y, half * 0.52, '#344658');
-    g.fillStyle = ivory;
-    g.fillRect(-half + 1, -10, 2 * half - 2, 6);
-  }
-  polygon(
-    g,
-    [
-      [0, -48],
-      [6, -39],
-      [0, -42],
-      [-6, -39],
-    ],
-    tint,
-  );
-  g.restore();
 }
 
 function burst(g, event, age) {
@@ -387,17 +345,41 @@ function miniChart(g, chart, b, goal, match, spec) {
     g.arc(0, 0, r, 0, tau);
     g.stroke();
   }
-  const scale = spec.type === 'CV' ? 0.053 : 0.08;
+  const scale = (spec.type === 'CV' ? 0.053 : 0.08) * (match ? 2.6 : 1);
   g.save();
   g.scale(scale, scale);
   g.translate(-b.x, -b.z);
   g.fillStyle = '#57887b';
   g.fill(chart.land);
   g.restore();
-  for (const p of [goal]) {
-    if (!p) continue;
-    const k = Math.min(scale, 78 / Math.max(distance(p, b), 1));
-    disk(g, (p.x - b.x) * k, (p.z - b.z) * k, 5, match ? red : gold);
+  if (match) drawBroadside(g, match, 0, 0, Math.PI - b.yaw);
+  if (goal) {
+    const k = Math.min(scale, 78 / Math.max(distance(goal, b), 1));
+    const x = (goal.x - b.x) * k,
+      y = (goal.z - b.z) * k;
+    if (match) {
+      g.save();
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(x, y);
+      g.strokeStyle = match.cover ? '#ffc770a6' : '#fff9';
+      g.lineWidth = 1.6;
+      g.setLineDash([3, 3]);
+      g.stroke();
+      g.translate(x, y);
+      g.rotate(Math.PI - goal.yaw);
+      polygon(
+        g,
+        [
+          [0, -11],
+          [6, 7],
+          [0, 5],
+          [-6, 7],
+        ],
+        red,
+      );
+      g.restore();
+    } else disk(g, x, y, 5, gold);
   }
   label(g, 0, -69, '北');
   g.rotate(Math.PI - b.yaw);
@@ -454,6 +436,7 @@ export function startGame(options) {
   }
   const g = canvas.getContext('2d'),
     mini = $('minimap').getContext('2d');
+  const sea = makeSea(g);
   const hud = $('hud'),
     stick = $('stick'),
     boost = $('tBoost');
@@ -468,7 +451,12 @@ export function startGame(options) {
     auto,
     manual = true,
     clear = true,
-    fire = false;
+    fire = false,
+    firePointer,
+    dodge = false,
+    skill = false,
+    battleTop = 0,
+    battleBottom = 0;
   let elapsed = 0,
     cooldown = 0,
     warning = -5,
@@ -476,7 +464,7 @@ export function startGame(options) {
     guideUntil = 0;
   let muted = options.muted,
     night = match && (options.stageIndex === 0 || options.stageIndex === 3),
-    weather = match && options.stageIndex === 2 ? 1 : 0,
+    weather = match && options.stageIndex === 2 ? 2 : 0,
     zoom = 0;
   let frameId,
     last,
@@ -494,11 +482,23 @@ export function startGame(options) {
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     canvas.style.width = canvas.style.height = '100%';
+    if (match) {
+      // Frame both ships between the HUD and the action bar. Read the
+      // layout only on resize, never during a frame.
+      const origin = canvas.getBoundingClientRect().top;
+      const controls = $('toolbar').getBoundingClientRect();
+      const bar = $('duelBar').getBoundingClientRect();
+      const bottom = $('fire').getBoundingClientRect();
+      const room = height > 700 ? 76 : 12;
+      battleTop = Math.min(Math.max(bar.bottom, controls.bottom) - origin + room, height * 0.29);
+      battleBottom = Math.max(bottom.top - origin - 20, height * 0.68);
+    }
   }
-  function toast(message) {
+  function toast(message, _sub, tone = '', duration = 1650) {
+    $('toast').className = tone;
     $('toast').textContent = message;
     $('toast').classList.add('show');
-    toastUntil = elapsed + 1.65;
+    toastUntil = elapsed + duration / 1000;
   }
   function sound(freq, duration = 0.35) {
     if (muted || !window.AudioContext) return;
@@ -518,7 +518,8 @@ export function startGame(options) {
   function clearInputs() {
     keys.clear();
     pointer = joy = null;
-    fire = false;
+    fire = dodge = skill = false;
+    firePointer = null;
     $('knob').style.transform = '';
     boost.classList.remove('on');
   }
@@ -593,6 +594,7 @@ export function startGame(options) {
     if (action === 'stop') changeOrder(0);
     if (action === 'auto') setAuto(!auto);
     if (action === 'fire') fire = true;
+    if (match && action === 'skill') skill = true;
     if (action === 'cam') {
       zoom = (zoom + 1) % 3;
       toast(['沿岸海圖', '近距海圖', '遠洋海圖'][zoom]);
@@ -625,6 +627,8 @@ export function startGame(options) {
   listen(window, 'keydown', (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     if (paused && actions[e.code] !== 'pause') return;
+    if (!match && actions[e.code] === 'skill') return;
+    if (match && !e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) dodge = true;
     if (!flight && e.code in gearKeys) {
       e.preventDefault();
       if (!e.repeat) changeOrder(gearKeys[e.code]);
@@ -642,7 +646,19 @@ export function startGame(options) {
   listen(document, 'visibilitychange', () => {
     if (document.hidden && !paused) act('pause');
   });
-  if (!flight) listen(canvas, 'pointerdown', () => act('fire'));
+  if (match) {
+    for (const surface of [canvas, $('fire')]) {
+      listen(surface, 'pointerdown', (event) => {
+        if (event.button !== 0 || paused) return;
+        firePointer = event.pointerId;
+        surface.setPointerCapture(firePointer);
+        act('fire');
+      });
+      listen(surface, 'lostpointercapture', (event) => {
+        if (event.pointerId === firePointer) firePointer = null;
+      });
+    }
+  } else if (!flight) listen(canvas, 'pointerdown', () => act('fire'));
 
   function moveStick(e) {
     if (pointer !== e.pointerId || paused) return;
@@ -666,10 +682,15 @@ export function startGame(options) {
     $('knob').style.transform = '';
   });
   listen(boost, 'pointerdown', (e) => {
+    if (paused) return;
+    if (match) dodge = true;
     boost.setPointerCapture(e.pointerId);
     boost.classList.add('on');
   });
   listen(boost, 'lostpointercapture', () => boost.classList.remove('on'));
+  listen(boost, 'click', (e) => {
+    if (match && !paused && e.detail === 0) dodge = true;
+  });
 
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
   function warn(hit) {
@@ -689,7 +710,7 @@ export function startGame(options) {
       if (finale >= 2.3) finish(true);
       return;
     }
-    const held = !!down('ShiftLeft', 'ShiftRight') || boost.classList.contains('on');
+    const held = dodge || !!down('ShiftLeft', 'ShiftRight') || boost.classList.contains('on');
     if (flight) {
       if (fire) flight.restart(b);
       fire = false;
@@ -706,7 +727,7 @@ export function startGame(options) {
       }
       return;
     }
-    fire ||= keys.has('KeyF') || keys.has('Space');
+    fire ||= firePointer != null || keys.has('KeyF') || keys.has('Space');
     const input = auto
       ? match
         ? match.autoInput(b, dt)
@@ -726,20 +747,17 @@ export function startGame(options) {
       world,
     );
     if (match) {
-      for (const e of match.update(b, dt, auto, fire, input.boost || held)) {
-        if (e.air && e.type === 'fire') {
-          sound(235, 0.55);
-          continue;
+      const events = match.update(b, dt, auto, fire, input.boost || held, skill);
+      dodge = skill = false;
+      for (const e of events) {
+        hitNotice(e, toast, match);
+        if (e.type === 'fire') {
+          sound(e.air ? 235 : e.special === 'heavy' ? 74 : 125, e.special || e.air ? 0.55 : 0.3);
+        } else if (e.type === 'hit') {
+          showPoints(match);
+          sound(75, 0.45);
         }
-        impacts.push({ ...e, at: elapsed });
-        if (e.type === 'fire') sound(125, 0.3);
-        else {
-          hitNotice(e, toast);
-          if (e.type === 'hit') {
-            showPoints(match);
-            sound(75, 0.45);
-          }
-        }
+        if (e.type !== 'fire') impacts.push({ ...e, at: elapsed });
       }
     } else {
       cooldown = Math.max(0, cooldown - dt);
@@ -762,10 +780,11 @@ export function startGame(options) {
   function render() {
     const target = goal(),
       d = distance(b, target);
-    const cx = width / 2,
-      cy = height * (width < 600 ? 0.535 : 0.58);
-    const scale =
-      (flight ? 0.7 : 1) * clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) * [1, 1.45, 0.68][zoom];
+    const cx = width / 2;
+    const scale = match
+      ? Math.min([2.15, 3, 1.25][zoom], (battleBottom - battleTop) / (d + [145, 106, 250][zoom]), width / 170)
+      : (flight ? 0.7 : 1) * clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) * [1, 1.45, 0.68][zoom];
+    const cy = match ? (battleTop + battleBottom + d * scale) / 2 : height * (width < 600 ? 0.535 : 0.58);
     const angle = (match ? Math.atan2(match.rival.x - b.x, match.rival.z - b.z) : b.yaw) - Math.PI,
       co = Math.cos(angle),
       si = Math.sin(angle);
@@ -774,11 +793,7 @@ export function startGame(options) {
       scale * ((p.x - b.x) * si + (p.z - b.z) * co),
     ];
     g.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    const water = g.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(cx, cy) * 1.25);
-    water.addColorStop(0, night ? '#17556a' : '#338f9f');
-    water.addColorStop(1, night ? '#081e34' : '#154665');
-    g.fillStyle = water;
-    g.fillRect(0, 0, width, height);
+    sea(cx, cy, width, height, scale, angle, b, elapsed, night, weather);
     g.save();
     g.translate(cx, cy);
     g.scale(scale, scale);
@@ -857,34 +872,14 @@ export function startGame(options) {
       );
       disk(g, 0, -5, 3, '#e85332');
       g.restore();
-    } else drawVessel(g, ship, b, '#6de2ce', elapsed);
+    } else drawVessel(g, ship, b, '#6de2ce', elapsed, match?.rival, match?.playerHP, finale);
     if (match) {
-      drawVessel(g, opponent, match.rival, red, elapsed);
+      drawVessel(g, opponent, match.rival, red, elapsed, b, match.rivalHP, finale);
+      drawWarning(g, match, b);
+      for (const s of match.shots) drawSalvo(g, s, s.side === 'player' ? ship : opponent);
+      impacts = impacts.filter((e) => elapsed - e.at < 1.15);
+      for (const e of impacts) drawImpact(g, e, elapsed - e.at);
       for (const s of visibleWings(match, b)) drawSortie(g, s);
-      for (const s of match.shots) {
-        if (s.air) continue;
-        const k = s.age / s.duration;
-        for (let i = 10; i >= 0; i--) {
-          const u = Math.max(0, k - i * 0.015);
-          disk(
-            g,
-            s.from.x + (s.to.x - s.from.x) * u,
-            s.from.z + (s.to.z - s.from.z) * u,
-            6 - i * 0.5,
-            s.side === 'player' ? gold : red,
-          );
-        }
-      }
-      impacts = impacts.filter((e) => elapsed - e.at < 0.65);
-      for (const e of impacts) {
-        const u = (elapsed - e.at) / 0.65;
-        g.globalAlpha = 1 - u;
-        disk(g, e.x, e.z, (e.type === 'hit' ? 40 : 21) * u, e.type === 'miss' ? '#afedff88' : '#ff772470');
-        g.strokeStyle = e.type === 'miss' ? ivory : gold;
-        g.lineWidth = 3;
-        g.stroke();
-      }
-      g.globalAlpha = 1;
     }
     while (fireworks.length && elapsed - fireworks[0].at > 1.6) fireworks.shift();
     for (const f of fireworks) burst(g, f, elapsed - f.at);
@@ -911,7 +906,7 @@ export function startGame(options) {
     );
     const tx = cx + dx * room,
       ty = cy + dy * room;
-    if (room < 1) {
+    if (!match && room < 1) {
       g.save();
       g.translate(tx, ty);
       g.rotate(Math.atan2(dx, -dy));
@@ -928,12 +923,18 @@ export function startGame(options) {
       g.restore();
     }
     if (match) {
-      const [x, y] = project(match.rival);
-      const labelY = Math.abs(x) < 60 && y < 0 && y > -90 * scale ? 0 : y;
-      label(g, cx + x, cy + labelY + 46 * scale + 14, '電腦 · ' + opponent.name, red);
-    }
-    if (match) updateDuelHUD(match, touch);
-    else {
+      const marker = $('opponentMark');
+      marker.hidden = !!match.result || (width <= 740 && !$('skillBanner').hidden);
+      if (height > 700) {
+        const extent = 15 + 39 * Math.abs(Math.cos(match.rival.yaw - angle));
+        const y = cy + dy - extent * scale - 9;
+        marker.style.transform = `translate(${cx}px,${y}px) translate(-50%,-100%)`;
+      } else {
+        const left = cx + Math.min(scale * 56 + 6, cx - 107);
+        marker.style.transform = `translate(${left}px,${cy + dy}px) translateY(-50%)`;
+      }
+      updateDuelHUD(match, touch, b);
+    } else {
       const beacon = flight ? flight.goal.name : voyage.story ? '航點 0' + (index + 1) : stops[index].name;
       label(g, tx, ty + (dy > 0 ? 32 : -24), beacon, gold);
     }

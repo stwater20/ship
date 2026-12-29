@@ -1,4 +1,11 @@
-import { showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
+import {
+  drawBroadside,
+  showPoints,
+  updateDuelHUD,
+  stageSummary,
+  battleGuide,
+  hitNotice,
+} from './scoreboard.js';
 import * as THREE from 'three';
 import { gameHeight } from './viewport.js';
 import { buildVessel } from './fleet-models.js';
@@ -56,7 +63,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xbfd8ea, 0.0007);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / gameHeight, 0.5, 9000);
-const duelFX = createDuelFX(THREE, scene);
+const duelFX = createDuelFX(THREE, scene, waterHeight);
 const helm = createHelm();
 let flight, flyer;
 const festival = createFestival(THREE, scene);
@@ -270,6 +277,7 @@ float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*vnoise(p); p=p
 
 // ---------- sky dome ----------
 const skyUniforms = {
+  uBattle: { value: 0 },
   uTop: { value: new THREE.Color() },
   uHor: { value: new THREE.Color() },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -291,7 +299,7 @@ const sky = new THREE.Mesh(
       varying vec3 vDir;
       void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uTop, uHor, uSunDir, uSunCol, uCloudCol; uniform float uTime, uNight, uCloud, uFlash;
+      uniform vec3 uTop, uHor, uSunDir, uSunCol, uCloudCol; uniform float uTime, uNight, uCloud, uFlash, uBattle;
       varying vec3 vDir;
       ${NOISE_GLSL}
       void main(){
@@ -305,9 +313,13 @@ const sky = new THREE.Mesh(
         vec2 sq = abs(vec2(dot(d, st), dot(d, sb)));
         float disc = smoothstep(0.074, 0.076, length(sq));
         vec3 sunInk = mix(vec3(1.4,0.22,0.035), vec3(1.3,0.078,0.019), smoothstep(-0.06,0.05,h-uSunDir.y));
+        if (uBattle > 0.5) {
+          sunInk = mix(vec3(2.9,1.22,0.26), vec3(2.8,2.6,1.5), smoothstep(0.08,0.4,uSunDir.y));
+          col += vec3(1.0,0.39,0.12)*pow(sd,28.)*above*0.33;
+        }
         col = mix(col, sunInk, step(0.0, dot(d, uSunDir))*(1.0-disc)*above);
         float md = max(dot(d, -uSunDir), 0.0);
-        float moonSq = step(0.0, -dot(d, uSunDir)) * step(length(sq), 0.026);
+        float moonSq = step(0.0, -dot(d, uSunDir)) * step(length(sq), 0.026 + uBattle*0.024);
         float crater = step(0.5, hash3(floor(vec3(sq*120.0, 1.0))));
         col += vec3(0.85,0.9,1.0) * (moonSq*(1.6 - crater*0.4) + pow(md, 40.0)*0.08) * uNight;
         if (h > 0.0) {
@@ -321,6 +333,12 @@ const sky = new THREE.Mesh(
           float cov = smoothstep(0.85-uCloud, 1.1-uCloud, c);
           float shade = 0.8 + 0.2*c;
           vec3 cc = uCloudCol*shade + uSunCol*pow(sd, 4.0)*0.35*above;
+          if (uBattle > 0.5) {
+            // Sunlit rims on the drifting banks of clouds.
+            float rim = (1.0 - smoothstep(0.22,0.85,cov)) * pow(sd, 3.0);
+            cc = mix(cc*0.57, cc, smoothstep(0.45,0.74,c)) + uSunCol*rim*above;
+            cc += vec3(0.03,0.07,0.09) * pow(md,8.0)*uNight;
+          }
           col = mix(col, cc, cov*smoothstep(0.0, 0.12, h)*0.92);
         }
         col += vec3(uFlash);
@@ -368,6 +386,10 @@ function setShallows(world) {
   });
 }
 const oceanUniforms = {
+  uBattle: skyUniforms.uBattle,
+  uShip: { value: new THREE.Vector4() },
+  uRival: { value: new THREE.Vector4() },
+  uBeamSpeed: { value: new THREE.Vector4() },
   uTime: { value: 0 },
   uAmp: { value: waveAmp },
   uWaves: { value: WAVES.map((w) => new THREE.Vector4(w.dx, w.dz, w.s, w.L)) },
@@ -416,11 +438,30 @@ const oceanMat = new THREE.ShaderMaterial({
     }`,
   fragmentShader: /* glsl */ `
     ${WAVE_GLSL}
+    uniform float uBattle;
+    uniform vec4 uShip, uRival, uBeamSpeed;
     uniform vec3 uSunDir, uSpecCol, uTop, uHor, uDeep, uShallow, uFogCol, uHeadPos, uHeadDir;
     uniform sampler2D uLand; uniform vec4 uLandBox; uniform float uLandOn;
     uniform float uFogDen, uMaxH, uLight, uHeadOn; uniform vec4 uIsl[${MAX_ISL}]; uniform vec4 uIslP[${MAX_ISL}]; uniform int uIslN;
     varying vec3 vWorld; varying vec2 vOrig; varying float vH;
     ${NOISE_GLSL}
+    // Local hull coordinates keep the bow wave attached as ships turn.
+    vec2 wash(vec4 hull, float beam, float sp, float noise) {
+      vec2 delta = vWorld.xz - hull.xy;
+      if (dot(delta,delta) > 12500.) return vec2(0.);
+      float fwd = dot(delta,hull.zw);
+      float athwart = abs(dot(delta,vec2(-hull.w,hull.z)));
+      float side = athwart - beam * (1.0 - smoothstep(7.,32.,abs(fwd))*0.83);
+      float shadow = (1.-smoothstep(0.,7.,side))*(1.-smoothstep(26.,34.,abs(fwd)));
+      float motion = smoothstep(0.,12.,sp);
+      float aft = 30.-fwd;
+      float ridge = abs(athwart - max(aft,0.)*0.27 - 0.7*beam - (noise-0.5)*2.);
+      float bow = (1.-smoothstep(0.,1.2+max(aft,0.)*0.067,ridge))*smoothstep(0.,10.,aft)*(1.-smoothstep(12.,80.,aft));
+      float prop = (1.-smoothstep(1.,4.+0.052*aft,athwart))*smoothstep(53.,61.,aft)*(1.-smoothstep(61.,105.,aft));
+      float rail = (1.-smoothstep(0.,1.85,side))*(1.-smoothstep(26.,30.,abs(fwd)));
+      float foam = (motion*(bow+prop*0.8) + (0.2+motion)*rail)*smoothstep(0.31,0.76,noise);
+      return vec2(shadow, foam);
+    }
     void main(){
       float dist = length(vOrig - uCam.xz);
       vec3 T = vec3(1.0, 0.0, 0.0), B = vec3(0.0, 0.0, 1.0);
@@ -498,6 +539,15 @@ const oceanMat = new THREE.ShaderMaterial({
       float fn = vnoise(wq * vec2(0.22, 0.6) + vec2(uTime * 0.25, 0.0)) * 0.6 + vnoise(wq * vec2(0.7, 1.6) - vec2(uTime * 0.4, uTime * 0.1)) * 0.4;
       float crest = smoothstep(0.9, 0.45, jac) * smoothstep(0.6, 0.95, hgt);
       float foam = crest * smoothstep(0.3, 0.8, fn) * 0.9;
+      if (uBattle > 0.5) {
+        vec2 churn = wash(uShip,uBeamSpeed.x,uBeamSpeed.y,fn) + wash(uRival,uBeamSpeed.z,uBeamSpeed.w,fn);
+        col *= 1.0 - min(0.65, churn.x*0.58);
+        foam += churn.y + smoothstep(0.69,0.86,fn)*smoothstep(0.57,0.85,hgt)*0.55;
+        // A broken path of reflected light, using the painted solar arc.
+        float streak = pow(max(dot(r,uSunDir),0.0), 28.0);
+        col += uSpecCol * streak * (0.075 + 0.53*smoothstep(0.48,0.72,fn)) * (1.0-fres*0.62);
+        col += uShallow * smoothstep(0.54,0.88,hgt) * (0.08 + fn * 0.27) * uLight;
+      }
       foam += shore * smoothstep(0.1, 0.55, fn + 0.25);
       foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(400.0, 1100.0, dist));
       col = mix(col, vec3(0.92, 0.96, 1.0) * (uLight*0.9 + 0.1), foam * 0.85);
@@ -1012,12 +1062,7 @@ function disposeVessel(group) {
 }
 function selectShip(spec) {
   disposeVessel(model);
-  model = buildVessel(
-    spec.id,
-    spec.type,
-    spec.index,
-    !!session.voyage.flight || (!!session.voyage.battle && spec.type === 'CV'),
-  );
+  model = buildVessel(spec.id, spec.type, spec.index, !!session.voyage.flight || !!session.voyage.battle);
   ship.add(model);
   light.position.copy(model.userData.bridgeCam);
 }
@@ -1462,8 +1507,10 @@ const tourTarget = () =>
       ? { sea: match.rival, name: session.opponent.name }
       : world.stops[state.target];
 const isTouch = navigator.maxTouchPoints > 0;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const helmKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 function clearInputs() {
+  state.special = state.tapDodge = state.holdFire = false;
   state.fire = false;
   for (const k in keys) keys[k] = false;
   Object.assign(touch, { active: false, steer: 0, thr: 0, boost: false });
@@ -1524,6 +1571,9 @@ const actions = {
   fire: () => {
     state.fire = true;
   },
+  skill: () => {
+    if (match) state.special = true;
+  },
   cam: cycleCam,
   weather: cycleWeather,
   time: skipTime,
@@ -1550,6 +1600,10 @@ window.addEventListener('keydown', (e) => {
   if (key === 'Space' || key === 'KeyF') {
     e.preventDefault();
     if (!e.repeat) actions.fire();
+  }
+  if (match && !e.repeat) {
+    if (key === 'KeyE' || key === 'KeyQ') actions.skill();
+    if (key === 'ShiftLeft' || key === 'ShiftRight') state.tapDodge = true;
   }
   if (!flight && key in gearKeys) {
     e.preventDefault();
@@ -1584,7 +1638,14 @@ canvas.addEventListener('pointermove', (e) => {
   drag.y = e.clientY;
 });
 canvas.addEventListener('lostpointercapture', () => (drag = null));
-if (isTouch) {
+$('fire').addEventListener('pointerdown', (e) => {
+  if (!match || state.mode !== 'play' || e.button !== 0) return;
+  $('fire').setPointerCapture(e.pointerId);
+  state.holdFire = true;
+  actions.fire();
+});
+$('fire').addEventListener('lostpointercapture', () => (state.holdFire = false));
+{
   const stick = $('stick'),
     knob = $('knob');
   let id = null,
@@ -1628,6 +1689,7 @@ if (isTouch) {
   const hold = (el, k) => {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (match && state.mode === 'play') state.tapDodge = true;
       touch[k] = true;
       el.classList.add('on');
     });
@@ -1640,6 +1702,9 @@ if (isTouch) {
     el.addEventListener('pointerleave', off);
   };
   hold($('tBoost'), 'boost');
+  $('tBoost').addEventListener('click', (e) => {
+    if (e.detail === 0 && match && state.mode === 'play') state.tapDodge = true;
+  });
 }
 function togglePause() {
   if (state.mode === 'play') {
@@ -1761,9 +1826,27 @@ function updateEnvironment(dt) {
   tmpC.copy(PAL.stormHor).multiplyScalar(0.12 + 0.88 * dayF);
   hor.lerp(tmpC, st * 0.9);
 
+  const dusk = match ? 1 - smooth(0.0, 0.54, Math.abs(e)) : 0;
+  if (match) {
+    top.lerp(tmpC.set('#1675b9'), dayF * (1 - st) * 0.85);
+    hor.lerp(tmpC.set('#b4efff'), dayF * (1 - st));
+    top.lerp(tmpC.set('#483f82'), dusk * 0.95);
+    hor.lerp(tmpC.set('#ff8444'), Math.min(1, dusk * 1.32));
+    top.lerp(tmpC.set('#0b2847'), nightF);
+    hor.lerp(tmpC.set('#397e99'), nightF * 0.85);
+    top.lerp(tmpC.set('#332f5f'), st);
+    hor.lerp(tmpC.set('#b08382'), st * 0.7);
+  }
   const sunCol = skyUniforms.uSunCol.value.copy(PAL.sunDay).lerp(PAL.sunSet, smooth(0.35, 0.0, e));
   // The painted sky uses a low solar arc to frame the island silhouettes.
-  if (world === storyWorld)
+  if (match) {
+    // Place the sun or moon in the opening vista, then leave it fixed in world space.
+    const az = match.openingBearing + 0.43 * Math.cos(a);
+    const sign = e < -0.05 ? -1 : 1;
+    skyUniforms.uSunDir.value
+      .set(sign * Math.sin(az), 0.078 * sign + 0.155 * Math.sin(a), sign * Math.cos(az))
+      .normalize();
+  } else if (world === storyWorld)
     skyUniforms.uSunDir.value.set(-0.21 * Math.cos(a), 0.217 * Math.sin(a), -1).normalize();
   else skyUniforms.uSunDir.value.copy(sunDir);
   skyUniforms.uNight.value = nightF * (1 - st);
@@ -1773,6 +1856,12 @@ function updateEnvironment(dt) {
     .lerp(PAL.setHor, setF * 0.6)
     .multiplyScalar(0.06 + 0.94 * dayF)
     .lerp(tmpC2.setRGB(0.25, 0.27, 0.3).multiplyScalar(0.12 + 0.88 * dayF), st);
+  if (match) {
+    skyUniforms.uCloudCol.value.lerp(tmpC.set('#ff9163'), dusk * 0.91 * dayF);
+    skyUniforms.uCloudCol.value.lerp(tmpC.set('#255478'), nightF);
+    skyUniforms.uCloudCol.value.lerp(tmpC.set('#635c85'), st * 0.84);
+    skyUniforms.uCloud.value = Math.min(0.58, state.cloud);
+  }
   skyUniforms.uTime.value = time;
 
   scene.fog.color.copy(hor);
@@ -1782,13 +1871,20 @@ function updateEnvironment(dt) {
 
   const useMoon = e < -0.05;
   const lightDir = useMoon ? tmpV.copy(sunDir).negate() : tmpV.copy(sunDir);
-  oceanUniforms.uSunDir.value.copy(lightDir);
+  oceanUniforms.uSunDir.value.copy(match ? skyUniforms.uSunDir.value : sunDir);
+  if (useMoon) oceanUniforms.uSunDir.value.negate();
   oceanUniforms.uSpecCol.value
     .copy(useMoon ? PAL.moon : sunCol)
     .multiplyScalar((useMoon ? 0.35 * nightF : 1) * (1 - st * 0.85));
   oceanUniforms.uDeep.value.copy(PAL.deep).lerp(PAL.stormDeep, st);
   oceanUniforms.uShallow.value.copy(PAL.shallow).lerp(PAL.stormShallow, st);
   oceanUniforms.uLight.value = (0.07 + 0.93 * dayF) * (1 - st * 0.35) + state.flash * 2;
+  if (match) {
+    oceanUniforms.uLight.value += 0.18 * nightF;
+    oceanUniforms.uDeep.value.lerp(tmpC.set('#006486'), dayF * (1 - st) * (1 - dusk) * 0.78);
+    oceanUniforms.uShallow.value.lerp(tmpC.set('#22c5b9'), dayF * (1 - st) * (1 - dusk));
+    oceanUniforms.uSpecCol.value.lerp(tmpC.set('#ff9945'), dusk * dayF).lerp(PAL.moon, nightF * 0.5);
+  }
   oceanUniforms.uMaxH.value = maxWaveHeight();
 
   sun.position.set(B.x + lightDir.x * 300, lightDir.y * 300, B.z + lightDir.z * 300);
@@ -1798,6 +1894,10 @@ function updateEnvironment(dt) {
   hemi.color.copy(top).lerp(hor, 0.5);
   hemi.groundColor.set('#6f8a99').multiplyScalar(0.25 + 0.75 * dayF);
   hemi.intensity = (0.35 + 1.25 * dayF) * (1 - st * 0.1) + state.flash * 6;
+  if (match) {
+    hemi.intensity += 0.85 * nightF + 0.5 * st;
+    sun.intensity += 1.2 * nightF + 0.55 * st;
+  }
   skyUniforms.uFlash.value = state.flash * 1.4;
 
   const lights = 1 - smooth(0.05, 0.3, dayF - st * 0.5);
@@ -1816,7 +1916,7 @@ function updateEnvironment(dt) {
     state.nextLightning -= dt;
     if (state.nextLightning <= 0) {
       state.nextLightning = rand(5, 14);
-      state.flash = 1;
+      state.flash = reducedMotion.matches ? 0 : match ? 0.33 : 1;
       sfx.thunder(rand(0.3, 1.6));
     }
   }
@@ -2039,7 +2139,6 @@ function showTarget() {
   if (match) {
     $('mission').textContent = `0${session.stageIndex + 1} · ${session.stage.short}`;
     $('chapter').hidden = true;
-    $('opponentMark').textContent = '電腦 · ' + session.opponent.name;
     showPoints(match);
     return;
   }
@@ -2135,19 +2234,46 @@ function updateRival(dt) {
   }
   projected.set(r.x, y + 21, r.z).project(camera);
   const el = $('opponentMark');
-  el.hidden = projected.z > 1 || Math.abs(projected.x) > 0.9 || Math.abs(projected.y) > 0.65;
+  el.hidden =
+    !!match.result || projected.z > 1 || Math.abs(projected.x) > 0.9 || Math.abs(projected.y) > 0.65;
   if (!el.hidden) {
     const x = clamp(((projected.x + 1) * innerWidth) / 2, 49, innerWidth - 49);
     const y = ((1 - projected.y) * gameHeight) / 2;
     el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
   }
 }
+// List the disabled hull into the water during the final blast. Only the
+// render group moves, so camera tracking and the recorded hit stay stable.
+function settleHull(group, boat, heel, elapsed) {
+  const fall = smooth(0.3, 2.65, elapsed);
+  group.position.y = waterHeight(boat.x, boat.z) - 0.4 - 6.5 * fall;
+  group.rotation.set(-0.1 * fall, boat.yaw, heel * fall * (reducedMotion.matches ? 0.15 : 0.7), 'YXZ');
+}
 function updateActions(dt) {
   const pressed = !!(state.fire || keys.Space || keys.KeyF);
   state.fire = false;
   if (match) {
-    const events = match.update(B, dt, state.auto, pressed, state.boost);
+    const events = match.update(
+      B,
+      dt,
+      state.auto,
+      pressed || state.holdFire,
+      state.boost || state.tapDodge,
+      state.special,
+    );
+    state.tapDodge = state.special = false;
     updateRival(dt);
+    const r = match.rival;
+    if (!match.playerHP) settleHull(ship, B, 1, 2.3 - state.finishDelay);
+    if (!match.rivalHP) settleHull(rivalModel, r, -1, 2.3 - state.finishDelay);
+    oceanUniforms.uShip.value.set(B.x, B.z, Math.sin(B.yaw), Math.cos(B.yaw));
+    oceanUniforms.uRival.value.set(r.x, r.z, Math.sin(r.yaw), Math.cos(r.yaw));
+    oceanUniforms.uBeamSpeed.value.set(
+      model.userData.halfBeam ?? 4,
+      B.speed,
+      rivalModel.userData.halfBeam ?? 4,
+      r.speed,
+    );
     duelFX.update(
       dt,
       camera,
@@ -2156,10 +2282,24 @@ function updateActions(dt) {
       visibleWings(match, B),
       model.userData.deckY,
       (rivalModel.userData.deckY ?? 0) + rivalModel.position.y,
+      match,
+      B,
+      model,
+      rivalModel,
     );
     for (const e of events) {
       if (e.type === 'fire') {
+        hitNotice(e, toast, match);
         const ours = e.side === 'player';
+        if (e.special === 'torpedo') {
+          sfx.splash(ours ? 1 : 0.6);
+          sfx.burst(0.83, 690, ours ? 0.32 : 0.15, 'bandpass');
+          continue;
+        }
+        if (e.special === 'heavy') {
+          sfx.tone(85, 0.8, ours ? 0.43 : 0.24, 'sine', 0.09, 0.33);
+          sfx.burst(1.05, 240, ours ? 0.5 : 0.26);
+        }
         if (e.air) {
           for (let i = 0; i < 3; i++)
             sfx.tone(84 + i * 5, 0.89, ours ? 0.075 : 0.032, 'triangle', i * 0.115, 2.3);
@@ -2169,7 +2309,7 @@ function updateActions(dt) {
         sfx.burst(0.54, 470, ours ? 0.55 : 0.32);
         sfx.tone(ours ? 128 : 95, 0.48, 0.34, 'triangle', 0, 0.22);
         sfx.burst(0.21, 1800, 0.2, 'bandpass');
-        if (ours) state.shake = 0.4;
+        if (ours) state.shake = e.special === 'heavy' ? 0.95 : 0.4;
       } else {
         if (e.type === 'hit') {
           showPoints(match);
@@ -2177,10 +2317,10 @@ function updateActions(dt) {
           sfx.burst(0.7, 300, 0.52);
           sfx.tone(80, 0.4, 0.35, 'sine', 0, 0.5);
         } else sfx.splash(0.8);
-        hitNotice(e, toast);
+        hitNotice(e, toast, match);
       }
     }
-    updateDuelHUD(match, isTouch);
+    updateDuelHUD(match, isTouch, B);
     if (match.result) {
       state.finishDelay -= dt;
       if (state.finishDelay <= 0) endVoyage(true);
@@ -2473,7 +2613,7 @@ function updateCamera(dt) {
   if (camera.position.y < minY) camera.position.y = minY;
   camera.lookAt(camLook);
   if (state.shake > 0) {
-    const s = state.shake * 0.8;
+    const s = reducedMotion.matches ? 0 : state.shake * 0.8;
     camera.position.x += rand(-s, s);
     camera.position.y += rand(-s, s);
     camera.position.z += rand(-s, s);
@@ -2544,10 +2684,11 @@ function updateHUD(dt) {
     mctx.fill();
     mctx.stroke();
   }
+  if (match) drawBroadside(mctx, match, cx, cy, 0);
   // dashed course line to the next stop
   const tg = tourTarget().sea,
     [tx, ty] = proj(tg.x, tg.z);
-  mctx.strokeStyle = '#ffce66';
+  mctx.strokeStyle = match ? (match.cover ? '#ffc578' : '#fff9') : '#ffce66';
   mctx.lineWidth = 1.8;
   mctx.setLineDash([4, 3]);
   mctx.beginPath();
@@ -2557,14 +2698,25 @@ function updateHUD(dt) {
   mctx.lineTo(tx, ty);
   mctx.stroke();
   mctx.setLineDash([]);
-  mctx.fillStyle = '#ffd775';
-  mctx.beginPath();
-  mctx.arc(tx, ty, 5, 0, Math.PI * 2);
-  mctx.fill();
   if (match) {
-    mctx.fillStyle = '#ff8095';
+    const scale = Math.min(1, 79 / (Math.hypot(tx - cx, ty - cy) || 1));
+    mctx.translate(cx + (tx - cx) * scale, cy + (ty - cy) * scale);
+    mctx.rotate(B.yaw - match.rival.yaw);
+    mctx.fillStyle = '#ff847e';
+    mctx.strokeStyle = '#fff1e4';
+    mctx.lineWidth = 1;
     mctx.beginPath();
-    mctx.arc(...proj(match.rival.x, match.rival.z), 4, 0, Math.PI * 2);
+    mctx.moveTo(0, -10);
+    mctx.lineTo(6, 7);
+    mctx.lineTo(0, 5);
+    mctx.lineTo(-6, 7);
+    mctx.closePath();
+    mctx.fill();
+    mctx.stroke();
+  } else {
+    mctx.fillStyle = '#ffd775';
+    mctx.beginPath();
+    mctx.arc(tx, ty, 5, 0, Math.PI * 2);
     mctx.fill();
   }
   mctx.restore();
@@ -2666,10 +2818,11 @@ export function startGame(options) {
     flyer = createFlyer(THREE, scene);
   }
   configureBridge(options, flight);
+  skyUniforms.uBattle.value = voyage.battle ? 1 : 0;
   if (voyage.battle) {
     const opponent = options.opponent;
     match = createDuel(options.stageIndex, spec, opponent);
-    rivalModel = buildVessel(opponent.id, opponent.type, opponent.index, opponent.type === 'CV');
+    rivalModel = buildVessel(opponent.id, opponent.type, opponent.index, true);
     scene.add(rivalModel);
   }
   clearInputs();
@@ -2716,11 +2869,11 @@ export function startGame(options) {
     flash: 0,
     edgeWarning: 0,
     camMode: clamp(parseInt(q.get('cam')) || 0, 0, 3),
-    weather: clamp(Number(q.get('weather') ?? (match && options.stageIndex === 2 ? 1 : 0)) || 0, 0, 2),
+    weather: clamp(Number(q.get('weather') ?? (match && options.stageIndex === 2 ? 2 : 0)) || 0, 0, 2),
     todSpeed: match ? 0.006 : 24 / 640,
     tod: clamp(
       Number(
-        q.get('tod') ?? (match ? [17.1, 9.5, 16.4, 5.94][options.stageIndex] : voyage.story ? 14.4 : 12.9),
+        q.get('tod') ?? (match ? [17.36, 9.5, 16.1, 19.3][options.stageIndex] : voyage.story ? 14.4 : 12.9),
       ) || 0,
       0,
       23.99,

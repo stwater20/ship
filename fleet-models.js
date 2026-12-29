@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 // Miniatures in local space. The bow faces +Z, the sea is at Y=0.
 // Bake the painted faces into a single mesh, including rigging and deck fittings.
@@ -342,23 +342,52 @@ function davit(m, x, y, z, reach, steel) {
   m.round(brass,x,y+.76,z-reach,.1,.22,.1,.7,0,6);
 }
 
-// Solid, unarticulated ornaments for the scale models.
-function deckPod(m,z,y,s,lift,steel,paired) {
-  const f = Math.sign(z);
+// Positions, barrel offsets and scale shared with the live fire renderer.
+export function batteryLayout(id, type) {
+  const large = id === 'yamato' || id === 'musashi';
+  const early = id === 'kuma' || id === 'sendai';
+  const scale = large ? 1.15 : type === 'BB' ? 1.03 : type === 'DD' ? .73 : .83;
+  const barrels = large || id === 'mogami' ? [-1,0,1] : [-.68,.68];
+  const stations = [[17.4,0]];
+  if (type === 'BB' || (type === 'CL' && !early) || id === 'akizuki') stations.push([11.9,1.87]);
+  if (id !== 'tone') {
+    stations.push([-19.8,0]);
+    if (!large && !early && id !== 'mutsuki') stations.push([-14.99,1.84]);
+  }
+  return {scale, barrels, stations};
+}
+
+function deckPod(m,z,y,s,lift,steel,barrels,mounts) {
+  const f = mounts ? 1 : Math.sign(z);
   m.round(dark,0,y-.23,z,2.03*s,.53,2.03*s,.97);
   if (lift) {
     m.round(steelBlue,0,y+.3,z,1.96*s,lift,1.96*s,.93);
     m.round(dark,0,y+.3+lift*.73,z,1.95*s,.13,1.95*s,.97);
   }
   y += .3+lift;
+  // The viewer and cruising modes retain a single baked silhouette.
+  // In duels only the rotating portion lifts off its fixed barbette.
+  const station = z, height = y;
+  if (mounts) {
+    m = new Model();
+    z = y = 0;
+  }
   m.round(rim,0,y,z,1.91*s,.18,1.91*s,.99);
   m.box(steel,0,y+.18,z,s*4,s*1.68,s*4.36,s*.79,.81,-f*s*.36);
   m.box(rim,0,y+.18+s*1.68,z-f*s*.36,s*3.26,.12,s*3.58,s*.62);
   m.box(dark,0,y+.3+s*1.68,z-f*s*1.25,s*2.17,.16,s*.43,.09);
-  for (const n of paired ? [-.68,.68] : [-1,0,1]) {
+  for (const n of barrels) {
     const a = [n*s,y+.18+s*.72,z+f*s*1.54];
     const b = [n*s,y+.18+s*1.62,z+f*s*7.4];
     m.rod(dark,a,b,.22*s,.135*s,6);
+  }
+  if (mounts) {
+    const mesh = m.finish();
+    mesh.name = 'main-gun';
+    mesh.userData.station = station;
+    mesh.position.set(0,height,station);
+    mesh.rotation.y = station < 0 ? Math.PI : 0;
+    mounts.push(mesh);
   }
 }
 
@@ -495,16 +524,8 @@ function superstructure(m, cfg, anchor) {
     if (id==='musashi' || id==='haruna' || id==='takao') davit(m,-beam*.61,sheer,-18,4.7,steel);
     if (!early) skylight(m,0,base+.13,bridge-3.58,2.06,1.42,steel);
   }
-  const scale = heavy ? broad ? 1.15 : 1.03 : small ? .73 : .83;
-  const pair = !broad && id !== 'mogami';
-  deckPod(m,17.4,deck(17.4),scale,0,steel,pair);
-  if (heavy || (!small && !early) || id === 'akizuki') {
-    deckPod(m,11.9,deck(11.9),scale,scale*1.87,steel,pair);
-  }
-  if (!longForedeck) {
-    deckPod(m,-19.8,deck(-19.8),scale,0,steel,pair);
-    if (!broad && !early && id !== 'mutsuki') deckPod(m,-14.99,deck(-14.99),scale,1.84*scale,steel,pair);
-  }
+  const {scale,barrels,stations} = batteryLayout(id,cfg.type);
+  for (const [z,lift] of stations) deckPod(m,z,deck(z),scale,scale*lift,steel,barrels,cfg.mounts);
   if (broad || longForedeck || id === 'mogami') {
     const z = longForedeck ? -16 : -25;
     m.box(dark,0,deck(z),z,2,.21,4.8,.12);
@@ -608,7 +629,7 @@ function flightDeck(m, cfg, anchor) {
   airplane(m,0,h+.089,10,1.09);
 }
 
-export function buildVessel(id, type, index = 0, launching = false) {
+export function buildVessel(id, type, index = 0, active = false) {
   const m = new Model();
   const group = new THREE.Group();
   group.name = id;
@@ -619,10 +640,13 @@ export function buildVessel(id, type, index = 0, launching = false) {
   const band = [cream,red,ink,cream,brass,red][index % 6];
   const deck = z => sheer + Math.max(0,z-16)*.04 + Math.max(0,z-23)*.086
     + (small ? Math.max(0,Math.min(1,(z-6)/6))*.48 : 0);
-  const cfg = {id,beam,deck,sheer,bridge,floors,stacks,top,small,heavy,carrier,steel,hullColor,band};
+  const mounts = active && !carrier ? [] : null;
+  group.userData.halfBeam = beam;
+  const cfg = {id,type,mounts,beam,deck,sheer,bridge,floors,stacks,top,small,heavy,carrier,steel,hullColor,band};
   hull(m,cfg);
-  if (carrier) flightDeck(m,{...cfg, launching},group.userData);
+  if (carrier) flightDeck(m,{...cfg, launching: active},group.userData);
   else superstructure(m,cfg,group.userData);
   group.add(m.finish());
+  if (mounts) group.add(...mounts);
   return group;
 }

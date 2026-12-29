@@ -147,7 +147,18 @@ test('Switching modes restores the right controls, speed, timer, altitude and ac
         return classes.has(k);
       },
     };
-    return { classList, style, parentElement: { classList }, querySelector: () => ({}) };
+    return {
+      classList,
+      style,
+      parentElement: { classList },
+      querySelector: () => ({}),
+      append(child) {
+        child.parentElement = this;
+      },
+      prepend(child) {
+        child.parentElement = this;
+      },
+    };
   };
   const previous = globalThis.document;
   globalThis.document = { getElementById: (id) => (nodes[id] ??= element()) };
@@ -156,8 +167,9 @@ test('Switching modes restores the right controls, speed, timer, altitude and ac
     else globalThis.document = previous;
   });
   const helm = createHelm();
-  configureBridge({ voyage: { battle: true } }, null);
-  assert.equal(nodes.tBoost.textContent, '閃避');
+  configureBridge({ voyage: { battle: true }, stage: { short: '中途島' } }, null);
+  assert.match(nodes.tBoost.innerHTML, /閃避/);
+  assert.equal(nodes.tBoost.parentElement, nodes.armament);
   assert.ok(nodes.hud.classList.contains('battle'));
   helm.render({ speed: 8, throttle: -0.5, nitro: 0.6 }, true, null);
   assert.equal(nodes.spd.textContent, '15.6');
@@ -181,4 +193,5 @@ test('Switching modes restores the right controls, speed, timer, altitude and ac
   assert.ok(nodes.hud.classList.contains('story') && !nodes.hud.classList.contains('flight'));
   assert.equal(nodes.fireLabel.textContent, '放煙火');
   assert.equal(nodes.tBoost.textContent, '加速');
+  assert.equal(nodes.tBoost.parentElement, nodes.touch);
 });

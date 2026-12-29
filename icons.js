@@ -1,4 +1,8 @@
 const shapes = {
+  torpedo: '<path d="M12 2l2 4v8l1 3-3-1-3 1 1-3V6zM12 19v3M6 8 3 5l-1 4 4 8m0 2 1 2M18 8l3-3 1 4-4 8m0 2-1 2"/>',
+  rapid: '<path d="M3 6h11l-2-2m2 2-2 2M6 12h15l-2-2m2 2-2 2M3 18h11l-2-2m2 2-2 2"/>',
+  heavy: '<path d="M2 21v-5l3-3h9l4 4v4H2zm4-8L16 3l2 2-8 8m3 0 7-7 2 2-7 7M5 17h7"/>',
+  wing: '<path d="m12 2 2 7 8 5v2l-9-2v5l3 2-4-1-4 1 3-2v-5l-9 2v-2l8-5zM3 4l3 3m15-3-3 3"/>',
   plane: '<path d="M10 9 2 14v2l8-2v5l-3 2v1l5-1 5 1v-1l-3-2v-5l8 2v-2l-8-5V5c0-4-4-4-4 0z" fill="currentColor" stroke-width="1"/>',
   duel: '<path d="m3 3 5 1 12 13-3 3L4 8zm10 15 5-5m0 5 3 3M14 7l3-3 4-1-1 5-3 3M7 14l-3 3 3 3 3-3M3 21l3-3m0-5 5 5"/>',
   festival: '<path d="M4 21Q6 12 13 9M9 21q0-4 5-8M3 16q0-4 6-7M13 2v3m7-1-3 3m5 3h-3m1 6-3-3M7 3l3 3M2 6l2 1m11 13h4m-2-2v4"/>',
