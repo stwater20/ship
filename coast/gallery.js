@@ -26,7 +26,7 @@ async function change(step) {
   const scene = paintings[index];
   let image;
   try {
-    image = await loadArt('./scenes/' + scene.key + '.webp');
+    image = await loadArt('./scenes/' + scene.key + '.webp?v=5');
   } catch {
     if (request === pending) {
       requested = current;

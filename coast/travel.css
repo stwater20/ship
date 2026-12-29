@@ -941,7 +941,7 @@ details[open] summary:after {
   flex-shrink: 0;
   pointer-events: auto;
 }
-#selection > div {
+.vesselDetails {
   min-width: 0;
 }
 #selection strong {
@@ -950,29 +950,62 @@ details[open] summary:after {
   overflow: hidden;
   white-space: nowrap;
 }
-#selection #report {
-  line-height: 1.5;
+#selection #report,
+#selection #hullNote,
+#profileSource {
   font-size: 11px;
+  line-height: 1.5;
 }
-#follow {
+.hullInfo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: baseline;
+}
+#profileSource {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.vesselActions {
+  display: grid;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.vesselActions button {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 10px;
-  color: #0367bb;
-  background: #007cee14;
-  border-radius: 24px;
-  white-space: nowrap;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
   font-size: 13px;
   font-weight: 650;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 16px;
 }
-#selection #follow span {
+#selection .vesselActions span {
   color: inherit;
+  white-space: nowrap;
   margin: 0;
 }
+.vesselActions button:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+#inspect,
 #follow[aria-pressed='true'] {
   color: white;
-  background: #066fdc;
+  background: #076bcc;
+}
+#inspect:hover {
+  background: #055caf;
+}
+@media (max-width: 800px) {
+  .scene:has(+ .panel #selection:not([hidden])) #clearArea {
+    bottom: 178px;
+  }
+  .vesselActions button {
+    min-height: 34px;
+  }
 }
 #spotCard {
   position: relative;

@@ -61,9 +61,6 @@ export const tours = {
       '港灣巡遊',
       '跟著船影，從旗津旁的水道看高雄市景。',
       [
-        [-1140, -1650],
-        [-590, -1470],
-        [-380, -1040],
         [-100, -570],
         [130, -120],
         [400, 430],
@@ -106,10 +103,10 @@ export const tours = {
         [2750, -7540],
         [2690, -7490],
         [2600, -7370],
-        [2120, -6250],
-        [1250, -3110],
-        [-810, 3030],
-        [-1280, 5800],
+        [2450, -5900],
+        [2290, -3150],
+        [480, 3100],
+        [-760, 5850],
         [-1920, 6910],
         [-2770, 7120],
       ],
@@ -119,10 +116,10 @@ export const tours = {
       '從白沙外海回望大鵬灣一帶的海岸線。',
       [
         [-2360, 4970],
-        [-2750, 3550],
-        [-1730, 60],
-        [730, -4370],
-        [2340, -7020],
+        [-3500, 3620],
+        [-3250, 0],
+        [-1050, -4340],
+        [1740, -7000],
         [2690, -7490],
         [2750, -7540],
       ],
@@ -160,34 +157,101 @@ export const places = {
   ],
 };
 export const colors = ['#0068eb', '#e55a22', '#7643d6'];
-export function journey([name, note, points], i) {
+
+// Knots are illustrative. Each accelerated leg shares a clock so crossing
+// routes keep their staggered departures, even after many round trips.
+export const tourProfiles = {
+  keelung: [
+    { kind: 'cruise', label: '郵輪', speed: 7 },
+    { kind: 'sightseeing', label: '觀光船', speed: 12 },
+    { kind: 'launch', label: '遊艇', speed: 17 },
+  ],
+  kaohsiung: [
+    { kind: 'vehicle', label: '車客渡輪', speed: 6 },
+    { kind: 'passenger', label: '客船', speed: 9 },
+    { kind: 'launch', label: '遊艇', speed: 16 },
+  ],
+  liuqiu: [
+    { kind: 'catamaran', label: '雙體客輪', speed: 24 },
+    { kind: 'express', label: '快速客輪', speed: 21 },
+    { kind: 'passenger', label: '客船', speed: 17 },
+  ],
+};
+const offsets = { keelung: [20, 63, 69], kaohsiung: [24, 37, 102], liuqiu: [23, 71, 43] };
+const leg = 56,
+  sailing = 53,
+  ramp = 5;
+const mix = ([x, y], [u, v], t) => [x + (u - x) * t, y + (v - y) * t];
+
+// Round each bend with a quadratic Bézier. The route stroke and the
+// distance table use the same samples, including the exact two termini.
+function rounded(nodes) {
+  const points = [nodes[0]];
+  for (let k = 1; k < nodes.length - 1; k++) {
+    const via = nodes[k];
+    const a = mix(via, nodes[k - 1], 0.32);
+    const b = mix(via, nodes[k + 1], 0.32);
+    for (let j = 0; j <= 12; j++) {
+      const t = j / 12;
+      points.push(mix(mix(a, via, t), mix(via, b, t), t));
+    }
+  }
+  points.push(nodes.at(-1));
+  return points;
+}
+
+export function journey(spec, i, profile) {
+  const [name, note, nodes] = spec;
+  const key = Object.keys(tours).find((k) => tours[k][i] === spec);
+  const model = profile?.kind ? profile : (tourProfiles[key]?.[i] ?? tourProfiles.keelung[i]);
+  const offset = offsets[key]?.[i] ?? 0;
+  const points = rounded(nodes);
   const lengths = [0];
   points
     .slice(1)
     .forEach(([x, y], j) => lengths.push(lengths[j] + Math.hypot(x - points[j][0], y - points[j][1])));
   const total = lengths.at(-1);
+  function pointAt(distance) {
+    if (distance <= 0) return points[0];
+    if (distance >= total) return points.at(-1);
+    const end = lengths.findIndex((l) => l >= distance);
+    const start = end - 1;
+    return mix(points[start], points[end], (distance - lengths[start]) / (lengths[end] - lengths[start]));
+  }
   return {
     name,
     note,
     points,
+    total,
+    kind: model.kind,
+    label: model.label,
     color: colors[i],
     id: 'tour' + i,
-    total,
     at(time) {
-      const fraction = (time / [45, 58, 52][i] + [0.48, 0.24, 0.62][i]) % 2;
-      const reverse = fraction > 1;
-      const progress = reverse ? 2 - fraction : fraction;
+      const phase = (time + offset) % (2 * leg);
+      const reverse = phase >= leg;
+      const t = phase % leg;
+      // Integrate linear acceleration and braking for a continuous stop.
+      const edge = Math.max(0, Math.min(t, sailing - t));
+      const nearEnd = (edge < ramp ? edge ** 2 / (2 * ramp) : edge - ramp / 2) / (sailing - ramp);
+      const travelled = t < sailing / 2 ? nearEnd : 1 - nearEnd;
+      const progress = reverse ? 1 - travelled : travelled;
       const pos = progress * total;
-      const end = lengths.findIndex((l, k) => k > 0 && l >= pos);
-      const [x, y] = points[end - 1],
-        dx = points[end][0] - x,
-        dy = points[end][1] - y;
-      const t = (pos - lengths[end - 1]) / (lengths[end] - lengths[end - 1]);
+      // Look slightly ahead and astern to avoid heading steps at sample boundaries.
+      const [x, y] = pointAt(pos - total * 0.015);
+      const [u, v] = pointAt(pos + total * 0.015);
+      const heading = (Math.atan2(u - x, y - v) * 180) / Math.PI;
+      const turn = Math.max(0, Math.min(1, (t - sailing - 0.25) / 2.5));
+      const course = heading + (reverse ? 180 : 0) + 180 * turn ** 2 * (3 - 2 * turn);
       return {
-        point: [x + t * dx, y + t * dy],
-        course: (Math.atan2(dx, -dy) * 180) / Math.PI + (reverse ? 180 : 0),
+        point: pointAt(pos),
+        course: (course + 360) % 360,
+        // A double-ended ferry changes which ramp leads without spinning at the pier.
+        hullCourse: model.kind === 'vehicle' ? (heading + 360) % 360 : undefined,
         progress,
         reverse,
+        speed: model.speed * Math.min(1, edge / ramp),
+        metresPerSecond: (total / (sailing - ramp)) * Math.min(1, edge / ramp),
       };
     },
   };

@@ -1,5 +1,9 @@
 import { project } from './geo.js';
-import { places } from './voyages.js';
+import { places } from './voyages.js?v=5';
+import { createWakePainter } from './wake.js';
+import { paintModel, vesselSize, fitToShore } from './models.js';
+
+import { shoreline } from './clearance.js';
 import { ferryFacts } from './ferry.js';
 import { guides } from './guide.js';
 
@@ -57,20 +61,6 @@ function seaPattern(g, dusk, dpr) {
   };
 }
 
-// The route color stays visible along both sides of the hull at small sizes.
-const ferryIcon = `<svg viewBox="0 0 24 42" aria-hidden="true">
-  <path d="M12 1Q20 6 21 14L20 37Q12 41 4 37L3 14Q4 6 12 1Z" fill="currentColor" stroke="#fff" stroke-width="2"/>
-  <path d="M12 2Q20 8 20 15L19 36Q16 38 12 38Z" fill="#052d60" opacity=".33"/>
-  <path d="M12 5 16 11H8Z" fill="#fff6cd"/>
-  <path d="M6 15Q12 10 18 15V31L15 34H9L6 31Z" fill="#0c3654" opacity=".6" transform="translate(.5 1.5)"/>
-  <path d="M6 14Q12 9 18 14V31H6Z" fill="#f8fffc"/>
-  <path d="M6 15Q12 11 18 15L17 18Q12 16 7 18Z" fill="var(--cabin)" stroke="#103a5a" stroke-width=".7"/>
-  <path d="M8 20H16V27H8Z" fill="currentColor"/>
-  <path d="M8 20H16V22H8Z" fill="#fff" opacity=".34"/>
-  <path d="M5 20V28M19 20V28" stroke="var(--cabin)" stroke-width="1.6" stroke-dasharray="2 1"/>
-  <path d="M9 32V35M15 32V35" stroke="#fffbe8" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M8 29H16" stroke="var(--cabin)" stroke-width="1.5"/>
-</svg><span></span>`;
 const hits = ([x, y, width, height], [u, v, breadth, depth]) =>
   Math.abs(x - u) < (width + breadth) / 2 && Math.abs(y - v) < (height + depth) / 2;
 const offsets = [
@@ -122,15 +112,16 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
   const g = bg.getContext('2d'),
     m = ocean.getContext('2d');
   const features = paths(tiles);
+  const clearance = shoreline(tiles);
+  let maxZoom, closeZoom;
   const minX = Math.min(...tiles.map((t) => t.b[0])),
     maxX = Math.max(...tiles.map((t) => t.b[2]));
   const minY = Math.min(...tiles.map((t) => t.b[1])),
     maxY = Math.max(...tiles.map((t) => t.b[3]));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const glint = new Path2D('M0-5Q.5-.5 7 0Q.5 .5 0 5Q-.5 .5-7 0Q-.5-.5 0-5Z');
-  const wash = new Path2D(
-    'M-8-9Q-10 7-21 37Q-13 23-8 16Q-6 35-17 53Q0 43 17 53Q6 35 8 16Q13 23 21 37Q10 7 8-9Z',
-  );
+  const drawWake = createWakePainter();
+  let space = 0;
   const highlights = Array.from({ length: 180 }, (_, i) => ({
     x: seeded(i + 551),
     y: seeded(i + 205),
@@ -416,7 +407,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter((v) => v * scale <= 88).at(-1) || 10;
     $('scale').style.width = length * scale + 'px';
     $('scale').textContent = length >= 1000 ? length / 1000 + ' km' : length + ' m';
-    $('closer').disabled = zoom >= 6;
+    $('closer').disabled = zoom >= maxZoom;
     $('wider').disabled = zoom <= 0.85;
   }
   function sizeGround() {
@@ -433,21 +424,30 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
   function resize() {
     const box = map.getBoundingClientRect(),
       frame = $('clearArea').getBoundingClientRect();
+    space = Math.min(frame.width, frame.height);
     w = box.width;
     h = box.height;
-    controls = [...map.parentElement.parentElement.querySelectorAll('.bar, .tools, .transport, .panel')].map(
-      (el) => {
-        const r = el.getBoundingClientRect();
-        return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2, r.width + 6, r.height + 6];
-      },
-    );
+    controls = [
+      ...map.parentElement.parentElement.querySelectorAll(
+        '.bar, .tools, .transport, .panel, #selection:not([hidden])',
+      ),
+    ].map((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2, r.width + 6, r.height + 6];
+    });
     fx = frame.left - box.left + frame.width / 2;
     fy = frame.top - box.top + frame.height / 2;
+    const previousBase = base;
     base =
       Math.min(
         frame.width / (area.span * (key === 'liuqiu' ? 0.56 : 0.94)),
         frame.height / (area.span * (key === 'liuqiu' ? 0.94 : 0.84)),
       ) / 1000;
+    // With the camera close, use metres instead of the overview's viewport
+    // fit. Otherwise a ferry in a 20 km area can span an entire port on mobile.
+    closeZoom = Math.max(14, 2.25 / base);
+    maxZoom = Math.max(18, 4 / base);
+    if (previousBase && zoom >= 10) zoom = Math.min(maxZoom, (zoom * previousBase) / base);
     const density = Math.min(window.devicePixelRatio || 1, 2);
     if (density !== dpr) texture = null;
     dpr = density;
@@ -495,7 +495,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
   function focus(point, level = zoom) {
     stopTracking();
     [cx, cy] = point;
-    zoom = clamp(level, 0.85, 6);
+    zoom = clamp(level, 0.85, maxZoom);
     dirty = true;
   }
   function reset() {
@@ -511,7 +511,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     focus([(left + right) / 2, (top + bottom) / 2], Math.min(4.25, fit));
   }
   function magnify(by, x = fx, y = fy) {
-    const z = clamp(zoom * by, 0.85, 6),
+    const z = clamp(zoom * by, 0.85, maxZoom),
       diff = 1 - zoom / z;
     if (!tracked) {
       cx += (diff * (x - fx)) / scale;
@@ -520,8 +520,8 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     zoom = z;
     dirty = true;
   }
-  $('closer').onclick = () => magnify(1.45);
-  $('wider').onclick = () => magnify(1 / 1.45);
+  $('closer').onclick = () => magnify(1.55);
+  $('wider').onclick = () => magnify(1 / 1.55);
   $('center').onclick = reset;
   map.addEventListener(
     'wheel',
@@ -598,35 +598,70 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     }
     m.globalAlpha = 1;
   }
-  function wake(boat, stamp) {
-    m.save();
-    m.translate(...screen(boat.point));
-    m.rotate(((boat.course || 0) * Math.PI) / 180);
-    const foam = m.createLinearGradient(0, 0, 0, 53);
-    foam.addColorStop(0, '#f6ffffc7');
-    foam.addColorStop(0.48, dusk ? '#80f9ef69' : '#befffca6');
-    foam.addColorStop(1, '#acfff900');
-    m.fillStyle = foam;
-    m.fill(wash);
-    m.strokeStyle = '#f7ffff';
-    m.lineCap = 'round';
-    for (let i = 0; i < 12; i++) {
-      const age = (stamp * 0.42 + i / 12) % 1;
-      const reach = 8 + 12 * age,
-        y = 2 + age * 42;
-      m.globalAlpha = 0.9 * (1 - age);
-      m.lineWidth = 1.8 - age;
-      m.beginPath();
-      for (const side of [-1, 1]) {
-        m.moveTo(side * reach, y);
-        m.lineTo(side * (reach + 1), y + 2.5);
-        const x = side * (2.5 + age * (4 + 3 * Math.cos(i * side + age * 10)));
-        m.moveTo(x, y + 14);
-        m.quadraticCurveTo(x - 1, y + 17, x + side * 2, y + 18);
-      }
-      m.stroke();
+  function layout(b, selected) {
+    const active = b.id === selected;
+    const [x, y] = screen(b.point);
+    let { length, beam } = vesselSize(b, zoom, space, active);
+    const inset =
+      active && tracked === b.id && !b.points && (!b.moving || b.course == null) && zoom >= closeZoom * 0.85;
+    if (inset) {
+      // In port the GPS antenna can be only metres from the quay. Keep
+      // a dot on the report and show the enlarged model above it.
+      const room = Math.min(length, Math.max(90, Math.floor((space * 0.5 - 17) / 0.68)));
+      return {
+        b,
+        active,
+        x,
+        y,
+        length: room,
+        beam: (beam * room) / length,
+        course: 75,
+        inset,
+        box: [x, y - room * 0.34 - 8, room * 1.13, room * 0.68 + 22],
+      };
     }
-    m.restore();
+    if (x >= -length && x <= w + length && y >= -length && y <= h + length) {
+      ({ length, beam } = fitToShore({ length, beam }, b.point, scale, clearance));
+    }
+    // No heading is inferred from a stationary report. Draw a neutral
+    // three-quarter view, as in the list, until a course is available.
+    const course = !b.points && (!b.moving || b.course == null) ? 67 : b.course;
+    const angle = ((b.hullCourse ?? course) * Math.PI) / 180;
+    const sin = Math.abs(Math.sin(angle)),
+      cos = Math.abs(Math.cos(angle));
+    const width = sin * length + cos * beam;
+    const height = cos * length + sin * beam;
+    const box = [x, y - length * 0.06, width + 6, height + length * 0.16 + 5];
+    return { b, active, x, y, course, length, beam, box };
+  }
+
+  // Try the flanks first for tall ships so labels do not sit over the wake.
+  function nameBox(v, occupied, hulls) {
+    const { b, box, active } = v;
+    const [x, y, bw, bh] = box;
+    const textWidth = [...b.name].reduce((n, c) => n + (c.charCodeAt(0) < 128 ? 8 : 13), 20);
+    const width =
+      v.count > 1 ? 84 : Math.min(165, textWidth + (v.length >= 82 ? b.label.length * 12 + 15 : 0));
+    const horizontal = [
+      [x + (bw + width) / 2 + 5, y],
+      [x - (bw + width) / 2 - 5, y],
+    ];
+    const vertical = [
+      [x, y + bh / 2 + 16],
+      [x, y - bh / 2 - 16],
+    ];
+    const candidates = (bh > bw && v.length > 58 ? horizontal.concat(vertical) : vertical.concat(horizontal))
+      .map(([u, t]) => [u, t, width, 25])
+      .filter(([u, t]) => u - width / 2 > 2 && u + width / 2 < w - 2 && t > 12 && t < h - 12);
+    return (
+      candidates.find(
+        (r) =>
+          !controls.some((c) => hits(c, r)) &&
+          !occupied.some((c) => hits(c, r)) &&
+          !hulls.some((c) => hits(c, r)),
+      ) ||
+      (active && candidates.find((r) => !controls.some((c) => hits(c, r))))
+    );
   }
   function display(boats, selected, choose, stamp) {
     if (!w || !h) return;
@@ -645,6 +680,20 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       previousSlide = slide;
       bg.style.transform = landmarks.style.transform = slide;
     }
+    const fleet = boats.map((b) => layout(b, selected)).sort((a, b) => Number(b.active) - Number(a.active));
+    const visible = [];
+    for (const v of fleet) {
+      // Co-located reports share one marker until the visitor zooms in.
+      const group =
+        !v.b.points &&
+        zoom < closeZoom * 0.85 &&
+        visible.find((a) => Math.hypot(a.x - v.x, a.y - v.y) < Math.max(35, (a.length + v.length) * 0.35));
+      if (group) {
+        group.count = (group.count || 1) + 1;
+        v.grouped = true;
+      } else visible.push(v);
+    }
+    const hulls = visible.map((v) => v.box);
     m.clearRect(0, 0, w, h);
     m.save();
     const shimmer = !reduced.matches;
@@ -654,10 +703,11 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       m.translate(-dx, -dy);
     }
     if (shimmer) sunlight(stamp);
-    // Keep the reported point and the dashed estimate on top of any foam.
-    for (const item of boats) if (item.underway) wake(item, reduced.matches ? 0 : stamp);
+    // Route strokes go below the wake. GPS estimates remain on top.
     for (const item of boats) {
       if (item.points) {
+        m.save();
+        if (zoom > 6) m.globalAlpha = 0.46;
         m.lineJoin = 'round';
         m.beginPath();
         for (const pt of item.points) m.lineTo(...screen(pt));
@@ -669,8 +719,32 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
         m.strokeStyle = item.color;
         m.lineWidth = 2;
         m.stroke();
-        m.setLineDash([]);
+        m.restore();
       }
+    }
+    for (const { b, x, y, length, beam, course } of visible) {
+      if (!b.underway || !b.speed) {
+        drawWake.clear(b.id);
+        continue;
+      }
+      if (x < -length * 3 || y < -length * 3 || x > w + length * 3 || y > h + length * 3) continue;
+      drawWake(m, {
+        x,
+        y,
+        length,
+        beam,
+        course,
+        speed: b.speed,
+        kind: b.kind,
+        dusk,
+        stamp,
+        reduced: reduced.matches,
+        id: b.id,
+        point: b.point,
+        scale,
+      });
+    }
+    for (const item of boats) {
       if (item.observed && item.observed !== item.point) {
         const [x, y] = screen(item.observed);
         m.beginPath();
@@ -690,7 +764,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     }
     m.restore();
     const occupied = [];
-    const hulls = boats.map((b) => [...screen(b.point), 37, 42]);
+
     for (const { stop, box, caption } of pins) {
       const pin = [box[0] + dx, box[1] + dy, box[2], box[3]];
       const [x, y] = pin;
@@ -710,50 +784,79 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       if (!boats.some((b) => b.id === id)) {
         btn.remove();
         markersById.delete(id);
+        drawWake.clear(id);
       }
-    const claimed = [];
-    for (const b of [...boats].sort((a, b) => Number(b.id === selected) - Number(a.id === selected))) {
-      const [x, y] = screen(b.point);
+    for (const v of fleet) {
+      const { b, x, y, course, length, beam, active, inset = false, count = 1 } = v;
       let btn = markersById.get(b.id);
       if (!btn) {
         btn = document.createElement('button');
         btn.className = 'vessel';
         btn.type = 'button';
-        btn.innerHTML = ferryIcon;
-        btn.onclick = () => choose(b.id);
+        const art = document.createElement('canvas');
+        art.setAttribute('aria-hidden', 'true');
+        btn.append(art, document.createElement('span'));
+        btn.onclick = () => {
+          if (btn.groupPoint) focus(btn.groupPoint, Math.min(closeZoom, Math.max(zoom * 3, 0.42 / base)));
+          else choose(b.id);
+        };
         markers.append(btn);
         markersById.set(b.id, btn);
       }
-      const outside = x < 0 || x > w || y < 0 || y > h;
+      const outside = !!v.grouped || x < -length || x > w + length || y < -length || y > h + length;
       if (btn.hidden !== outside) btn.hidden = outside;
       if (outside) continue;
-      btn.style.transform = `translate3d(${x - 21}px,${y - 21}px,0)`;
-      btn.style.color = b.color;
-      btn.classList.toggle('active', b.id === selected);
-      btn.firstChild.style.transform = 'rotate(' + (b.course || 0) + 'deg)';
-      const label = btn.lastChild;
-      if (label.textContent !== b.name) {
-        label.textContent = b.name;
-        btn.setAttribute('aria-label', '查看 ' + b.name);
+      btn.style.transform = 'translate3d(' + (x - 22) + 'px,' + (y - 22) + 'px,0)';
+      btn.classList.toggle('active', active);
+      const hit =
+        'translate(-50%,-50%) rotate(' +
+        Math.round(b.hullCourse ?? course) +
+        'deg) scale(' +
+        Math.max(1, beam / 36) +
+        ',' +
+        Math.max(1, length / 44) +
+        ')';
+      if (btn.style.getPropertyValue('--hit') !== hit) btn.style.setProperty('--hit', hit);
+      btn.classList.toggle('inset', inset);
+      btn.classList.toggle('group', count > 1);
+      btn.groupPoint = count > 1 ? b.point : null;
+      const title = count > 1 ? '放大查看附近 ' + count + ' 艘客船' : '查看 ' + b.name + '，' + b.label;
+      if (btn.title !== title) {
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.dataset.kind = b.kind;
       }
-      const covered = boats.some((other) => {
-        if (other.id === b.id) return false;
-        const [ox, oy] = screen(other.point);
-        return Math.abs(x - ox) < 64 && Math.abs(y + 33 - oy) < 24;
+      if (btn.getAttribute('aria-pressed') !== String(active))
+        btn.setAttribute('aria-pressed', String(active));
+      paintModel(btn.firstChild, {
+        kind: b.kind,
+        course: b.hullCourse ?? course,
+        length,
+        beam,
+        color: b.color,
+        dusk,
+        selected: active,
+        thumbnail: inset,
       });
-      const hidden =
-        ((covered ||
-          occupied.some((box) => hits(box, [x, y + 34, Math.min(143, b.name.length * 10 + 20), 24]))) &&
-          b.id !== selected) ||
-        claimed.some(([px, py]) => Math.abs(x - px) < 126 && Math.abs(y - py) < 57) ||
-        y > h - 57;
-      if (label.hidden !== hidden) label.hidden = hidden;
-      if (!hidden) claimed.push([x, y]);
+      const label = btn.lastChild;
+      const text = count > 1 ? count + ' 艘 · 放大' : b.name + (length >= 82 ? ' · ' + b.label : '');
+      if (label.textContent !== text) label.textContent = text;
+      const rect = inset ? [x, y + 22, 165, 25] : nameBox(v, occupied, hulls);
+      if (label.hidden !== !rect) label.hidden = !rect;
+      if (rect) {
+        label.style.transform =
+          'translate(-50%,-50%) translate(' + (rect[0] - x) + 'px,' + (rect[1] - y) + 'px)';
+        occupied.push(rect);
+      }
     }
   }
   return {
     display,
     focus,
+    zoomLevel: () => zoom,
+    inspect: (point) => focus(point, closeZoom),
+    inspecting: () => zoom >= closeZoom * 0.85,
+    pixelsPerMetre: () => scale,
     frameGroup,
     setDusk,
     setSpots,

@@ -44,7 +44,7 @@ async function postcard(ids) {
   const points = ids.map(findStop);
   const ports = [...new Set(points.map((p) => p.key))];
   const [cover, seals, scenes] = await Promise.all([
-    illustration('scenes/' + ports[0] + '.webp'),
+    illustration('scenes/' + ports[0] + '.webp?v=5'),
     Promise.all(ports.map((port) => illustration('seals/' + port + '.svg'))),
     Promise.all(points.map((p) => illustration(vignette(p)))),
   ]);

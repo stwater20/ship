@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="https://ship.sectools.tw/coast/liuqiu/">
 <link rel="icon" href="../mark.svg?v=4">
-<link rel="stylesheet" href="../style.css?v=3">
-<link rel="stylesheet" href="../travel.css?v=4">
+<link rel="stylesheet" href="../style.css?v=5">
+<link rel="stylesheet" href="../travel.css?v=5">
 <link rel="stylesheet" href="../ticket.css?v=4">
 
 <meta property="og:locale" content="zh_TW">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="小琉球海岸與客輪插畫">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://ship.sectools.tw/coast/liuqiu/","name":"小琉球船班與客船動態｜東港、鹽埔到白沙與大福的渡輪地圖｜海港漫遊 · SecTools.tw","description":"看東港、鹽埔與小琉球之間的客船位置、航速和最近回報時間。了解白沙觀光港、大福漁港的船班與航程，探索花瓶岩、東港和大鵬灣。","image":"https://ship.sectools.tw/coast/liuqiu.jpg","inLanguage":"zh-Hant-TW","publisher":{"@type":"Organization","name":"SecTools.tw","url":"https://sectools.tw/"},"isPartOf":{"@type":"WebSite","name":"海港漫遊","url":"https://ship.sectools.tw/coast/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"海港漫遊","item":"https://ship.sectools.tw/coast/"},{"@type":"ListItem","position":2,"name":"小琉球地圖","item":"https://ship.sectools.tw/coast/liuqiu/"}]},"mainEntity":{"@type":"Map","name":"小琉球客船動態與景點地圖","url":"https://ship.sectools.tw/coast/liuqiu/","about":[{"@type":"TouristAttraction","name":"花瓶岩","url":"https://ship.sectools.tw/coast/liuqiu/walk/#vase","geo":{"@type":"GeoCoordinates","latitude":22.35566,"longitude":120.38074}},{"@type":"TouristAttraction","name":"東港華僑市場","url":"https://ship.sectools.tw/coast/liuqiu/walk/#donggang","geo":{"@type":"GeoCoordinates","latitude":22.46823,"longitude":120.44361}},{"@type":"TouristAttraction","name":"鵬灣跨海大橋","url":"https://ship.sectools.tw/coast/liuqiu/walk/#bridge","geo":{"@type":"GeoCoordinates","latitude":22.45015,"longitude":120.4546}}]},"relatedLink":"https://ship.sectools.tw/coast/liuqiu/walk/"}</script>
-<script type="module" src="../app.js?v=4"></script>
+<script type="module" src="../app.js?v=5"></script>
 
 </head>
 <body data-area="liuqiu" data-view="map">
@@ -70,8 +70,15 @@
  <button class="item sight" data-spot="0" aria-pressed="false"><span>1</span><div><strong>花瓶岩</strong><span>從白沙觀光港往靈山寺方向走，在岸上就能看見岩頂的綠意。隔一段距離欣賞，讓脆弱的岩頸免受踩踏。</span></div><i>›</i></button><button class="item sight" data-spot="1" aria-pressed="false"><span>2</span><div><strong>東港華僑市場</strong><span>東港碼頭旁的漁產品直銷中心，大家仍習慣叫它華僑市場。先逛一圈看當季漁獲，再挑海鮮請攤家代客料理。</span></div><i>›</i></button><button class="item sight" data-spot="2" aria-pressed="false"><span>3</span><div><strong>鵬灣跨海大橋</strong><span>從潟湖岸邊看過去，橋塔和纜索像一面船帆。想看橋面升起讓船通過，行前先查開橋公告。</span></div><i>›</i></button>
  </div>
  <div id="selection" hidden>
- <div><strong id="boatName"></strong><span id="report"></span></div>
+ <div class="vesselDetails">
+ <div class="routeName"><strong id="boatName"></strong><b id="shipKind"></b></div>
+ <span id="report"></span>
+ <div class="hullInfo"><span id="hullNote"></span><a id="profileSource" target="_blank" rel="noopener" hidden>來源</a></div>
+ </div>
+ <div class="vesselActions">
+ <button id="inspect" title="放大並跟隨這艘船"><svg class="icon search" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6"/></svg><span>近看</span></button>
  <button id="follow" aria-pressed="false"><svg class="icon reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg><span>跟船</span></button>
+ </div>
  </div>
  <section id="spotCard" hidden>
  <button id="closeSpot" aria-label="關閉景點介紹"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
@@ -97,7 +104,9 @@
  <h3>客船船位</h3>
  <p>顯示交通部航港局經 <a href="https://tdx.transportdata.tw/api-service/swagger/basic/38e6a4c2-5111-4449-8f37-6347caf4a7fc">交通部 TDX 船舶即時位置</a> 提供的部分客船。點船可看回報時間與航速，1 節約為每小時 1.852 公里。時間均為台灣時間。未收到回報時，附近仍可能有船。</p>
  <p>白點是最近回報位置。虛線接到依航速、航向推估的位置，最多推算 2 分鐘。停泊、航向不明或回報超過 5 分鐘時顯示原位，超過 30 分鐘就移除。關閉推估可只看回報位置。</p>
- <p>點船再選「跟船」，地圖會隨船移動。拖曳地圖即可停止跟隨。黃昏配色可以隨時切換，與當地天色無關。</p>
+ <h3>怎麼看船型和尾浪？</h3>
+ <p>船隻密集時可點船數展開。選一艘船，按「近看」放大甲板、艙窗和尾浪。停泊或航向不明時，放大的船型會顯示在定位點上方。近看時，觀光動畫會放慢，方便觀察船身。「跟船」會讓鏡頭隨船移動，拖曳地圖可停止跟隨。黃昏配色可以隨時切換，與當地天色無關。</p>
+ <p>船型依中英文船名比對<a href="https://www.motcmpb.gov.tw/PassengerShip?NodeId=610&amp;SiteId=1" target="_blank" rel="noopener">航港局客船名錄</a>和船公司資料，比對不到時顯示一般客船。船身為放大示意，顏色用來區分航線或船隻。航行時船頭依對地航向顯示，停泊或缺少航向時僅展示外觀。浪花隨航速和船型變化，無法用來判斷實際海況。</p>
  <p>船位模式開啟時，每兩分鐘嘗試更新。三地共用瀏覽器快取，接近<a href="https://tdx.transportdata.tw/api-service/swagger/">訪客查詢上限</a>時會停止自動查詢。地圖僅供觀光，請勿用於航行或判斷是否趕得上船。</p>
  <h3>航線漫遊</h3>
  <p>東港 ⇄ 白沙、鹽埔 ⇄ 大福、白沙 ⇄ 鹽埔是加速的觀光示意動畫，路徑與速度皆為設計效果。沒有近期航行回報時會先播放動畫，可隨時切換回客船船位。</p>

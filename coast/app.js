@@ -1,7 +1,9 @@
 import { observeViewport } from '../viewport.js';
 import { areas, project } from './geo.js';
-import { tours, journey, colors } from './voyages.js';
-import { planner } from './planner.js?v=4';
+import { tours, tourProfiles, journey, colors } from './voyages.js?v=5';
+import { planner } from './planner.js?v=5';
+import { vesselProfile } from './profiles.js';
+import { paintModel, hullForm } from './models.js';
 import { containsText, stopAt, findStop } from './trip.js';
 import { getPassengers, cached, period, byArea, predicted, fresh, portRecord } from './traffic.js';
 
@@ -75,7 +77,7 @@ async function showRecord(code) {
 async function harbor(key) {
   const area = areas[key];
   if (key !== 'liuqiu') showRecord(area.code);
-  const trips = tours[key].map(journey);
+  const trips = tours[key].map((route, i) => journey(route, i, tourProfiles[key][i]));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let paused = reduced,
     estimate = !reduced,
@@ -83,6 +85,7 @@ async function harbor(key) {
     chosen = false,
     selected = '',
     speed = 1,
+    waterTime = 0,
     elapsed = 0;
   let snapshot = cached(),
     readings = [],
@@ -111,6 +114,7 @@ async function harbor(key) {
     $('dusk').setAttribute('aria-pressed', String(dusk));
     $('dusk').title = dusk ? '切換日間地圖' : '切換黃昏地圖';
     map?.setDusk(dusk);
+    if (map) list();
   }
   theme();
   $('dusk').onclick = () => {
@@ -190,9 +194,24 @@ async function harbor(key) {
   }
   function describe(b) {
     const selection = $('selection');
-    selection.hidden = !b;
+    if (selection.hidden !== !b) selection.hidden = !b;
     if (!b) return;
-    const line = detail(b);
+    const course =
+      b.speed > 0 && b.course != null && (!live || b.moving)
+        ? ' · 航向 ' + String(Math.round(b.course) % 360).padStart(3, '0') + '°'
+        : '';
+    const line = live ? detail(b) : b.speed ? '示意 ' + b.speed.toFixed(1) + ' 節' + course : '到站停留';
+    if ($('shipKind').textContent !== b.label) $('shipKind').textContent = b.label;
+    const feature = live
+      ? (b.length && b.beam
+          ? '長 ' + b.length + ' m · 寬 ' + b.beam + ' m'
+          : b.source
+            ? '依船名比對'
+            : '船型未確認') + (course || ' · 朝向示意')
+      : hullForm(b.kind).feature;
+    if ($('hullNote').textContent !== feature) $('hullNote').textContent = feature;
+    if ($('profileSource').hidden !== !b.source) $('profileSource').hidden = !b.source;
+    if (b.source && $('profileSource').getAttribute('href') !== b.source) $('profileSource').href = b.source;
     if ($('boatName').textContent !== b.name) $('boatName').textContent = b.name;
     if ($('report').textContent !== line) $('report').textContent = line;
   }
@@ -204,6 +223,17 @@ async function harbor(key) {
     $('follow').title = following ? '停止跟隨' : '跟隨這艘船';
   }
   $('follow').onclick = () => follow(!following);
+  $('inspect').onclick = () => {
+    const boat = nowShown.find((b) => b.id === selected);
+    if (!boat || !map) return;
+    if (map.inspecting() && following) {
+      map.reset();
+    } else {
+      map.inspect(boat.point);
+      follow(true);
+    }
+    paint(performance.now(), true);
+  };
   function list() {
     const el = $('list');
     const previous = el.scrollTop;
@@ -227,11 +257,22 @@ async function harbor(key) {
       btn.dataset.id = b.id;
       btn.style.setProperty('--color', b.color);
       const labels = node('div', '');
-      labels.append(node('strong', b.name), node('span', live ? detail(b) : b.note));
-      const arrow = node('span', '');
-      arrow.innerHTML =
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 6-14q1-2 2 0l6 14-7-3-7 3Z"/></svg>';
-      btn.append(arrow, labels, node('i', '›'));
+      const heading = node('div', '');
+      heading.className = 'routeName';
+      heading.append(node('strong', b.name), node('b', b.label));
+      labels.append(heading, node('span', live ? detail(b) : b.note));
+      const boat = node('canvas', '');
+      boat.setAttribute('aria-hidden', 'true');
+      paintModel(boat, {
+        kind: b.kind,
+        course: 66,
+        color: b.color,
+        dusk,
+        length: 52,
+        beam: (52 * hullForm(b.kind).half) / 100,
+        thumbnail: true,
+      });
+      btn.append(boat, labels, node('i', '›'));
       btn.onclick = () => choose(b.id, true);
       el.append(btn);
     }
@@ -252,7 +293,10 @@ async function harbor(key) {
     chosen = true;
     selected = id === selected && !focus ? '' : id;
     if (selected) {
-      if (focus || !map?.visible(boat.point)) map?.focus(boat.point, live ? 4.5 : 1.55);
+      if (focus || !map?.visible(boat.point)) {
+        map?.focus(boat.point, Math.max(map?.zoomLevel() || 1, live ? 4.5 : 3.5));
+        follow(true);
+      }
       if (focus && stage.getBoundingClientRect().top < -15) goUp();
       if (!focus) {
         const btn = [...$('list').children].find((n) => n.dataset.id === id);
@@ -263,7 +307,11 @@ async function harbor(key) {
     paint(performance.now(), true);
   }
   function positions(now) {
-    if (!live) return trips.map((t) => ({ ...t, ...t.at(elapsed), underway: !paused }));
+    if (!live)
+      return trips.map((t) => {
+        const state = t.at(elapsed);
+        return { ...t, ...state, underway: state.speed > 0 };
+      });
     return readings.map((b, i) => {
       const point = predicted(b, now, tiles, estimate);
       return {
@@ -277,7 +325,7 @@ async function harbor(key) {
   }
   function paint(t, force = false) {
     const now = Date.now();
-    if (!live || force || now - lastPrediction >= 500) {
+    if (!live || force || now - lastPrediction >= (map?.pixelsPerMetre() > 0.35 ? 50 : 500)) {
       nowShown = positions(now);
       lastPrediction = now;
       if (live) {
@@ -286,13 +334,22 @@ async function harbor(key) {
             line = detail(nowShown[i]);
           if (label.textContent !== line) label.textContent = line;
         }
-        describe(nowShown.find((b) => b.id === selected));
+      }
+      if (selected) describe(nowShown.find((b) => b.id === selected));
+    }
+    if (selected && map) {
+      const close = following && map.inspecting();
+      const inspect = $('inspect');
+      if (inspect.getAttribute('aria-pressed') !== String(close)) {
+        inspect.setAttribute('aria-pressed', String(close));
+        inspect.querySelector('span').textContent = close ? '全覽' : '近看';
+        inspect.title = close ? '回到海域全覽' : '放大並跟隨這艘船';
       }
     }
-    map?.display(nowShown, selected, (id) => choose(id, false), live ? t / 1000 : elapsed);
+    map?.display(nowShown, selected, (id) => choose(id, false), live ? t / 1000 : waterTime);
   }
   function render(reset = false) {
-    readings = byArea(snapshot.boats, area, Date.now());
+    readings = byArea(snapshot.boats, area, Date.now()).map((b) => ({ ...b, ...vesselProfile(b) }));
     if (live && selected && !readings.some((b) => b.id === selected)) {
       selected = '';
       follow(false);
@@ -435,7 +492,16 @@ async function harbor(key) {
       )
         update();
     }
-    if (!paused && !live && prev) elapsed += speed * Math.min(0.15, (t - prev) / 1000);
+    if (!paused && !live && prev) {
+      // Ease the accelerated scenic clock at close range. All three boats
+      // keep the same clock, including the stagger at route crossings.
+      const ship = following && nowShown.find((b) => b.id === selected);
+      const pixelSpeed = ship?.metresPerSecond * map?.pixelsPerMetre();
+      const pace = pixelSpeed > 115 ? 115 / pixelSpeed : 1;
+      const step = speed * Math.min(0.15, (t - prev) / 1000);
+      elapsed += pace * step;
+      waterTime += step;
+    }
     prev = t;
     if (t - drawn >= 32) {
       paint(t);
@@ -452,7 +518,7 @@ async function harbor(key) {
   try {
     const [result, { createMap }] = await Promise.all([
       fetch(new URL('data/' + key + '.json', import.meta.url)),
-      import('./atlas.js?v=4'),
+      import('./atlas.js?v=5'),
     ]);
     if (!result.ok) throw Error('map');
     tiles = (await result.json()).tiles;

@@ -117,8 +117,15 @@ function stage(key, area) {
  ${guides[key].stops.map((p, i) => `<button class="item sight" data-spot="${i}" aria-pressed="false"><span>${i + 1}</span><div><strong>${p.name}</strong><span>${p.text}</span></div><i>›</i></button>`).join('')}
  </div>
  <div id="selection" hidden>
- <div><strong id="boatName"></strong><span id="report"></span></div>
+ <div class="vesselDetails">
+ <div class="routeName"><strong id="boatName"></strong><b id="shipKind"></b></div>
+ <span id="report"></span>
+ <div class="hullInfo"><span id="hullNote"></span><a id="profileSource" target="_blank" rel="noopener" hidden>來源</a></div>
+ </div>
+ <div class="vesselActions">
+ <button id="inspect" title="放大並跟隨這艘船">${icon('search')}<span>近看</span></button>
  <button id="follow" aria-pressed="false">${icon('reset')}<span>跟船</span></button>
+ </div>
  </div>
  <section id="spotCard" hidden>
  <button id="closeSpot" aria-label="關閉景點介紹">${icon('close')}</button>
@@ -162,7 +169,9 @@ function guide(key, area) {
  <h3>客船船位</h3>
  <p>顯示交通部航港局經 <a href="https://tdx.transportdata.tw/api-service/swagger/basic/38e6a4c2-5111-4449-8f37-6347caf4a7fc">交通部 TDX 船舶即時位置</a> 提供的部分客船。點船可看回報時間與航速，1 節約為每小時 1.852 公里。時間均為台灣時間。未收到回報時，附近仍可能有船。</p>
  <p>白點是最近回報位置。虛線接到依航速、航向推估的位置，最多推算 2 分鐘。停泊、航向不明或回報超過 5 分鐘時顯示原位，超過 30 分鐘就移除。關閉推估可只看回報位置。</p>
- <p>點船再選「跟船」，地圖會隨船移動。拖曳地圖即可停止跟隨。黃昏配色可以隨時切換，與當地天色無關。</p>
+ <h3>怎麼看船型和尾浪？</h3>
+ <p>船隻密集時可點船數展開。選一艘船，按「近看」放大甲板、艙窗和尾浪。停泊或航向不明時，放大的船型會顯示在定位點上方。近看時，觀光動畫會放慢，方便觀察船身。「跟船」會讓鏡頭隨船移動，拖曳地圖可停止跟隨。黃昏配色可以隨時切換，與當地天色無關。</p>
+ <p>船型依中英文船名比對<a href="https://www.motcmpb.gov.tw/PassengerShip?NodeId=610&amp;SiteId=1" target="_blank" rel="noopener">航港局客船名錄</a>和船公司資料，比對不到時顯示一般客船。船身為放大示意，顏色用來區分航線或船隻。航行時船頭依對地航向顯示，停泊或缺少航向時僅展示外觀。浪花隨航速和船型變化，無法用來判斷實際海況。</p>
  <p>船位模式開啟時，每兩分鐘嘗試更新。三地共用瀏覽器快取，接近<a href="https://tdx.transportdata.tw/api-service/swagger/">訪客查詢上限</a>時會停止自動查詢。地圖僅供觀光，請勿用於航行或判斷是否趕得上船。</p>
  <h3>航線漫遊</h3>
  <p>${tours[key].map(([name]) => name).join('、')}是加速的觀光示意動畫，路徑與速度皆為設計效果。沒有近期航行回報時會先播放動畫，可隨時切換回客船船位。</p>
@@ -375,8 +384,8 @@ function page(key = '', area, walk = false) {
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="${base}mark.svg?v=4">
-<link rel="stylesheet" href="${base}style.css?v=3">
-<link rel="stylesheet" href="${base}travel.css?v=4">
+<link rel="stylesheet" href="${base}style.css?v=5">
+<link rel="stylesheet" href="${base}travel.css?v=5">
 <link rel="stylesheet" href="${base}ticket.css?v=4">
 ${key ? '' : '<link rel="stylesheet" href="./gallery.css?v=4">'}
 <meta property="og:locale" content="zh_TW">
@@ -391,8 +400,8 @@ ${key ? '' : '<link rel="stylesheet" href="./gallery.css?v=4">'}
 <meta property="og:image:alt" content="${area?.name || '台灣'}${walk ? '一日遊景點插畫' : '海岸與客輪插畫'}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>
-<script type="module" src="${base}app.js?v=4"></script>
-${key ? '' : '<script type="module" src="./gallery.js?v=4"></script>'}
+<script type="module" src="${base}app.js?v=5"></script>
+${key ? '' : '<script type="module" src="./gallery.js?v=5"></script>'}
 </head>
 <body data-area="${key}" data-view="${walk ? 'walk' : key ? 'map' : 'home'}">
 ${body}
