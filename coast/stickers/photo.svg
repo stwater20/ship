@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <title>藍綠色旅行相機</title>
+  <defs>
+    <linearGradient id="paint" x2=".18" y2="1"><stop stop-color="#3be9db"/><stop offset="1" stop-color="#0498aa"/></linearGradient>
+    <linearGradient id="metal" x2=".45" y2="1"><stop stop-color="#f9fefd"/><stop offset="1" stop-color="#b4d4de"/></linearGradient>
+    <linearGradient id="lens" x2=".5" y2="1"><stop stop-color="#2e94ce"/><stop offset=".6" stop-color="#154d82"/><stop offset="1" stop-color="#102348"/></linearGradient>
+  </defs>
+  <g transform="rotate(-10 60 60)">
+    <path d="M23 34V27H39V34H46L51 23H78L83 34H97Q108 34 108 46V89Q108 100 96 100H23Q11 100 11 88V45Q11 34 23 34Z" fill="#13596e" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="23" y="26" width="16" height="11" rx="3" fill="#ff7452"/>
+    <path fill="#fdd278" d="M24 26H38V29H24Z"/>
+    <path fill="url(#metal)" d="M45 35L51 23H78L84 35H98Q108 35 108 46V87Q108 96 98 96H21Q11 96 11 86V44Q11 34 22 34Z"/>
+    <rect x="54" y="28" width="20" height="11" rx="3" fill="#143954"/>
+    <rect x="57" y="30" width="12" height="4" rx="1" fill="#6faebd"/>
+    <path fill="url(#paint)" d="M11 48H108V86H11Z"/>
+    <path fill="#148696" d="M11 48H23V86H11Z"/>
+    <path fill="#115369" d="M11 44Q15 41 18 46V89H11Z"/>
+    <rect x="24" y="37" rx="3" width="15" height="8" fill="#376881"/>
+    <circle cx="95" cy="42" r="4" fill="#ff6d49"/>
+    <circle cx="65" cy="69" r="28" fill="#11647b"/>
+    <circle cx="62" cy="65" r="27" fill="url(#metal)" stroke="#fff" stroke-width="2"/>
+    <circle cx="62" cy="65" r="22" fill="#153554"/>
+    <circle cx="62" cy="65" r="16" fill="url(#lens)" stroke="#3885a7" stroke-width="2"/>
+    <circle cx="62" cy="65" r="9" fill="#10264c"/>
+    <circle cx="56" cy="59" r="5" fill="#edfffd"/>
+    <circle cx="67" cy="71" r="3" fill="#33cbec"/>
+    <path d="M95 59H101M98 56V62" stroke="#effffa" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

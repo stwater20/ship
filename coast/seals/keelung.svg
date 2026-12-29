@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 240 240">
+  <title>基隆港・正濱漁港與山城</title>
+  <g color="#15567d" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(120 120)">
+    <circle r="114.59" stroke-width="6.5" stroke-dasharray="2 10"/>
+    <circle r="109" stroke-width="3.5"/>
+    <circle r="81.5" stroke-width="2.8"/>
+    <path stroke-width="3" d="M75.87 -57.17A95 95 0 0 1 92.18 -22.98M92.18 22.98A95 95 0 0 1 71.70 62.33"/>
+    <path stroke-width="3" transform="scale(-1 1)" d="M75.87 -57.17A95 95 0 0 1 92.18 -22.98M92.18 22.98A95 95 0 0 1 71.70 62.33"/>
+    <path fill="currentColor" stroke="none" d="M-95-10Q-93-2-86 0Q-93 2-95 10Q-97 2-104 0Q-97-2-95-10M95-10Q97-2 104 0Q97 2 95 10Q93 2 86 0Q93-2 95-10"/>
+    <g stroke-width="3.6">
+    <path transform="rotate(-42) translate(0 -95)" d="M-5-7V7M5-7-5 2M0-2 5 7"/>
+    <path transform="rotate(-28) translate(0 -95)" d="M5-7H-5V7H5M-5 0H3"/>
+    <path transform="rotate(-14) translate(0 -95)" d="M5-7H-5V7H5M-5 0H3"/>
+    <path transform="rotate(0) translate(0 -95)" d="M-4-7V7H5"/>
+    <path transform="rotate(14) translate(0 -95)" d="M-5-7V2Q-5 7 0 7T5 2V-7"/>
+    <path transform="rotate(28) translate(0 -95)" d="M-5 7V-7L5 7V-7"/>
+    <path transform="rotate(42) translate(0 -95)" d="M5-5Q3-7 0-7C-7-7-7 7 0 7Q3 7 5 5V0H1"/>
+    <path transform="rotate(37.5) translate(0 95)" d="M-5-7H5M0-7V7"/>
+    <path transform="rotate(22.5) translate(0 95)" d="M-5 7 0-7 5 7M-3 2H3"/>
+    <path transform="rotate(7.5) translate(0 95)" d="M-2.5-7H2.5M0-7V7M-2.5 7H2.5"/>
+    <path transform="rotate(-7.5) translate(0 95)" d="M-7-7-4 7 0-4 4 7 7-7"/>
+    <path transform="rotate(-22.5) translate(0 95)" d="M-5 7 0-7 5 7M-3 2H3"/>
+    <path transform="rotate(-37.5) translate(0 95)" d="M-5 7V-7L5 7V-7"/>
+    </g>
+  </g>
+  <g stroke-width="3.4">
+    <circle cx="143" cy="67" r="12" fill="currentColor" stroke="none"/>
+    <path d="M84 61q10 0 15 7q2-8 12-10M111 71q6-1 9 3q0-5 5-7"/>
+    <path d="M46 96Q64 91 74 81T97 85Q107 94 118 94M108 91Q132 79 139 84T170 91Q179 87 190 86"/>
+    <path stroke-width="2.4" d="M62 95l14-7m53 4 7-3m38 8 12-4"/>
+    <path d="M42 136H198M46 143H79M133 143H189"/>
+    <path d="M46 134V108H68M70 135V102L84 94 98 102V135M98 108H126V136M126 136V101L142 95 158 101V136M158 110H188V136"/>
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M41 102H71V110H41ZM71 104H98V136H71ZM76 108V116H82V108ZM87 108V116H93V108ZM77 134H92V129A7.5 7.5 0 0 0 77 129ZM98 104H126V110H98ZM156 104H191V136H156ZM162 110V117H168V110ZM172 110V117H178V110ZM181 110V117H186V110ZM162 123V134H171V123ZM177 123V130H185V123Z"/>
+    <path stroke-width="4" d="M53 115v4m8-4v4m-8 7v4m8-4v4m45-14v4m10-4v4m-10 8h10m19-22v7m13-7v7m-21 6h30m-23 7v8m14-8v8"/>
+    <path d="M53 152H73M153 152H191M61 161H79M167 161H178M75 181H105M143 181H157M98 189H137"/>
+    <path d="M83 162V149H109L116 162M94 149v-12m-9 4h17m-9 15h10M133 162l-13-13h14l10 11"/>
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M73 159L115 161L165 156L148 174H91ZM99 165h8v4h-8ZM114 165h8v4h-8ZM129 164h8v4h-8Z"/>
+    <path d="M77 173q9 5 20 1t20 0t20 0t20 0t17 0"/>
+  </g>
+  </g>
+</svg>

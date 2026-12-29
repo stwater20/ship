@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <title>圈選旅遊日期的桌曆</title>
+  <defs>
+    <linearGradient id="cover" x2=".6" y2="1"><stop stop-color="#ff9173"/><stop offset="1" stop-color="#f6474e"/></linearGradient>
+    <linearGradient id="paper" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff3d9"/></linearGradient>
+  </defs>
+  <g transform="rotate(8 60 60)" stroke-linejoin="round">
+    <path d="M14 90L27 33Q28 23 37 23H42V17Q46 11 51 17V23H78V17Q82 10 87 17V23H93Q101 23 101 34L112 92H94L92 98Q90 102 83 102H23Q12 102 14 90Z" stroke="#fff" stroke-width="7" fill="#bc3a41"/>
+    <path d="M93 92L101 34L112 92Z" fill="#842d48"/>
+    <path d="M14 90L27 33Q28 23 37 23H93Q102 23 101 34L92 91Q90 100 82 100H23Q13 100 14 90Z" fill="url(#cover)"/>
+    <path d="M24 46H99L90 88Q88 95 79 95H25Q14 95 15 88Z" fill="#ffc1a2"/>
+    <path d="M24 46H99L94 74L76 91H23Q15 91 16 84Z" fill="url(#paper)"/>
+    <path d="M76 91L80 79Q81 74 86 74H94Z" fill="#ffbd57"/>
+    <g fill="#9d2544"><circle cx="43" cy="35" r="6"/><circle cx="79" cy="35" r="6"/></g>
+    <path d="M43 34L46 18M79 34L82 18" stroke="#18466a" stroke-width="9" stroke-linecap="round"/>
+    <path d="M43 30L45 18M79 30L81 18" stroke="#73aec8" stroke-width="3.5" stroke-linecap="round"/>
+    <g fill="none" stroke-linecap="round" stroke-width="7">
+      <path d="M37 57h1m15 0h1m15 0h1" stroke="#36698a"/>
+      <path d="M84 57h1M80 69h1" stroke="#ffad44"/>
+      <path d="M34 69h1m15 0h1m15 0h1M31 81h1m15 0h1m15 0h1" stroke="#7097ad"/>
+      <path d="M60 66C60 53 36 58 38 72C40 85 62 80 61 67Q60 62 55 61" stroke="#fa424c" stroke-width="4.6"/>
+    </g>
+  </g>
+</svg>

@@ -17,6 +17,8 @@ body {
   white-space: nowrap;
 }
 .bar {
+  background: linear-gradient(145deg, #ffffffdf, #f4fbffae 72%, #ffffffcd);
+  border-color: #ffffffe6;
   box-shadow:
     0 7px 30px #11415f16,
     inset 0 1px 1px white;
@@ -99,64 +101,6 @@ body {
   padding: 0;
   background: none;
 }
-.panorama {
-  position: relative;
-  isolation: isolate;
-  height: clamp(470px, 37.5vw, 660px);
-  background: #e3f6fc;
-  overflow: hidden;
-}
-.bay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 70% 54%;
-  z-index: -1;
-}
-.welcome.wrap {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding-top: 38px;
-  max-width: 1280px;
-  width: 89%;
-}
-.welcome small {
-  color: #096576;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  letter-spacing: 0.19em;
-  font-size: 12px;
-}
-.welcome small svg {
-  width: 22px;
-  height: 22px;
-  color: #118090;
-}
-.landing h1 {
-  font-size: clamp(32px, 3.6vw, 61px);
-  letter-spacing: -0.04em;
-  margin: 8px 0 18px;
-  color: #0b3d5a;
-}
-.welcome p {
-  font-size: clamp(15px, 1.25vw, 20px);
-  line-height: 1.85;
-  font-weight: 500;
-  color: #31576e;
-}
-.welcome .introActions {
-  margin-top: 26px;
-}
-.welcome .introActions > * {
-  min-height: 48px;
-  padding: 12px 21px;
-  font-size: 15px;
-}
 #explore {
   position: relative;
   padding: 36px 0 20px;
@@ -185,7 +129,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #ffffffdc;
+  background: #fff;
   border-radius: 26px;
   box-shadow:
     0 12px 34px #0a375b0c,
@@ -199,11 +143,13 @@ body {
   position: relative;
   padding: 7px 7px 0;
 }
-.cover img {
+.cover .placeView {
   border-radius: 20px;
+  object-fit: cover;
+  aspect-ratio: 1.97;
   transition: filter 0.22s;
 }
-.cover:hover img {
+.cover:hover .placeView {
   filter: saturate(115%);
 }
 .cover:hover {
@@ -214,7 +160,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 19px 16px 0;
+  position: relative;
+  margin: 18px 16px 0;
 }
 .titleRow small {
   margin: 0 0 5px;
@@ -222,9 +169,33 @@ body {
   font-size: 11px;
 }
 .titleRow h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 26px;
 }
-.titleRow .icon,
+.titleRow .postmark {
+  position: absolute;
+  right: -1px;
+  bottom: -3px;
+  border-radius: 50%;
+  padding: 3px;
+  background: #fff;
+  transition: transform 0.35s;
+}
+.destinations article:nth-child(2) .postmark {
+  transform: rotate(9deg);
+}
+.cover:hover .titleRow .postmark {
+  transform: rotate(0);
+}
+.titleRow .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+  color: #2079ad;
+  transition: transform 0.2s;
+}
 .otherWalks .icon {
   color: var(--accent);
   background: #e8f4ff;
@@ -292,9 +263,9 @@ body {
 }
 .travelTools a {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  padding: 21px;
+  padding: 18px;
   background: #ffffffb3;
   border: 1px solid white;
   border-radius: 20px;
@@ -305,13 +276,18 @@ body {
   background: white;
   color: #0769bf;
 }
-.travelTools a > .icon {
-  width: 39px;
-  height: 39px;
-  padding: 9px;
-  color: #177d85;
-  background: #deefef;
-  border-radius: 13px;
+.travelTools a > img {
+  width: 54px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 4px #12436c24);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .travelTools a > img {
+    transition: transform 0.25s ease;
+  }
+  .travelTools a:is(:hover, :focus-visible) > img {
+    transform: rotate(5deg) translateY(-3px);
+  }
 }
 .travelTools p {
   margin-top: 5px;
@@ -341,10 +317,37 @@ body {
   border-radius: 29px;
   box-shadow: 0 11px 36px #12446c0e;
 }
-.walkCover img {
+.walkPicture {
   width: 44%;
+  position: relative;
+}
+.walkPicture > img:first-child {
+  position: absolute;
+  inset: 0;
+  height: 100%;
   object-fit: cover;
-  object-position: 52% 50%;
+}
+.postmark {
+  width: 86px;
+  pointer-events: none;
+  transform: rotate(-12deg);
+}
+.walkPicture .postmark {
+  width: clamp(74px, 10vw, 110px);
+  position: absolute;
+  bottom: 17px;
+  right: 18px;
+  padding: 4px;
+  background: #fffdf5;
+  border-radius: 50%;
+  box-shadow: 0 3px 13px #00275729;
+}
+[data-area='liuqiu'] .walkPicture .postmark {
+  left: 16px;
+  right: auto;
+}
+[data-area='liuqiu'] .walkPicture > img:first-child {
+  object-position: 62% center;
 }
 .walkIntro {
   flex: 1;
@@ -354,7 +357,7 @@ body {
   font-size: clamp(30px, 3.3vw, 43px);
   margin: 12px 0 18px;
   line-height: 1.23;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .walkIntro p,
 .notebook p {
@@ -391,7 +394,18 @@ body {
   font-weight: 650;
 }
 .ribbon a + a {
-  border-left: 1px solid var(--line);
+  position: relative;
+}
+.ribbon a + a:before {
+  content: '';
+  position: absolute;
+  left: -6%;
+  width: 12%;
+  border-top: 2px dotted #89b2bd;
+}
+.ribbon a:hover b {
+  background: #117e88;
+  color: white;
 }
 .ribbon b,
 #planList b {
@@ -550,26 +564,13 @@ details[open] summary:after {
   .bar nav a {
     padding: 0 18px;
   }
-  .welcome.wrap {
-    width: 92%;
-  }
-  .panorama .bay {
-    object-position: 76% 50%;
-  }
-  .panorama:after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, #eaf9ffeb 1%, #e6f9ffc2 28%, transparent 53%);
-    z-index: -1;
-  }
   .destinations {
     gap: 14px;
   }
   .cover p {
     font-size: 14px;
   }
-  .walkCover img {
+  .walkPicture {
     width: 40%;
   }
   .titleRow,
@@ -595,9 +596,9 @@ details[open] summary:after {
   .walkCover {
     flex-direction: column;
   }
-  .walkCover img {
+  .walkPicture {
     width: 100%;
-    max-height: 275px;
+    height: min(47vw, 335px);
   }
   .notebook {
     grid-template-columns: 1fr;
@@ -628,30 +629,6 @@ details[open] summary:after {
   .travelTools p {
     margin-top: 0;
   }
-  .panorama {
-    height: 500px;
-  }
-  .welcome.wrap {
-    padding-top: 75px;
-    width: 93%;
-  }
-  .welcome .introActions > * {
-    font-size: 13px;
-    padding: 9px 13px;
-    min-height: 42px;
-  }
-  .welcome .introActions {
-    gap: 6px;
-  }
-  .welcome p {
-    font-size: 14px;
-  }
-  .panorama .bay {
-    object-position: 73% 45%;
-  }
-  .panorama:after {
-    background: linear-gradient(90deg, #edfbfffa 2%, #e6f8ffe8 28%, transparent 66%);
-  }
   .destinations {
     gap: 18px;
     grid-template-columns: 1fr;
@@ -668,7 +645,7 @@ details[open] summary:after {
   .cover p {
     margin: 8px 10px 14px 16px;
   }
-  .cover img {
+  .cover .placeView {
     position: absolute;
     width: 34%;
     inset: 7px 0 7px 7px;
@@ -682,6 +659,10 @@ details[open] summary:after {
   }
   .titleRow {
     margin: 15px 12px 0 16px;
+  }
+  .titleRow .postmark {
+    width: 68px;
+    bottom: -4px;
   }
   .titleRow h3 {
     font-size: 23px;
@@ -710,46 +691,6 @@ details[open] summary:after {
   }
 }
 @media (max-width: 680px) {
-  .panorama {
-    height: auto;
-    display: flex;
-    flex-direction: column-reverse;
-    padding-top: 126px;
-    background: linear-gradient(#cbf1fe, #effbff 50%);
-  }
-  .panorama .bay {
-    position: static;
-    width: 100%;
-    height: clamp(232px, 62vw, 310px);
-    object-position: 90% 65%;
-    margin-top: -35px;
-    mask-image: linear-gradient(transparent, #000 27%);
-    -webkit-mask-image: linear-gradient(transparent, #000 27%);
-  }
-  .panorama:after {
-    display: none;
-  }
-  .welcome.wrap {
-    align-items: center;
-    text-align: center;
-    padding-top: 17px;
-  }
-  .welcome small {
-    font-size: 10px;
-    margin: 0;
-  }
-  .welcome h1 {
-    font-size: clamp(28px, 7.7vw, 40px);
-    margin: 8px 0 11px;
-  }
-  .welcome p {
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  .welcome .introActions {
-    margin-top: 15px;
-    gap: 8px;
-  }
   .portsTitle {
     display: block;
     margin-bottom: 14px;
@@ -831,7 +772,7 @@ details[open] summary:after {
   .cover {
     padding: 7px;
   }
-  .cover img {
+  .cover .placeView {
     position: static;
     width: 100%;
     height: auto;
@@ -842,6 +783,9 @@ details[open] summary:after {
   .readWalk {
     margin-inline: 23px;
     padding: 16px 0;
+  }
+  .titleRow .postmark {
+    width: 79px;
   }
   .titleRow {
     margin-top: 16px;
@@ -863,12 +807,6 @@ details[open] summary:after {
   .walk .introActions > * {
     font-size: 12px;
     padding: 10px;
-  }
-  .welcome .introActions > * {
-    font-size: 12px;
-  }
-  .welcome p {
-    font-size: 13px;
   }
 }
 
@@ -1587,7 +1525,8 @@ body:has(dialog[open]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cover img,
+  .cover .postmark,
+  .cover .placeView,
   .cover svg {
     transition: none;
   }

@@ -1,0 +1,60 @@
+/* Echo the airmail edge of the downloadable postcard. */
+#plan {
+  background:
+    repeating-linear-gradient(125deg, #18547a 0 18px, #fff 18px 30px, #e36e54 30px 48px, #fff 48px 60px) top /
+      100% 5px no-repeat,
+    linear-gradient(150deg, #fffefafa, #eaf7fff5);
+}
+#planList li {
+  box-shadow: 0 3px 12px #20527109;
+  padding-block: 9px;
+}
+#planList .stopLink {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2.6vw, 13px);
+  min-width: 0;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+#planList .stopLink:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+#planList .stopLink small {
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+.stopPhoto {
+  position: relative;
+  width: clamp(48px, 18vw, 86px);
+  height: 52px;
+  flex-shrink: 0;
+  background: #d9ebf2;
+  border-radius: 11px;
+}
+.stopPhoto img {
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+#planList .stopPhoto b {
+  position: absolute;
+  bottom: -3px;
+  left: -3px;
+  padding: 1px 5px;
+  border: 2px solid #fff;
+  background: #116b78;
+  color: white;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#planList li > div {
+  flex-shrink: 0;
+}
+@media (max-width: 370px) {
+  .stopPhoto {
+    width: 45px;
+    height: 46px;
+  }
+}

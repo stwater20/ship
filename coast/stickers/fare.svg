@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <title>港邊的黃色計程車</title>
+  <defs>
+    <linearGradient id="cab" x2=".25" y2="1"><stop stop-color="#fff582"/><stop offset=".6" stop-color="#ffd43b"/><stop offset="1" stop-color="#ffb815"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#216283"/><stop offset="1" stop-color="#152c50"/></linearGradient>
+  </defs>
+  <g transform="rotate(-8 60 60)" stroke-linejoin="round">
+    <path fill="#142d4a" stroke="#fff" stroke-width="7" d="M8 82V64Q8 57 20 55L34 35Q37 30 48 30L51 21H69L72 30H80Q90 30 93 36L103 55Q112 57 112 68V80Q112 86 105 86Q105 98 95 98Q86 98 84 87H73Q73 99 61 99Q52 99 51 87H33Q31 99 22 99Q14 99 13 86Z"/>
+    <rect x="13" y="76" width="19" height="22" rx="7" fill="#263d58"/>
+    <path fill="#ff9815" d="M66 31H81Q90 31 94 39L103 55Q112 57 112 68V80Q112 86 105 86L62 87Z"/>
+    <path fill="url(#cab)" d="M8 81V65Q8 57 20 55L34 35Q37 30 48 30H66Q74 30 77 41L84 55V86H14Q8 86 8 81Z"/>
+    <path fill="#ef9231" d="M46 30L50 20H70L74 30Z"/>
+    <path fill="#ffeb7c" d="M47 28L50 20H66L69 28Z"/>
+    <path fill="url(#glass)" d="M27 54L38 38Q39 36 45 36H65Q69 36 70 40L75 54ZM79 36H85L94 54H84Z"/>
+    <path fill="#66bcd1" d="M31 51L41 37H54L43 51ZM48 51L59 37H64L54 51Z"/>
+    <path fill="#ffed81" d="M18 58H81L71 63H11Z"/>
+    <rect x="82" y="49" width="11" height="8" rx="3" fill="#263d58"/>
+    <path fill="#16324c" d="M85 59H91V65H97V59H103V65H97V71H91V65H85Z"/>
+    <circle cx="95" cy="85" r="13" fill="#172e49"/><circle cx="95" cy="85" r="6" fill="#7195af"/>
+    <rect x="31" y="69" width="26" height="9" rx="4" fill="#293a4c"/>
+    <path d="M35 73H53" stroke="#829cb0" stroke-width="2.5"/>
+    <g fill="#fffee9" stroke="#f3960b" stroke-width="2"><rect x="12" y="65" width="15" height="12" rx="5"/><rect x="61" y="65" width="17" height="12" rx="5"/></g>
+    <rect x="8" y="81" width="73" height="7" rx="3" fill="#374a64"/>
+    <rect x="34" y="81" rx="2" width="19" height="7" fill="#fffbe6"/>
+  </g>
+</svg>

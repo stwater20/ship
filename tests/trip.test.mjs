@@ -193,3 +193,34 @@ for (const [key, area] of Object.entries(areas)) {
     }
   });
 }
+
+test('The harbor gallery keeps the destination, wake coordinates, print and artwork together', async () => {
+  const { paintings } = await import('../coast/paintings.js');
+  assert.deepEqual(paintings.map((s) => s.key).sort(), Object.keys(areas).sort());
+  const { body } = page('');
+  const first = paintings[0];
+  assert.ok(body.includes('src="./scenes/' + first.key + '.webp"'));
+  assert.ok(body.includes('href="./' + first.key + '/"'));
+  assert.ok(body.includes(first.caption) && body.includes(first.alt) && body.includes(first.link));
+  for (const { key, caption, link, bow, stern } of paintings) {
+    assert.ok(caption.includes(areas[key].name) && link.includes(areas[key].name));
+    assert.ok(bow[0] < stern[0]);
+    for (const [x, y] of [bow, stern]) assert.ok(x >= 0 && x < 2041 && y > 420 && y < 770);
+    const seal = readFileSync(local('seals/' + key + '.svg'), 'utf8');
+    assert.match(seal, /<svg\b/);
+    assert.doesNotMatch(seal, /<script|<image|<foreignObject/);
+    for (const [suffix, width, height] of [
+      ['', 2041, 770],
+      ['-shore', 1120, 591],
+    ]) {
+      const bytes = readFileSync(local('scenes/' + key + suffix + '.webp'));
+      assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8 ');
+      assert.equal(bytes.readUInt16LE(26) & 16383, width);
+      assert.equal(bytes.readUInt16LE(28) & 16383, height);
+    }
+    const article = page(key + '/walk/').body;
+    assert.ok(article.includes('seals/' + key + '.svg'));
+    for (const html of [body, article, page(key + '/').body])
+      assert.ok(html.includes('scenes/' + key + '-shore.webp'));
+  }
+});

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 240 240">
+  <title>小琉球・花瓶岩與綠蠵龜</title>
+  <g color="#086c59" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(120 120)">
+    <circle r="114.59" stroke-width="6.5" stroke-dasharray="2 10"/>
+    <circle r="109" stroke-width="3.5"/>
+    <circle r="81.5" stroke-width="2.8"/>
+    <path stroke-width="3" d="M82.68 -46.78A95 95 0 0 1 92.18 -22.98M92.18 22.98A95 95 0 0 1 71.70 62.33"/>
+    <path stroke-width="3" transform="scale(-1 1)" d="M82.68 -46.78A95 95 0 0 1 92.18 -22.98M92.18 22.98A95 95 0 0 1 71.70 62.33"/>
+    <path fill="currentColor" stroke="none" d="M-95-10Q-93-2-86 0Q-93 2-95 10Q-97 2-104 0Q-97-2-95-10M95-10Q97-2 104 0Q97 2 95 10Q93 2 86 0Q93-2 95-10"/>
+    <g stroke-width="3.6">
+    <path transform="rotate(-49.5) translate(0 -95)" d="M-5-7 5 7M5-7-5 7"/>
+    <path transform="rotate(-38.5) translate(0 -95)" d="M-2.5-7H2.5M0-7V7M-2.5 7H2.5"/>
+    <path transform="rotate(-27.5) translate(0 -95)" d="M-5 7 0-7 5 7M-3 2H3"/>
+    <path transform="rotate(-16.5) translate(0 -95)" d="M0-7C7-7 7 7 0 7S-7-7 0-7Z"/>
+    <path transform="rotate(-5.5) translate(0 -95)" d="M-4-7V7H5"/>
+    <path transform="rotate(5.5) translate(0 -95)" d="M-2.5-7H2.5M0-7V7M-2.5 7H2.5"/>
+    <path transform="rotate(16.5) translate(0 -95)" d="M-5-7V2Q-5 7 0 7T5 2V-7"/>
+    <path transform="rotate(27.5) translate(0 -95)" d="M0-7C7-7 7 7 0 7S-7-7 0-7ZM1 3 6 8"/>
+    <path transform="rotate(38.5) translate(0 -95)" d="M-2.5-7H2.5M0-7V7M-2.5 7H2.5"/>
+    <path transform="rotate(49.5) translate(0 -95)" d="M-5-7V2Q-5 7 0 7T5 2V-7"/>
+    <path transform="rotate(37.5) translate(0 95)" d="M-5-7H5M0-7V7"/>
+    <path transform="rotate(22.5) translate(0 95)" d="M-5 7 0-7 5 7M-3 2H3"/>
+    <path transform="rotate(7.5) translate(0 95)" d="M-2.5-7H2.5M0-7V7M-2.5 7H2.5"/>
+    <path transform="rotate(-7.5) translate(0 95)" d="M-7-7-4 7 0-4 4 7 7-7"/>
+    <path transform="rotate(-22.5) translate(0 95)" d="M-5 7 0-7 5 7M-3 2H3"/>
+    <path transform="rotate(-37.5) translate(0 95)" d="M-5 7V-7L5 7V-7"/>
+    </g>
+  </g>
+  <g stroke-width="3.4">
+    <circle cx="145" cy="75" r="13" fill="currentColor" stroke="none"/>
+    <path d="M53 99h26m-15-7h8m94 10h27m-20-7h9M113 56q6-2 10 3q1-6 7-8"/>
+    <path fill="currentColor" fill-rule="evenodd" stroke="none" d="M68 108L80 100L87 87L77 82L74 75L81 74Q83 65 91 67Q94 60 99 66Q106 60 109 67Q120 65 121 71L129 73L126 82L110 92L113 99L125 108ZM82 75Q101 68 118 75ZM92 84L94 90L100 82ZM96 91L90 100L91 103L100 92ZM106 98L105 104H110Z"/>
+    <path d="M49 108H191M47 117q8 6 18 0t19 0t18 0m53-3q9 5 18 0t19 0"/>
+    <g transform="translate(115 154) rotate(-19)">
+      <path fill="currentColor" stroke="none" d="M8-23Q19-36 37-26Q28-26 24-16ZM10 23Q19 42 39 37Q30 30 26 15ZM-25-15Q-35-22-45-17Q-44-11-33-6ZM-31 7Q-46 7-45 19Q-38 23-22 17ZM-34-3L-44 0L-34 3Z"/>
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M30-7Q43-15 51-7Q58 0 51 7Q43 15 30 7ZM46-6A2.3 2.3 0 1 0 46-1.4A2.3 2.3 0 1 0 46-6ZM46 6A2.3 2.3 0 1 0 46 1.4A2.3 2.3 0 1 0 46 6Z"/>
+      <path stroke-width="4" d="M-32 0C-28-21 7-29 21-16Q34 0 21 16C7 29-28 21-32 0Z"/>
+      <path stroke-width="3.3" d="M-14 0l7-10H5L14 0L5 10H-7ZM-14 0H-30M14 0H25M-7-10l-6-6M-7 10l-6 6M5-10l7-9M5 10l7 9"/>
+    </g>
+    <circle cx="180" cy="136" r="4"/>
+    <circle cx="187" cy="124" r="2" stroke-width="2"/>
+    <path d="M51 140h15m-7 6h7m98 9h17m-13-8h8M104 189h19m-14-7h20"/>
+  </g>
+  </g>
+</svg>

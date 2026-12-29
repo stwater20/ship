@@ -5,6 +5,7 @@ import { ferryFacts } from '../coast/ferry.js';
 import { tours } from '../coast/voyages.js';
 import { walks } from '../coast/walks.js';
 import { stopAt, spotUrl, mapLink } from '../coast/trip.js';
+import { paintings } from '../coast/paintings.js';
 
 const root = 'https://ship.sectools.tw/coast/';
 const entries = Object.entries(areas);
@@ -23,6 +24,9 @@ const descriptions = {
   home: '免費探索台灣港口與離島航線。在互動地圖上看基隆港、高雄港、小琉球的客船動態和觀光航線，找渡輪船班、靠離泊紀錄和海邊散步景點。',
 };
 const paths = {
+  left: 'm14 5-7 7 7 7',
+  next: 'm10 5 7 7-7 7',
+  mail: 'M2 5h20v14H2ZM2 6l10 7L22 6M2 19l7-8m6 0 7 8',
   save: 'M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   moon: 'M20.8 14A9 9 0 0 1 10 3.2a9.25 9.25 0 1 0 10.8 10.8z',
@@ -33,8 +37,6 @@ const paths = {
   download: 'M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5',
   ship: 'M5 12V6h14v6M9 6V3h6v3M5 18l-3-5 10-4 10 4-3 5M2 20q2 2 5 0 2 2 5 0 2 2 5 0 3 2 5 0',
   search: 'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6',
-  calendar: 'M3 6h18v15H3zM7 3v5m10-5v5M3 11h18',
-  fare: 'M4 10 6 5h12l2 5M3 11h18v8H3zm2 8v2m14-2v2M6 15h2m8 0h2',
   down: 'M5 9l7 7 7-7',
   right: 'M4 12h16m-7-7 7 7-7 7',
   info: 'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 11v5m0-9v.4',
@@ -57,7 +59,7 @@ function ext(item) {
 }
 function nav(key, base, walk = false) {
   return `<header class="bar glass">
- <a class="brand" href="${base}"><img src="${base}mark.svg" alt="" width="38" height="38">海港漫遊</a>
+ <a class="brand" href="${base}"><img src="${base}mark.svg?v=4" alt="" width="38" height="38">海港漫遊</a>
  <nav aria-label="切換海域">${entries.map(([k, a]) => `<a href="${base}${k}/"${k === key ? ' aria-current="page"' : ''}>${a.name}</a>`).join('')}</nav>
  <div class="links"><button id="myPlan" aria-haspopup="dialog">${icon('save')}<span>我的行程</span><b id="planCount"></b></button><a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a>${key && !walk ? `<a class="help" href="#about" aria-label="關於船位與資料來源">${icon('info')}</a>` : ''}</div>
  </header>`;
@@ -67,7 +69,7 @@ function cards(base, except) {
     .filter(([k]) => k !== except)
     .map(
       ([k, a]) => `<a class="card" href="${base}${k}/">
- <img src="${base}${k}.svg" width="640" height="260" alt="${a.name}港景插畫">
+ <img src="${base}scenes/${k}-shore.webp" loading="lazy" width="1120" height="591" alt="${a.name}港景插畫">
  <div><small>${a.en}</small><h2>${a.name}${icon('right')}</h2><p>${guides[k].about}</p></div>
  </a>`,
     )
@@ -101,7 +103,7 @@ function stage(key, area) {
  <noscript>請開啟 JavaScript 查看互動地圖。<a href="#guide">查看旅遊指南</a></noscript>
  </div>
  <aside class="panel glass" aria-label="船隻與航線">
- <div class="hero"><img src="../${key}.svg" width="640" height="260" alt="">
+ <div class="hero"><img src="../scenes/${key}-shore.webp" width="1120" height="591" alt="">
  <div><small>${area.en} &nbsp; / &nbsp; TW</small><h1>${area.name}</h1></div>
  <a class="jump" href="#guide">${ferry ? '船班' : '靠離泊'}與景點 ${icon('down')}</a></div>
  <div role="group" aria-label="地圖模式" class="segments">
@@ -180,7 +182,7 @@ function plan(base) {
   return `<dialog id="plan" aria-labelledby="planTitle" class="glass">
  <button id="planClose" aria-label="關閉行程">${icon('close')}</button>
  <small>My itinerary</small><h2 id="planTitle">我的海港行程</h2><p id="planHint"></p>
- <div id="planEmpty">${entries.map(([k, a]) => `<a href="${base}${k}/walk/"><img src="${base}${k}.svg" width="640" height="260" alt="" loading="lazy">${a.name}一日遊 ${icon('right')}</a>`).join('')}</div>
+ <div id="planEmpty">${entries.map(([k, a]) => `<a href="${base}${k}/walk/"><img src="${base}scenes/${k}-shore.webp" width="1120" height="591" alt="" loading="lazy">${a.name}一日遊 ${icon('right')}</a>`).join('')}</div>
  <ol id="planList"></ol>
  <button id="addShared" class="primary" hidden>${icon('plus')}加入我的行程</button>
  <div id="tripActions"><button id="copyPlan" class="primary">${icon('link')}複製行程連結</button><button id="downloadPlan" class="secondary">${icon('download')}下載行程圖</button></div>
@@ -188,34 +190,55 @@ function plan(base) {
  <input aria-label="行程連結" id="shareUrl" readonly hidden>
  </dialog><div id="savedNotice" class="sr-only" role="status"></div>`;
 }
-function travelTools(area = 'home') {
+function travelTools(base, area = 'home') {
   const choices = [
     ['photo', '出發前看海景', '用即時影像看看各地的天空與海面。', '2894'],
     ['calendar', '查下一個連假', '對照放假日期，安排適合的旅行天數。', '1815'],
     ['fare', '估算計程車費', '從車站到碼頭，先估算一趟的交通費。', '1896'],
   ];
   return `<section class="travelTools wrap"><small>SecTools.tw &nbsp; / &nbsp; Travel tools</small>
- <h2>出發前的旅行工具</h2><div>${choices.map(([ic, title, text, id]) => `<a href="https://sectools.tw/archives/${id}?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=${area}" target="_blank" rel="noopener">${icon(ic)}<div><strong>${title}</strong><p>${text}</p></div></a>`).join('')}</div></section>`;
+ <h2>出發前的旅行工具</h2><div>${choices.map(([ic, title, text, id]) => `<a href="https://sectools.tw/archives/${id}?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=${area}" target="_blank" rel="noopener"><img src="${base}stickers/${ic}.svg" alt="" loading="lazy" width="120" height="120"><div><strong>${title}</strong><p>${text}</p></div></a>`).join('')}</div></section>`;
 }
 const nicknames = { keelung: '山城與漁港', kaohsiung: '渡輪與燈海', liuqiu: '珊瑚島之旅' };
+function seal(key, base) {
+  return `<img class="postmark" src="${base}seals/${key}.svg" width="480" height="480" alt="">`;
+}
+function switcher() {
+  return `<div class="switcher">
+ <button data-step="-1" aria-label="上一幅海景">${icon('left')}</button>
+ <span class="paintingName" aria-live="polite">${paintings[0].caption}</span>
+ <button data-step="1" aria-label="下一幅海景">${icon('next')}</button></div>`;
+}
 function landing() {
+  const first = paintings[0];
   return `<main class="landing">
- <section class="panorama">
- <img class="bay" width="1600" height="600" fetchpriority="high" src="./bay.svg" alt="客輪劃過藍綠海面，岸邊山城與燈塔層疊的台灣港灣插畫">
+ <section class="panorama" data-port="${first.key}">
+ <div class="bay">
+ <img id="painting" width="2041" height="770" fetchpriority="high" src="./scenes/${first.key}.webp" alt="${first.alt}">
+ <canvas id="surf" width="2041" height="770" aria-hidden="true"></canvas>
+ </div>
  ${nav('', './')}
  <div class="wrap welcome">
  <small>${icon('waves')} Taiwan Harbor Guide</small>
- <h1>今天，去哪裡看船？</h1>
+ <h1>今天，去哪裡<em>看船</em>？</h1>
  <p>看渡輪穿過港灣，沿著海岸慢慢走。<br>打開台灣看船地圖，安排一趟海邊小旅行。</p>
- <div class="introActions"><a class="primary" href="./liuqiu/">${icon('ship')} 看小琉球客船</a><a class="secondary" href="#explore">挑選海域 ${icon('down')}</a></div>
- </div></section>
+ <div class="introActions"><a id="portLink" class="primary" href="./${first.key}/">${icon('ship')} <span>${first.link}</span></a><a class="secondary" href="#explore">挑選海域 ${icon('down')}</a></div>
+ </div>
+ <div class="artControls" hidden>${switcher()}<button id="viewPrint" aria-haspopup="dialog">${icon('mail')}明信片</button></div>
+ </section>
+ <dialog id="gallery" aria-label="港灣明信片">
+ <button id="closePrint" aria-label="關閉明信片">${icon('close')}</button>
+ <div class="printFrame"></div>
+ <div class="artControls">${switcher()}<button id="savePrint">${icon('download')}下載明信片</button></div>
+ <p id="printStatus" role="status"></p>
+ </dialog>
  <section id="explore" class="wrap">
  <div class="portsTitle"><h2>探索海域</h2><p>點選港口看船，或從一日遊開始規劃。</p></div>
  <div class="destinations">${entries
    .map(
      ([k, a]) => `<article>
- <a class="cover" href="${k}/"><img src="${k}.svg" alt="${a.name}的海岸風景" width="640" height="260">
- <div class="titleRow"><div><small>${a.en}</small><h3>${a.name}</h3></div>${icon('right')}</div>
+ <a class="cover" href="${k}/"><img class="placeView" src="scenes/${k}-shore.webp" alt="${a.name}的海岸風景" width="1120" height="591">
+ <div class="titleRow"><div><small>${a.en}</small><h3>${a.name}${icon('right')}</h3></div>${seal(k, '')}</div>
  <p>${guides[k].about}</p></a>
  <a class="readWalk" href="${k}/walk/">${icon('book')}${nicknames[k]} · 一日遊攻略 ${icon('right')}</a>
  </article>`,
@@ -236,7 +259,7 @@ function itinerary(key, area) {
  ${nav(key, '../../', true)}
  <div class="wrap">
  ${crumbs(key, true, '../../')}
- <section class="walkCover"><img src="../../${key}.svg" alt="${area.name}海岸插畫" fetchpriority="high" width="640" height="260">
+ <section class="walkCover"><div class="walkPicture"><img src="../../scenes/${key}-shore.webp" alt="${area.name}海岸插畫" fetchpriority="high" width="1120" height="591">${seal(key, '../../')}</div>
  <div class="walkIntro"><small>${area.en} &nbsp; / &nbsp; 一日遊</small><h1>${w.title.replace('，', '，<wbr>')}</h1>
  <p>${w.intro}</p>
  <div class="introActions"><button class="primary" data-add-area="${key}">${icon('save')}<span>整條路線加入行程</span></button><a class="secondary" href="../">${icon('ship')} 看船地圖</a></div></div>
@@ -270,7 +293,7 @@ function itinerary(key, area) {
    .filter(([k]) => key !== k)
    .map(
      ([k, a]) =>
-       `<a href="../../${k}/walk/"><img loading="lazy" src="../../${k}.svg" width="640" height="260" alt=""><span>${a.name}一日遊</span>${icon('right')}</a>`,
+       `<a href="../../${k}/walk/"><img loading="lazy" src="../../scenes/${k}-shore.webp" width="1120" height="591" alt=""><span>${a.name}一日遊</span>${icon('right')}</a>`,
    )
    .join('')}</div>
  </div>
@@ -351,9 +374,11 @@ function page(key = '', area, walk = false) {
 <meta name="description" content="${description}">
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="${url}">
-<link rel="icon" href="${base}mark.svg">
+<link rel="icon" href="${base}mark.svg?v=4">
 <link rel="stylesheet" href="${base}style.css?v=3">
-<link rel="stylesheet" href="${base}travel.css?v=3">
+<link rel="stylesheet" href="${base}travel.css?v=4">
+<link rel="stylesheet" href="${base}ticket.css?v=4">
+${key ? '' : '<link rel="stylesheet" href="./gallery.css?v=4">'}
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="${walk ? 'article' : 'website'}">
 <meta property="og:site_name" content="海港漫遊 · SecTools.tw">
@@ -366,11 +391,12 @@ function page(key = '', area, walk = false) {
 <meta property="og:image:alt" content="${area?.name || '台灣'}${walk ? '一日遊景點插畫' : '海岸與客輪插畫'}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld).replaceAll('<', '\\u003c')}</script>
-<script type="module" src="${base}app.js?v=3"></script>
+<script type="module" src="${base}app.js?v=4"></script>
+${key ? '' : '<script type="module" src="./gallery.js?v=4"></script>'}
 </head>
 <body data-area="${key}" data-view="${walk ? 'walk' : key ? 'map' : 'home'}">
 ${body}
-${travelTools(key || 'home')}
+${travelTools(base, key || 'home')}
 <footer class="wrap"><div><a href="${base}">海港漫遊</a> &nbsp; × &nbsp; <a href="https://sectools.tw/">SecTools.tw</a></div>
 <a href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast">探索 SecTools.tw 的免費線上工具</a></footer>
 ${plan(base)}

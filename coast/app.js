@@ -1,7 +1,7 @@
 import { observeViewport } from '../viewport.js';
 import { areas, project } from './geo.js';
 import { tours, journey, colors } from './voyages.js';
-import { planner } from './planner.js';
+import { planner } from './planner.js?v=4';
 import { containsText, stopAt, findStop } from './trip.js';
 import { getPassengers, cached, period, byArea, predicted, fresh, portRecord } from './traffic.js';
 
@@ -452,7 +452,7 @@ async function harbor(key) {
   try {
     const [result, { createMap }] = await Promise.all([
       fetch(new URL('data/' + key + '.json', import.meta.url)),
-      import('./atlas.js?v=3'),
+      import('./atlas.js?v=4'),
     ]);
     if (!result.ok) throw Error('map');
     tiles = (await result.json()).tiles;

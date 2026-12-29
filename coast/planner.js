@@ -28,36 +28,79 @@ function link(text, href, cls) {
   a.href = href;
   return a;
 }
+async function illustration(path) {
+  const image = new Image();
+  image.src = new URL(path, root);
+  // A missing illustration should never prevent downloading the itinerary.
+  return image.decode().then(
+    () => image,
+    () => null,
+  );
+}
+const vignette = (stop) => 'spots/' + stop.id + '.svg';
+
 // All artwork, typography and the itinerary stay on the visitor's device.
 async function postcard(ids) {
   const points = ids.map(findStop);
-  const art = new Image();
-  art.src = new URL(points[0].key + '.svg', root);
-  await art.decode();
+  const ports = [...new Set(points.map((p) => p.key))];
+  const [cover, seals, scenes] = await Promise.all([
+    illustration('scenes/' + ports[0] + '.webp'),
+    Promise.all(ports.map((port) => illustration('seals/' + port + '.svg'))),
+    Promise.all(points.map((p) => illustration(vignette(p)))),
+  ]);
   const c = document.createElement('canvas');
+  const top = cover ? 448 : 22;
+  const route = top + 196;
+  const stride = 128;
+  const end = route + points.length * stride;
   c.width = 1080;
-  c.height = 760 + points.length * 104;
+  c.height = end + 132;
   const g = c.getContext('2d');
-  g.fillStyle = '#f3faff';
+  g.fillStyle = '#fffdf5';
   g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(art, 0, 0, 1080, 439);
-  const line = (x, y, label, size, color, weight = 600) => {
+  // Two airmail edges and the port panorama, framed by unprinted paper.
+  g.save();
+  for (const y of [0, c.height - 16]) {
+    g.setTransform(1, 0, -0.75, 1, 18, y);
+    for (let i = 0; i < 18; i++) {
+      g.fillStyle = i % 2 ? '#e36e54' : '#18547a';
+      g.fillRect(i * 60, 0, 36, 16);
+    }
+  }
+  g.restore();
+  if (cover) g.drawImage(cover, 147, 0, 1894, 770, 48, 48, 984, 400);
+  const line = (x, y, label, size, color, align = 'left') => {
     g.fillStyle = color;
-    g.font = weight + ' ' + size + 'px -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif';
+    g.textAlign = align;
+    g.font = '650 ' + size + 'px -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif';
     g.fillText(label, x, y);
   };
-  line(64, 520, 'TAIWAN    /    COASTAL GUIDE', 25, '#037984', 700);
-  line(60, 604, '我的海港行程', 62, '#113d58', 750);
-  points.forEach((p, i) => {
-    const y = 702 + i * 104;
-    g.fillStyle = '#dfeef5';
-    g.fillRect(65, y - 65, 950, 2);
-    line(65, y, String(i + 1).padStart(2, '0'), 31, '#087d83');
-    line(154, y, p.name, 41, '#153d56');
-    line(852, y, p.port, 32, '#456a7e');
+  line(64, top + 71, 'TAIWAN    /    HARBOR GUIDE', 25, '#137778');
+  line(60, top + 151, '我的海港行程', 62, '#113d58');
+  const stamps = seals.filter(Boolean);
+  stamps.forEach((seal, i) => {
+    g.save();
+    g.translate(942 - (stamps.length - i - 1) * 167, top + 98);
+    g.rotate(i % 2 ? 0.12 : -0.16);
+    g.drawImage(seal, -78, -78, 156, 156);
+    g.restore();
   });
-  line(65, c.height - 58, '海港漫遊   ·   SecTools.tw', 30, '#17506b');
-  line(659, c.height - 58, 'ship.sectools.tw/coast/', 30, '#176ea6');
+  g.fillStyle = '#afc6c3';
+  for (const y of [route, end]) g.fillRect(60, y, 960, 2);
+  for (let y = route + stride / 2; y < end - stride / 2; y += 14) g.fillRect(101, y, 4, 7);
+  points.forEach((p, i) => {
+    const y = route + stride * (i + 0.5);
+    g.fillStyle = '#116b78';
+    g.beginPath();
+    g.arc(103, y, 33, 0, Math.PI * 2);
+    g.fill();
+    line(103, y + 11, String(i + 1).padStart(2, '0'), 30, '#fffdf5', 'center');
+    if (scenes[i]) g.drawImage(scenes[i], 168, y - 46, 188, 92);
+    line(scenes[i] ? 388 : 168, y + 15, p.name, 42, '#153d56');
+    line(1016, y + 11, p.port, 32, '#456a7e', 'right');
+  });
+  line(64, end + 69, '海港漫遊   ·   SecTools.tw', 30, '#17506b');
+  line(1016, end + 69, 'ship.sectools.tw/coast/', 30, '#176a83', 'right');
   const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
   if (!blob) throw Error('image');
   const a = link('', URL.createObjectURL(blob));
@@ -119,10 +162,19 @@ export function planner() {
     ids.forEach((id, i) => {
       const s = findStop(id);
       const row = el('li');
-      const location = link('', new URL(spotUrl(s), root));
-      location.append(el('small', s.port), el('strong', s.name));
+      const location = link('', new URL(spotUrl(s), root), 'stopLink');
+      const photo = el('span', '', 'stopPhoto');
+      photo.setAttribute('aria-hidden', 'true');
+      const art = el('img');
+      art.alt = '';
+      art.onerror = () => art.remove();
+      art.src = new URL(vignette(s), root);
+      photo.append(art, el('b', String(i + 1).padStart(2, '0')));
+      const label = el('span');
+      label.append(el('small', s.port), el('strong', s.name));
+      location.append(photo, label);
       location.onclick = () => dialog.close();
-      row.append(el('b', String(i + 1).padStart(2, '0')), location);
+      row.append(location);
       const tools = el('div');
       if (!preview) {
         for (const step of [-1, 1]) {

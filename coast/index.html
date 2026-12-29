@@ -7,9 +7,11 @@
 <meta name="description" content="免費探索台灣港口與離島航線。在互動地圖上看基隆港、高雄港、小琉球的客船動態和觀光航線，找渡輪船班、靠離泊紀錄和海邊散步景點。">
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="https://ship.sectools.tw/coast/">
-<link rel="icon" href="./mark.svg">
+<link rel="icon" href="./mark.svg?v=4">
 <link rel="stylesheet" href="./style.css?v=3">
-<link rel="stylesheet" href="./travel.css?v=3">
+<link rel="stylesheet" href="./travel.css?v=4">
+<link rel="stylesheet" href="./ticket.css?v=4">
+<link rel="stylesheet" href="./gallery.css?v=4">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="海港漫遊 · SecTools.tw">
@@ -22,38 +24,56 @@
 <meta property="og:image:alt" content="台灣海岸與客輪插畫">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","url":"https://ship.sectools.tw/coast/","name":"台灣看船地圖｜基隆港、高雄港與小琉球客船動態｜海港漫遊 · SecTools.tw","description":"免費探索台灣港口與離島航線。在互動地圖上看基隆港、高雄港、小琉球的客船動態和觀光航線，找渡輪船班、靠離泊紀錄和海邊散步景點。","image":"https://ship.sectools.tw/coast/taiwan.jpg","inLanguage":"zh-Hant-TW","publisher":{"@type":"Organization","name":"SecTools.tw","url":"https://sectools.tw/"},"isPartOf":{"@type":"WebSite","name":"海港漫遊","url":"https://ship.sectools.tw/coast/"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"基隆港","url":"https://ship.sectools.tw/coast/keelung/"},{"@type":"ListItem","position":2,"name":"高雄港","url":"https://ship.sectools.tw/coast/kaohsiung/"},{"@type":"ListItem","position":3,"name":"小琉球","url":"https://ship.sectools.tw/coast/liuqiu/"}]}}</script>
-<script type="module" src="./app.js?v=3"></script>
+<script type="module" src="./app.js?v=4"></script>
+<script type="module" src="./gallery.js?v=4"></script>
 </head>
 <body data-area="" data-view="home">
 <main class="landing">
- <section class="panorama">
- <img class="bay" width="1600" height="600" fetchpriority="high" src="./bay.svg" alt="客輪劃過藍綠海面，岸邊山城與燈塔層疊的台灣港灣插畫">
+ <section class="panorama" data-port="liuqiu">
+ <div class="bay">
+ <img id="painting" width="2041" height="770" fetchpriority="high" src="./scenes/liuqiu.webp" alt="藍白客輪掠過小琉球花瓶岩，白浪映著碧綠的海水">
+ <canvas id="surf" width="2041" height="770" aria-hidden="true"></canvas>
+ </div>
  <header class="bar glass">
- <a class="brand" href="./"><img src="./mark.svg" alt="" width="38" height="38">海港漫遊</a>
+ <a class="brand" href="./"><img src="./mark.svg?v=4" alt="" width="38" height="38">海港漫遊</a>
  <nav aria-label="切換海域"><a href="./keelung/">基隆港</a><a href="./kaohsiung/">高雄港</a><a href="./liuqiu/">小琉球</a></nav>
  <div class="links"><button id="myPlan" aria-haspopup="dialog"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>我的行程</span><b id="planCount"></b></button><a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a></div>
  </header>
  <div class="wrap welcome">
  <small><svg class="icon waves" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2-8 10-3 8 5 10-3M2 15q2-8 10-3 8 5 10-3M2 22q2-8 10-3 8 5 10-3"/></svg> Taiwan Harbor Guide</small>
- <h1>今天，去哪裡看船？</h1>
+ <h1>今天，去哪裡<em>看船</em>？</h1>
  <p>看渡輪穿過港灣，沿著海岸慢慢走。<br>打開台灣看船地圖，安排一趟海邊小旅行。</p>
- <div class="introActions"><a class="primary" href="./liuqiu/"><svg class="icon ship" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V6h14v6M9 6V3h6v3M5 18l-3-5 10-4 10 4-3 5M2 20q2 2 5 0 2 2 5 0 2 2 5 0 3 2 5 0"/></svg> 看小琉球客船</a><a class="secondary" href="#explore">挑選海域 <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a></div>
- </div></section>
+ <div class="introActions"><a id="portLink" class="primary" href="./liuqiu/"><svg class="icon ship" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V6h14v6M9 6V3h6v3M5 18l-3-5 10-4 10 4-3 5M2 20q2 2 5 0 2 2 5 0 2 2 5 0 3 2 5 0"/></svg> <span>看小琉球客船</span></a><a class="secondary" href="#explore">挑選海域 <svg class="icon down" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a></div>
+ </div>
+ <div class="artControls" hidden><div class="switcher">
+ <button data-step="-1" aria-label="上一幅海景"><svg class="icon left" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+ <span class="paintingName" aria-live="polite">小琉球 · 夏日晴海</span>
+ <button data-step="1" aria-label="下一幅海景"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button></div><button id="viewPrint" aria-haspopup="dialog"><svg class="icon mail" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2ZM2 6l10 7L22 6M2 19l7-8m6 0 7 8"/></svg>明信片</button></div>
+ </section>
+ <dialog id="gallery" aria-label="港灣明信片">
+ <button id="closePrint" aria-label="關閉明信片"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+ <div class="printFrame"></div>
+ <div class="artControls"><div class="switcher">
+ <button data-step="-1" aria-label="上一幅海景"><svg class="icon left" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+ <span class="paintingName" aria-live="polite">小琉球 · 夏日晴海</span>
+ <button data-step="1" aria-label="下一幅海景"><svg class="icon next" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button></div><button id="savePrint"><svg class="icon download" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>下載明信片</button></div>
+ <p id="printStatus" role="status"></p>
+ </dialog>
  <section id="explore" class="wrap">
  <div class="portsTitle"><h2>探索海域</h2><p>點選港口看船，或從一日遊開始規劃。</p></div>
  <div class="destinations"><article>
- <a class="cover" href="keelung/"><img src="keelung.svg" alt="基隆港的海岸風景" width="640" height="260">
- <div class="titleRow"><div><small>Keelung</small><h3>基隆港</h3></div><svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></div>
+ <a class="cover" href="keelung/"><img class="placeView" src="scenes/keelung-shore.webp" alt="基隆港的海岸風景" width="1120" height="591">
+ <div class="titleRow"><div><small>Keelung</small><h3>基隆港<svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></h3></div><img class="postmark" src="seals/keelung.svg" width="480" height="480" alt=""></div>
  <p>從正濱漁港看彩色倒影，過橋到和平島看海蝕岩，傍晚再搭車回市區等港邊亮燈。</p></a>
  <a class="readWalk" href="keelung/walk/"><svg class="icon book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>山城與漁港 · 一日遊攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
  </article><article>
- <a class="cover" href="kaohsiung/"><img src="kaohsiung.svg" alt="高雄港的海岸風景" width="640" height="260">
- <div class="titleRow"><div><small>Kaohsiung</small><h3>高雄港</h3></div><svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></div>
+ <a class="cover" href="kaohsiung/"><img class="placeView" src="scenes/kaohsiung-shore.webp" alt="高雄港的海岸風景" width="1120" height="591">
+ <div class="titleRow"><div><small>Kaohsiung</small><h3>高雄港<svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></h3></div><img class="postmark" src="seals/kaohsiung.svg" width="480" height="480" alt=""></div>
  <p>搭渡輪看旗津的海岸，回到鼓山後沿港走訪駁二倉庫群，最後在愛河入海口看夜景。</p></a>
  <a class="readWalk" href="kaohsiung/walk/"><svg class="icon book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>渡輪與燈海 · 一日遊攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
  </article><article>
- <a class="cover" href="liuqiu/"><img src="liuqiu.svg" alt="小琉球的海岸風景" width="640" height="260">
- <div class="titleRow"><div><small>Xiaoliuqiu</small><h3>小琉球</h3></div><svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></div>
+ <a class="cover" href="liuqiu/"><img class="placeView" src="scenes/liuqiu-shore.webp" alt="小琉球的海岸風景" width="1120" height="591">
+ <div class="titleRow"><div><small>Xiaoliuqiu</small><h3>小琉球<svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></h3></div><img class="postmark" src="seals/liuqiu.svg" width="480" height="480" alt=""></div>
  <p>小琉球的白沙港離花瓶岩很近。回程若搭船到東港，可以逛魚市，再搭車到大鵬灣看夕陽。</p></a>
  <a class="readWalk" href="liuqiu/walk/"><svg class="icon book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>珊瑚島之旅 · 一日遊攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
  </article></div>
@@ -62,13 +82,13 @@
  <div><h3>漫遊九條航線</h3><p>沒有近期航行回報時，先欣賞觀光示意動畫。切換黃昏海景，再把想去的景點存進行程，分享給同行的朋友。</p></div></div>
  </section></main>
 <section class="travelTools wrap"><small>SecTools.tw &nbsp; / &nbsp; Travel tools</small>
- <h2>出發前的旅行工具</h2><div><a href="https://sectools.tw/archives/2894?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><svg class="icon photo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><div><strong>出發前看海景</strong><p>用即時影像看看各地的天空與海面。</p></div></a><a href="https://sectools.tw/archives/1815?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><svg class="icon calendar" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3zM7 3v5m10-5v5M3 11h18"/></svg><div><strong>查下一個連假</strong><p>對照放假日期，安排適合的旅行天數。</p></div></a><a href="https://sectools.tw/archives/1896?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><svg class="icon fare" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 6 5h12l2 5M3 11h18v8H3zm2 8v2m14-2v2M6 15h2m8 0h2"/></svg><div><strong>估算計程車費</strong><p>從車站到碼頭，先估算一趟的交通費。</p></div></a></div></section>
+ <h2>出發前的旅行工具</h2><div><a href="https://sectools.tw/archives/2894?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><img src="./stickers/photo.svg" alt="" loading="lazy" width="120" height="120"><div><strong>出發前看海景</strong><p>用即時影像看看各地的天空與海面。</p></div></a><a href="https://sectools.tw/archives/1815?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><img src="./stickers/calendar.svg" alt="" loading="lazy" width="120" height="120"><div><strong>查下一個連假</strong><p>對照放假日期，安排適合的旅行天數。</p></div></a><a href="https://sectools.tw/archives/1896?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=home" target="_blank" rel="noopener"><img src="./stickers/fare.svg" alt="" loading="lazy" width="120" height="120"><div><strong>估算計程車費</strong><p>從車站到碼頭，先估算一趟的交通費。</p></div></a></div></section>
 <footer class="wrap"><div><a href="./">海港漫遊</a> &nbsp; × &nbsp; <a href="https://sectools.tw/">SecTools.tw</a></div>
 <a href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast">探索 SecTools.tw 的免費線上工具</a></footer>
 <dialog id="plan" aria-labelledby="planTitle" class="glass">
  <button id="planClose" aria-label="關閉行程"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
  <small>My itinerary</small><h2 id="planTitle">我的海港行程</h2><p id="planHint"></p>
- <div id="planEmpty"><a href="./keelung/walk/"><img src="./keelung.svg" width="640" height="260" alt="" loading="lazy">基隆港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="./kaohsiung/walk/"><img src="./kaohsiung.svg" width="640" height="260" alt="" loading="lazy">高雄港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="./liuqiu/walk/"><img src="./liuqiu.svg" width="640" height="260" alt="" loading="lazy">小琉球一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+ <div id="planEmpty"><a href="./keelung/walk/"><img src="./scenes/keelung-shore.webp" width="1120" height="591" alt="" loading="lazy">基隆港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="./kaohsiung/walk/"><img src="./scenes/kaohsiung-shore.webp" width="1120" height="591" alt="" loading="lazy">高雄港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="./liuqiu/walk/"><img src="./scenes/liuqiu-shore.webp" width="1120" height="591" alt="" loading="lazy">小琉球一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
  <ol id="planList"></ol>
  <button id="addShared" class="primary" hidden><svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>加入我的行程</button>
  <div id="tripActions"><button id="copyPlan" class="primary"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4m-1-4 2-2a4.2 4.2 0 1 1 6 6l-4 4q-2 2-5 1M11 18l-2 2a4.2 4.2 0 1 1-6-6l4-4q2-2 5-1"/></svg>複製行程連結</button><button id="downloadPlan" class="secondary"><svg class="icon download" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>下載行程圖</button></div>

@@ -7,18 +7,70 @@ const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 const $ = (id) => document.getElementById(id);
 const gradient = (g, w, h, dusk) => {
   const ink = g.createLinearGradient(0, h, w, 0);
-  ink.addColorStop(0, dusk ? '#071b3d' : '#468fca');
-  ink.addColorStop(0.52, dusk ? '#0e4765' : '#66bfdf');
-  ink.addColorStop(1, dusk ? '#775888' : '#99e2e3');
+  ink.addColorStop(0, dusk ? '#0a2046' : '#197ec3');
+  ink.addColorStop(0.32, dusk ? '#103b64' : '#299ed1');
+  ink.addColorStop(0.55, dusk ? '#125476' : '#32bbd2');
+  ink.addColorStop(0.78, dusk ? '#595887' : '#66d7d8');
+  ink.addColorStop(1, dusk ? '#b3738e' : '#a9e9de');
   return ink;
 };
 const shallow = [
-  [52, '#adfaf529', '#3fe4df1c'],
-  [26, '#b2fcf647', '#40dfe339'],
-  [10, '#caf8ea8a', '#77f5ef57'],
-  [3, '#fffdf4ce', '#b3ffff90'],
+  [60, '#65fce42b', '#35cdd526'],
+  [31, '#74fbe15c', '#38e2e039'],
+  [14, '#bafbe783', '#77f5ef57'],
+  [4, '#fffef2e6', '#c3ffff9c'],
 ];
 const seeded = (i) => (((Math.sin(i * 1237.7) * 871.1) % 1) + 1) % 1;
+
+// Paint a seamless swatch once. The pattern moves with the map through a pan
+// or a camera follow, including the frame where the backing canvas is recached.
+function seaPattern(g, dusk, dpr) {
+  const tile = document.createElement('canvas');
+  tile.width = Math.round(512 * dpr);
+  tile.height = Math.round(384 * dpr);
+  const brush = tile.getContext('2d');
+  brush.scale(tile.width / 512, tile.height / 384);
+  const swell = new Path2D('M-97 8Q-50 3 0-9T109-11Q49-12 16-2T-97 8');
+  const crest = new Path2D('M-18 1Q-9 1-3-1T18-2Q7-2 0 .3T-18 1M-5 5Q-1 3 9 4L3 5Z');
+  for (let i = 0; i < 112; i++) {
+    const broad = i < 19;
+    const x = seeded(i + 812) * 512,
+      y = seeded(i + 113) * 384;
+    const size = 0.35 + seeded(i + 201) * 0.85;
+    brush.fillStyle = i % 4 ? '#d9ffff' : '#004284';
+    brush.globalAlpha = (0.4 + seeded(i)) * (broad ? 0.085 : 0.26) * (dusk ? 0.65 : 1);
+    // Wrap the ends of a brush stroke if they cross the swatch edge.
+    for (const dx of [0, x < 256 ? 512 : -512]) {
+      for (const dy of [0, y < 192 ? 384 : -384]) {
+        brush.save();
+        brush.translate(x + dx, y + dy);
+        brush.scale(size, 0.6 + seeded(i + 71));
+        brush.fill(broad ? swell : crest);
+        brush.restore();
+      }
+    }
+  }
+  const pattern = g.createPattern(tile, 'repeat');
+  return (x, y) => {
+    pattern.setTransform(new DOMMatrix([512 / tile.width, 0, 0, 384 / tile.height, x, y]));
+    return pattern;
+  };
+}
+
+// The route color stays visible along both sides of the hull at small sizes.
+const ferryIcon = `<svg viewBox="0 0 24 42" aria-hidden="true">
+  <path d="M12 1Q20 6 21 14L20 37Q12 41 4 37L3 14Q4 6 12 1Z" fill="currentColor" stroke="#fff" stroke-width="2"/>
+  <path d="M12 2Q20 8 20 15L19 36Q16 38 12 38Z" fill="#052d60" opacity=".33"/>
+  <path d="M12 5 16 11H8Z" fill="#fff6cd"/>
+  <path d="M6 15Q12 10 18 15V31L15 34H9L6 31Z" fill="#0c3654" opacity=".6" transform="translate(.5 1.5)"/>
+  <path d="M6 14Q12 9 18 14V31H6Z" fill="#f8fffc"/>
+  <path d="M6 15Q12 11 18 15L17 18Q12 16 7 18Z" fill="var(--cabin)" stroke="#103a5a" stroke-width=".7"/>
+  <path d="M8 20H16V27H8Z" fill="currentColor"/>
+  <path d="M8 20H16V22H8Z" fill="#fff" opacity=".34"/>
+  <path d="M5 20V28M19 20V28" stroke="var(--cabin)" stroke-width="1.6" stroke-dasharray="2 1"/>
+  <path d="M9 32V35M15 32V35" stroke="#fffbe8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M8 29H16" stroke="var(--cabin)" stroke-width="1.5"/>
+</svg><span></span>`;
 const hits = ([x, y, width, height], [u, v, breadth, depth]) =>
   Math.abs(x - u) < (width + breadth) / 2 && Math.abs(y - v) < (height + depth) / 2;
 const offsets = [
@@ -75,6 +127,17 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
   const minY = Math.min(...tiles.map((t) => t.b[1])),
     maxY = Math.max(...tiles.map((t) => t.b[3]));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const glint = new Path2D('M0-5Q.5-.5 7 0Q.5 .5 0 5Q-.5 .5-7 0Q-.5-.5 0-5Z');
+  const wash = new Path2D(
+    'M-8-9Q-10 7-21 37Q-13 23-8 16Q-6 35-17 53Q0 43 17 53Q6 35 8 16Q13 23 21 37Q10 7 8-9Z',
+  );
+  const highlights = Array.from({ length: 180 }, (_, i) => ({
+    x: seeded(i + 551),
+    y: seeded(i + 205),
+    rate: 0.5 + seeded(i + 723) * 0.52,
+    phase: i * 1.9,
+  }));
+  let texture;
   const landmarks = document.createElement('div');
   landmarks.id = 'landmarks';
   map.insertBefore(landmarks, markers);
@@ -138,6 +201,10 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       ty = fy - cy * scale;
     g.setTransform(dpr, 0, 0, dpr, margin, margin);
     const sea = gradient(g, w, h, dusk);
+    if (!texture) {
+      texture = seaPattern(g, dusk, dpr);
+      markers.style.setProperty('--cabin', dusk ? '#ffc35c' : '#0d476c');
+    }
     g.fillStyle = dusk ? '#343c59' : '#f4f2e8';
     g.fillRect(-pad, -pad, w + 2 * pad, h + 2 * pad);
     motionClip = new Path2D();
@@ -218,7 +285,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     g.save();
     g.clip(motionClip);
     g.lineWidth = 1;
-    g.strokeStyle = dusk ? '#b4e3ff12' : '#e4fcff25';
+    g.strokeStyle = dusk ? '#b4e3ff12' : '#e4fcff1a';
     const step = 10 ** Math.floor(Math.log10(200 / scale));
     for (let x = ((tx + pad) % (step * scale)) - pad; x < w + pad; x += step * scale) {
       g.beginPath();
@@ -232,16 +299,8 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
       g.lineTo(w + pad, y);
       g.stroke();
     }
-    for (let i = 1; i < 500; i++) {
-      const x = seeded(i) * (w + 2 * pad) - pad,
-        y = seeded(i + 812) * (h + 2 * pad) - pad;
-      g.strokeStyle = 'rgba(212,252,255,' + (0.08 + seeded(i + 144) * 0.24) * (dusk ? 0.55 : 1) + ')';
-      g.lineWidth = 1 + seeded(i + 41);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + seeded(i + 111) * 14 + 3, y - 1);
-      g.stroke();
-    }
+    g.fillStyle = texture(tx, ty);
+    g.fillRect(-pad, -pad, w + 2 * pad, h + 2 * pad);
     g.restore();
     const labelBounds = [];
     const crowded = (box) => labelBounds.some((b) => hits(b, box)) || controls.some((b) => hits(b, box));
@@ -389,7 +448,9 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
         frame.width / (area.span * (key === 'liuqiu' ? 0.56 : 0.94)),
         frame.height / (area.span * (key === 'liuqiu' ? 0.94 : 0.84)),
       ) / 1000;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    if (density !== dpr) texture = null;
+    dpr = density;
     sizeGround();
     ocean.width = Math.round(w * dpr);
     ocean.height = Math.round(h * dpr);
@@ -415,6 +476,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
   function setDusk(value) {
     if (dusk === value) return;
     dusk = value;
+    texture = null;
     dirty = true;
   }
   function setSpots(show) {
@@ -512,6 +574,60 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     pointers.delete(e.pointerId);
     if (!pointers.size) map.classList.remove('drag');
   };
+  function sunlight(stamp) {
+    const count = clamp(Math.round((w * h) / 6200), 24, highlights.length);
+    for (let i = 0; i < count; i++) {
+      const light = highlights[i];
+      const phase = stamp * light.rate + light.phase;
+      const pulse = Math.sin(phase);
+      if (pulse < 0.1) continue;
+      const x = light.x * w + 6 * Math.cos(phase),
+        y = light.y * h;
+      m.fillStyle = dusk ? (light.x > light.y ? '#ffe7ab' : '#a5eeff') : '#f6fffb';
+      m.globalAlpha = pulse ** 3 * 0.69;
+      if (i % 5 === 0) {
+        m.save();
+        m.translate(x, y);
+        m.scale(pulse, pulse);
+        m.fill(glint);
+        m.restore();
+      } else {
+        m.fillRect(x, y, 2 + pulse * 9, 1.4);
+        m.fillRect(x - 3, y + 3, 4, 0.9);
+      }
+    }
+    m.globalAlpha = 1;
+  }
+  function wake(boat, stamp) {
+    m.save();
+    m.translate(...screen(boat.point));
+    m.rotate(((boat.course || 0) * Math.PI) / 180);
+    const foam = m.createLinearGradient(0, 0, 0, 53);
+    foam.addColorStop(0, '#f6ffffc7');
+    foam.addColorStop(0.48, dusk ? '#80f9ef69' : '#befffca6');
+    foam.addColorStop(1, '#acfff900');
+    m.fillStyle = foam;
+    m.fill(wash);
+    m.strokeStyle = '#f7ffff';
+    m.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const age = (stamp * 0.42 + i / 12) % 1;
+      const reach = 8 + 12 * age,
+        y = 2 + age * 42;
+      m.globalAlpha = 0.9 * (1 - age);
+      m.lineWidth = 1.8 - age;
+      m.beginPath();
+      for (const side of [-1, 1]) {
+        m.moveTo(side * reach, y);
+        m.lineTo(side * (reach + 1), y + 2.5);
+        const x = side * (2.5 + age * (4 + 3 * Math.cos(i * side + age * 10)));
+        m.moveTo(x, y + 14);
+        m.quadraticCurveTo(x - 1, y + 17, x + side * 2, y + 18);
+      }
+      m.stroke();
+    }
+    m.restore();
+  }
   function display(boats, selected, choose, stamp) {
     if (!w || !h) return;
     if (tracked) {
@@ -531,26 +647,15 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
     }
     m.clearRect(0, 0, w, h);
     m.save();
-    const shimmer = dusk && !reduced.matches;
+    const shimmer = !reduced.matches;
     if (shimmer || boats.some((b) => b.points || b.underway || (b.observed && b.observed !== b.point))) {
       m.translate(dx, dy);
       m.clip(motionClip);
       m.translate(-dx, -dy);
     }
-    if (shimmer) {
-      m.fillStyle = '#b5f6ff';
-      for (let i = 0; i < 120; i++) {
-        const phase = stamp * (0.9 + seeded(i + 723)) + i;
-        const pulse = Math.max(0, Math.sin(phase));
-        if (!pulse) continue;
-        const x = seeded(i + 551) * w + 4 * Math.cos(phase),
-          y = seeded(i + 205) * h;
-        m.globalAlpha = pulse * pulse * 0.54;
-        m.fillRect(x, y, 2 + pulse * 8, 1.2);
-        m.fillRect(x - 3, y + 3, 3, 0.8);
-      }
-      m.globalAlpha = 1;
-    }
+    if (shimmer) sunlight(stamp);
+    // Keep the reported point and the dashed estimate on top of any foam.
+    for (const item of boats) if (item.underway) wake(item, reduced.matches ? 0 : stamp);
     for (const item of boats) {
       if (item.points) {
         m.lineJoin = 'round';
@@ -560,7 +665,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
         m.lineWidth = 4;
         m.stroke();
         m.setLineDash([7, 6]);
-        m.lineDashOffset = -stamp * 7;
+        m.lineDashOffset = reduced.matches ? 0 : stamp * (item.reverse ? 7 : -7);
         m.strokeStyle = item.color;
         m.lineWidth = 2;
         m.stroke();
@@ -581,21 +686,6 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
         m.fillStyle = '#fff';
         m.fill();
         m.stroke();
-      }
-      if (item.underway) {
-        m.save();
-        m.translate(...screen(item.point));
-        m.rotate(((item.course || 0) * Math.PI) / 180);
-        for (let k = 0; k < 16; k++) {
-          const angle = (k / 16 + stamp * 0.6) % 1;
-          m.beginPath();
-          m.moveTo(-2 - angle * 10, 12 + angle * 31);
-          m.quadraticCurveTo(0, 22 + angle * 36, 2 + angle * 10, 12 + angle * 31);
-          m.strokeStyle = 'rgba(255,255,255,' + 0.75 * (1 - angle) + ')';
-          m.lineWidth = 1.8;
-          m.stroke();
-        }
-        m.restore();
       }
     }
     m.restore();
@@ -629,8 +719,7 @@ export function createMap(area, key, tiles, onSpot, onTrackEnd) {
         btn = document.createElement('button');
         btn.className = 'vessel';
         btn.type = 'button';
-        btn.innerHTML =
-          '<svg viewBox="0 0 24 42" aria-hidden="true"><path d="M12 1 Q19 6 21 13 L20 36 Q12 42 4 36 L3 13 Q5 6 12 1Z" fill="currentColor" stroke="white" stroke-width="2.2"/><path fill="white" d="M12 8 17 16H7Z M7 19H17V30L12 33 7 30Z"/><path fill="currentColor" d="M8 21H16V24H8Z"/></svg><span></span>';
+        btn.innerHTML = ferryIcon;
         btn.onclick = () => choose(b.id);
         markers.append(btn);
         markersById.set(b.id, btn);
