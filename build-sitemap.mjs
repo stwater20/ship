@@ -9,6 +9,9 @@ const paths = [
   'coast/keelung/',
   'coast/kaohsiung/',
   'coast/liuqiu/',
+  'coast/keelung/walk/',
+  'coast/kaohsiung/walk/',
+  'coast/liuqiu/walk/',
   ...SHIPS.map((s) => 'ships/' + s.id + '.html'),
 ];
 writeFileSync(

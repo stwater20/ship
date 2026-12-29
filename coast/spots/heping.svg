@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="450" height="220" viewBox="0 0 450 220">
+<title>和平島海蝕岩岸</title>
+<defs>
+<linearGradient id="sky" x2="0.15" y2="1"><stop offset="0.00" stop-color="#36b5e9"/><stop offset="0.50" stop-color="#92e6f3"/><stop offset="1.00" stop-color="#fff5c8"/></linearGradient>
+<linearGradient id="sea" x2="0.15" y2="1"><stop offset="0.00" stop-color="#178da8"/><stop offset="0.50" stop-color="#20cacc"/><stop offset="1.00" stop-color="#0288ad"/></linearGradient>
+<linearGradient id="forest" x2="0.3" y2="1"><stop offset="0.00" stop-color="#aad954"/><stop offset="0.50" stop-color="#25ae79"/><stop offset="1.00" stop-color="#086d78"/></linearGradient>
+<g id="rock"><path fill="#194567" d="M0 0 3-32 17-42 42-44 54-39 65-24 60-3 43 4 17 5Z"/>
+<path fill="#a25d50" d="M2-7 3-30 21-38 50-37 44-24 40-19 38-11 31-23 23-20 16-17 13-6 8-17Z"/>
+<path fill="#efae57" d="M3-32 13-45 22-42 38-48 54-43 64-25 53-31 43-24 35-29 21-23 12-29Z"/>
+<path fill="#ffdc87" d="M2-30 10-44 22-42 38-48 55-43 63-31 43-37 26-32 15-37ZM27-24 36-31 44-27Z"/>
+<path fill="#734b43" d="M21-43 26-32 13-41ZM44-43 39-32 57-41ZM50-24 46-12 52-4 55-18Z"/>
+</g>
+</defs>
+<rect fill="url(#sky)" x="0" y="0" width="450" height="115"/>
+<circle fill="#fff8bd" cx="312" cy="57" r="49.6" opacity="0.11"/>
+<circle fill="#fff8bd" cx="312" cy="57" r="38.75" opacity="0.16"/>
+<circle fill="#fff8bd" cx="312" cy="57" r="31"/>
+<g transform="translate(0 23) rotate(0) scale(1)">
+<path fill="#fffdf0" opacity="0.94" d="M-15-17Q15-38 39-13 53-19 64-6 90-16 101 1 112 2 118 8L190 13H-15ZM293 28 341 24Q351 10 368 18 380-7 407 4 431-14 467 0V28Z"/>
+<path fill="#fffdf0" opacity="0.74" d="M-5 23 87 18 124 22ZM114-7 178-11 213-8ZM352 37 463 32V37ZM196 27 247 22 264 25Z"/>
+</g>
+<path fill="#77bec1" d="M0 97 75 86 127 94 154 107H0ZM201 109 229 103 247 82 269 80 288 99 315 104 332 110Z"/>
+<rect fill="url(#sea)" x="0" y="107" width="450" height="118"/>
+<path fill="#a5f5e4" opacity="0.65" d="M348 157l15 -4-16 3ZM248 189l31 -4-13 3ZM420 155l62 -1-20 2ZM72 206l21 -2-9 3ZM107 189l22 -1-16 3ZM195 213l69 -3-13 2ZM121 166l28 -2-15 3ZM283 183l52 -4-16 2ZM327 209l56 -3-18 2ZM45 163l63 -1-20 3ZM256 135l44 -4-20 3ZM77 150l39 -2-14 3ZM26 124l27 -1-11 2ZM116 147l18 -4-20 2ZM166 217l50 -1-21 3ZM188 165l40 -3-12 3ZM357 204l45 -3-11 2ZM175 178l21 -3-9 3ZM67 152l19 -3-19 2ZM282 142l55 -4-11 3ZM94 200l28 -3-11 3ZM407 190l24 -4-14 2ZM23 189l45 -1-15 2ZM426 213l56 -2-20 2ZM84 156l28 -4-20 2ZM378 178l54 -2-18 2ZM413 202l69 -2-12 3Z"/>
+<path fill="#056699" opacity="0.4" d="M353 155l35 -2-13 3ZM271 154l70 -1-10 3ZM14 134l54 -2-16 3ZM404 177l61 -1-16 3ZM284 125l40 -2-19 3ZM20 123l66 -1-13 3ZM229 117l21 -2-9 2ZM10 127l19 -2-10 3ZM105 165l38 -1-12 2ZM68 202l37 -4-20 3ZM107 131l72 -3-10 3ZM392 181l51 -2-10 2ZM292 218l23 -3-19 2ZM55 114l40 -3-18 3ZM145 157l31 -4-21 3ZM22 219l62 -2-21 3ZM299 211l21 -2-12 2ZM334 167l40 -4-17 3ZM427 146l55 -2-20 3ZM443 175l15 -4-9 3ZM272 134l33 -1-11 2ZM198 195l25 -2-16 3ZM343 200l29 -2-10 2ZM-2 116l42 -3-11 3ZM269 113l24 -2-19 3ZM92 207l62 -2-9 2ZM301 206l44 -4-19 2Z"/>
+<g transform="translate(0 117) rotate(0) scale(0.79)">
+<path fill="url(#forest)" d="M-20-52 15-68 36-63 51-71 86-65 100-54 119-54 143-33 174-23 190-8 214 0H-20Z"/>
+<path fill="#148474" d="M-16-39 22-51 45-39 59-40 69-25 96-32 124-21 130-15 142-19 173-8 184 0H-15Z"/>
+<path fill="#d6ed82" d="M-3-60 14-68 33-63 51-72 86-65 100-54 65-62 51-58 41-53 33-58 11-59-12-51ZM108-53 119-54 145-34 163-29 144-29 118-46Z"/>
+<path fill="#1d4d6b" d="M-11-24 34-30 40-21 63-23 79-14 117-17 141-4 152-9 183 0H-6Z"/>
+</g>
+<path fill="#fff8c4" opacity="0.88" d="M316.5 107l17 -2-5 4ZM285.5 111l43 -2-14 4ZM309.5 116l19 -2-6 4ZM302.5 124l17 -2-5 4ZM306.5 131l11 -2-3 4ZM285.5 137l31 -2-10 4ZM308 145l34 -2-11 4ZM314.5 149l25 -2-8 4ZM282 157l44 -2-14 4ZM305 164l40 -2-13 4ZM320 168l14 -2-4 4ZM318 175l20 -2-6 4ZM303.5 179l9 -2-3 4ZM307 184l26 -2-8 4ZM290 192l50 -2-16 4ZM310 197l14 -2-4 4ZM288 202l28 -2-9 4ZM288 209l28 -2-9 4ZM297.5 216l9 -2-3 4Z"/>
+<g transform="translate(168 47) rotate(12) scale(0.81)">
+<path fill="#19486a" d="M-15-4Q-4-6 0-1 8-9 17-6 7-5 0 3-4-2-15-4"/>
+</g>
+<g transform="translate(139 58) rotate(0) scale(0.38)">
+<path fill="#19486a" d="M-15-4Q-4-6 0-1 8-9 17-6 7-5 0 3-4-2-15-4"/>
+</g>
+<g transform="translate(372 74) rotate(-8) scale(0.62)">
+<path fill="#19486a" d="M-15-4Q-4-6 0-1 8-9 17-6 7-5 0 3-4-2-15-4"/>
+</g>
+<path fill="#dffff7" d="M85 165 160 150 203 158 251 154 320 165 446 143V193L314 177 225 169 101 181Z"/>
+<use xlink:href="#rock" transform="translate(369 124) rotate(0) scale(1.4)"/>
+<use xlink:href="#rock" transform="translate(420 126) rotate(0) scale(1.8)"/>
+<use xlink:href="#rock" transform="translate(313 148) rotate(0) scale(0.87)"/>
+<use xlink:href="#rock" transform="translate(367 162) rotate(0) scale(1.15)"/>
+<use xlink:href="#rock" transform="translate(402 185) rotate(0) scale(1.2)"/>
+<use xlink:href="#rock" transform="translate(56 135) rotate(0) scale(0.94)"/>
+<use xlink:href="#rock" transform="translate(96 146) rotate(0) scale(0.64)"/>
+<use xlink:href="#rock" transform="translate(164 161) rotate(0) scale(0.56)"/>
+<use xlink:href="#rock" transform="translate(124 170) rotate(0) scale(0.72)"/>
+<use xlink:href="#rock" transform="translate(9 156) rotate(0) scale(1.4)"/>
+<use xlink:href="#rock" transform="translate(57 170) rotate(0) scale(1.18)"/>
+<use xlink:href="#rock" transform="translate(93 197) rotate(0) scale(0.85)"/>
+<use xlink:href="#rock" transform="translate(30 211) rotate(0) scale(1.36)"/>
+<use xlink:href="#rock" transform="translate(-25 205) rotate(0) scale(1.36)"/>
+<use xlink:href="#rock" transform="translate(226 196) rotate(0) scale(0.65)"/>
+<use xlink:href="#rock" transform="translate(274 191) rotate(0) scale(1.16)"/>
+<use xlink:href="#rock" transform="translate(356 232) rotate(0) scale(1.46)"/>
+<use xlink:href="#rock" transform="translate(416 242) rotate(0) scale(1.6)"/>
+<use xlink:href="#rock" transform="translate(133 232) rotate(0) scale(0.95)"/>
+<use xlink:href="#rock" transform="translate(205 233) rotate(0) scale(1.12)"/>
+<use xlink:href="#rock" transform="translate(261 251) rotate(0) scale(1.2)"/>
+<path fill="#fffbd9" d="M119 147 153 145 150 150 200 158 162 156 119 153ZM247 159 340 148 315 157 351 162 276 161 303 159ZM32 172 98 165 134 169 163 162 146 172 78 180Z"/>
+<g transform="translate(203 131) rotate(0) scale(0.75)">
+<path fill="#ffffdd" d="M0-9Q1-1 7 0 1 1 0 9-1 1-7 0-1-1 0-9"/>
+</g>
+<g transform="translate(360 193) rotate(0) scale(1.2)">
+<path fill="#096270" d="M0 30 7 14 18 7 38 4 52 12 62 8 76 18 89 16 108 30Z"/>
+<path fill="#47ad77" d="M0 28Q-2 12 15 11 18-7 39 6 51-1 59 11 74 1 79 15 96 8 108 31L84 19 72 23 51 12 44 22 24 13Z"/>
+<path fill="#d9ed72" d="M7 15Q7 9 15 11 18-7 39 6 53 0 57 10L35 9 25 6 23 11ZM62 11 76 9 83 17 68 13Z"/>
+</g>
+</svg>

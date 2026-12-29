@@ -114,11 +114,6 @@ p {
   stroke-linejoin: round;
   flex-shrink: 0;
 }
-.icon.up {
-  width: 1em;
-  vertical-align: -0.22em;
-  margin-left: 2px;
-}
 .glass {
   background: linear-gradient(128deg, #ffffffea, #effaffc9 72%, #ffffffc7);
   border: 1px solid #ffffffed;

@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#bce6f5">
 <link rel="canonical" href="https://ship.sectools.tw/coast/liuqiu/">
 <link rel="icon" href="../mark.svg">
-<link rel="stylesheet" href="../style.css?v=2">
+<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../travel.css?v=3">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="海港漫遊 · SecTools.tw">
@@ -20,10 +21,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="小琉球海岸與客輪插畫">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://ship.sectools.tw/coast/liuqiu/","name":"小琉球船班與客船動態｜東港、鹽埔到白沙與大福的渡輪地圖｜海港漫遊 · SecTools.tw","description":"看東港、鹽埔與小琉球之間的客船位置、航速和最近回報時間。了解白沙觀光港、大福漁港的船班與航程，探索花瓶岩、東港和大鵬灣。","image":"https://ship.sectools.tw/coast/liuqiu.jpg","inLanguage":"zh-Hant-TW","publisher":{"@type":"Organization","name":"SecTools.tw","url":"https://sectools.tw/"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"花瓶岩","url":"https://www.dbnsa.gov.tw/attraction/AttractionPage?a=222"},{"@type":"ListItem","position":2,"name":"東港華僑市場","url":"https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=256"},{"@type":"ListItem","position":3,"name":"鵬灣跨海大橋","url":"https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=198"}]}}</script>
-<script type="module" src="../app.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://ship.sectools.tw/coast/liuqiu/","name":"小琉球船班與客船動態｜東港、鹽埔到白沙與大福的渡輪地圖｜海港漫遊 · SecTools.tw","description":"看東港、鹽埔與小琉球之間的客船位置、航速和最近回報時間。了解白沙觀光港、大福漁港的船班與航程，探索花瓶岩、東港和大鵬灣。","image":"https://ship.sectools.tw/coast/liuqiu.jpg","inLanguage":"zh-Hant-TW","publisher":{"@type":"Organization","name":"SecTools.tw","url":"https://sectools.tw/"},"isPartOf":{"@type":"WebSite","name":"海港漫遊","url":"https://ship.sectools.tw/coast/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"海港漫遊","item":"https://ship.sectools.tw/coast/"},{"@type":"ListItem","position":2,"name":"小琉球地圖","item":"https://ship.sectools.tw/coast/liuqiu/"}]},"mainEntity":{"@type":"Map","name":"小琉球客船動態與景點地圖","url":"https://ship.sectools.tw/coast/liuqiu/","about":[{"@type":"TouristAttraction","name":"花瓶岩","url":"https://ship.sectools.tw/coast/liuqiu/walk/#vase","geo":{"@type":"GeoCoordinates","latitude":22.35566,"longitude":120.38074}},{"@type":"TouristAttraction","name":"東港華僑市場","url":"https://ship.sectools.tw/coast/liuqiu/walk/#donggang","geo":{"@type":"GeoCoordinates","latitude":22.46823,"longitude":120.44361}},{"@type":"TouristAttraction","name":"鵬灣跨海大橋","url":"https://ship.sectools.tw/coast/liuqiu/walk/#bridge","geo":{"@type":"GeoCoordinates","latitude":22.45015,"longitude":120.4546}}]},"relatedLink":"https://ship.sectools.tw/coast/liuqiu/walk/"}</script>
+<script type="module" src="../app.js?v=3"></script>
 </head>
-<body data-area="liuqiu">
+<body data-area="liuqiu" data-view="map">
 <main><section class="stage" aria-label="小琉球看船地圖" id="map">
  <div class="scene">
  <div id="chart" role="region" aria-label="互動地圖，拖曳或用方向鍵平移，加減號縮放，Home 還原" tabindex="0">
@@ -32,12 +33,14 @@
  <header class="bar glass">
  <a class="brand" href="../"><img src="../mark.svg" alt="" width="38" height="38">海港漫遊</a>
  <nav aria-label="切換海域"><a href="../keelung/">基隆港</a><a href="../kaohsiung/">高雄港</a><a href="../liuqiu/" aria-current="page">小琉球</a></nav>
- <div class="links"><a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw <svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><a class="help" href="#about" aria-label="關於船位與資料來源"><svg class="icon info" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 11v5m0-9v.4"/></svg></a></div>
+ <div class="links"><button id="myPlan" aria-haspopup="dialog"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>我的行程</span><b id="planCount"></b></button><a href="https://sectools.tw/" target="_blank" rel="noopener">SecTools.tw</a><a class="help" href="#about" aria-label="關於船位與資料來源"><svg class="icon info" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 11v5m0-9v.4"/></svg></a></div>
  </header>
  <div class="tools glass">
  <button id="closer" title="放大" aria-label="放大"><svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
  <button id="wider" title="縮小" aria-label="縮小"><svg class="icon minus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
  <button id="center" title="還原地圖" aria-label="還原地圖"><svg class="icon reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg></button>
+ <button id="dusk" title="黃昏地圖" aria-pressed="false" aria-label="黃昏地圖"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2a9.25 9.25 0 1 0 10.8 10.8z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
+ <button id="pins" title="顯示景點" aria-pressed="true" aria-label="顯示景點"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
  </div>
  <div class="transport glass">
  <button id="toggle" aria-label="暫停動畫"><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg></button>
@@ -56,31 +59,48 @@
  <div role="group" aria-label="地圖模式" class="segments">
  <button id="live" aria-pressed="false"><svg class="icon signal" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>客船船位<span id="count"></span></button>
  <button id="tour" aria-pressed="false"><svg class="icon waves" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2-8 10-3 8 5 10-3M2 15q2-8 10-3 8 5 10-3M2 22q2-8 10-3 8 5 10-3"/></svg>航線漫遊</button>
+ <button id="places" aria-pressed="false"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>景點</button>
  </div>
  <div class="status"><span id="message" role="status">正在查詢交通部 TDX…</span><button id="retry" title="重新查詢客船" aria-label="重新查詢客船"><svg class="icon refresh" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 1 0 18 18M20 5v6h-6"/></svg></button></div>
  <div id="list"></div>
- <div id="selection" hidden></div>
+ <div id="sights" hidden>
+ <button class="item sight" data-spot="0" aria-pressed="false"><span>1</span><div><strong>花瓶岩</strong><span>從白沙觀光港往靈山寺方向走，在岸上就能看見岩頂的綠意。隔一段距離欣賞，讓脆弱的岩頸免受踩踏。</span></div><i>›</i></button><button class="item sight" data-spot="1" aria-pressed="false"><span>2</span><div><strong>東港華僑市場</strong><span>東港碼頭旁的漁產品直銷中心，大家仍習慣叫它華僑市場。先逛一圈看當季漁獲，再挑海鮮請攤家代客料理。</span></div><i>›</i></button><button class="item sight" data-spot="2" aria-pressed="false"><span>3</span><div><strong>鵬灣跨海大橋</strong><span>從潟湖岸邊看過去，橋塔和纜索像一面船帆。想看橋面升起讓船通過，行前先查開橋公告。</span></div><i>›</i></button>
+ </div>
+ <div id="selection" hidden>
+ <div><strong id="boatName"></strong><span id="report"></span></div>
+ <button id="follow" aria-pressed="false"><svg class="icon reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg><span>跟船</span></button>
+ </div>
+ <section id="spotCard" hidden>
+ <button id="closeSpot" aria-label="關閉景點介紹"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+ <img id="spotArt" width="450" height="220" alt="">
+ <strong id="spotName"></strong><p id="spotText"></p>
+ <div class="spotActions"><a id="spotWalk">閱讀攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><button class="bookmark" data-save="" aria-pressed="false"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>加入行程</span></button></div>
+ </section>
+ <a class="walkJump" href="walk/"><svg class="icon book" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>小琉球一日遊攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
  </aside>
  </section><div class="wrap" id="guide">
+ <div class="trail"><a href="../">海港漫遊</a><span>›</span>小琉球地圖</div>
  <section class="sheet">
  <small>Ferry guide</small><h2>小琉球船班與航程</h2>
- <div class="ferries"><div><h3>東港碼頭 ⇄ 白沙觀光港</h3><p>東琉線 · 約 25 分鐘</p></div><div><h3>鹽埔碼頭 ⇄ 大福漁港</h3><p>大福鹽琉線 · 約 30 分鐘</p></div><div><h3>鹽埔碼頭 ⇄ 白沙觀光港</h3><p>東琉線聯營處・鹽埔班次 · 約 25 分鐘</p></div></div>
- <p>白沙觀光港又稱白沙尾港。從鹽埔出發有兩個抵達港，回程請確認船票上的港口。琉球鄉公所班表列東港往返大福的公船停航。替航班次可能改由鹽埔開船，出發前請查當日公告。圖上連線僅示意起訖港，航程為單程估計。開航時間及停復航以船公司公告為準。</p><div class="resources"><a href="https://www.pthg.gov.tw/liuchiu/cp.aspx?n=8DE2BED8879F898F&amp;s=627BF485C1E0AC19" target="_blank" rel="noopener">琉球鄉公所・船班時刻<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><a href="https://www.motcmpb.gov.tw/Article?NodeId=376&amp;SiteId=1" target="_blank" rel="noopener">交通部航港局・購票與聯絡資訊<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div>
+ <div class="ferries"><div><h3>東港碼頭 ⇄ 白沙觀光港</h3><p>東琉線 · 約 25 分鐘</p><button data-route="0"><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg> 看航線示意</button></div><div><h3>鹽埔碼頭 ⇄ 大福漁港</h3><p>大福鹽琉線 · 約 30 分鐘</p><button data-route="1"><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg> 看航線示意</button></div><div><h3>鹽埔碼頭 ⇄ 白沙觀光港</h3><p>東琉線聯營處・鹽埔班次 · 約 25 分鐘</p><button data-route="2"><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg> 看航線示意</button></div></div>
+ <p>白沙觀光港又稱白沙尾港。從鹽埔出發有兩個抵達港，回程請確認船票上的港口。琉球鄉公所班表列東港往返大福的公船停航。替航班次可能改由鹽埔開船，出發前請查當日公告。圖上連線僅示意起訖港，航程為單程估計。開航時間及停復航以船公司公告為準。</p><div class="resources"><a href="https://www.pthg.gov.tw/liuchiu/cp.aspx?n=8DE2BED8879F898F&amp;s=627BF485C1E0AC19" target="_blank" rel="noopener">琉球鄉公所・船班時刻</a><a href="https://www.motcmpb.gov.tw/Article?NodeId=376&amp;SiteId=1" target="_blank" rel="noopener">交通部航港局・購票與聯絡資訊</a></div>
  </section>
  <section class="stops"><small>Along the coast</small><h2>小琉球看海散步</h2><p>小琉球的白沙港離花瓶岩很近。回程若搭船到東港，可以逛魚市，再搭車到大鵬灣看夕陽。</p>
- <div class="cards"><article class="sheet"><span>01</span><h3><a href="https://www.dbnsa.gov.tw/attraction/AttractionPage?a=222" target="_blank" rel="noopener">花瓶岩<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></h3><p>從白沙觀光港往靈山寺方向走，在岸上就能看見岩頂的綠意。隔一段距離欣賞，讓脆弱的岩頸免受踩踏。</p><button data-stop="0"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button></article><article class="sheet"><span>02</span><h3><a href="https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=256" target="_blank" rel="noopener">東港華僑市場<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></h3><p>東港碼頭旁的漁產品直銷中心，大家仍習慣叫它華僑市場。先逛一圈看當季漁獲，再挑海鮮請攤家代客料理。</p><button data-stop="1"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button></article><article class="sheet"><span>03</span><h3><a href="https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=198" target="_blank" rel="noopener">鵬灣跨海大橋<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></h3><p>從潟湖岸邊看過去，橋塔和纜索像一面船帆。想看橋面升起讓船通過，行前先查開橋公告。</p><button data-stop="2"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button></article></div>
+ <div class="cards"><article class="sheet"><img src="../spots/vase.svg" loading="lazy" alt="花瓶岩插畫" width="450" height="220"><span>01</span><h3><a href="https://www.dbnsa.gov.tw/attraction/AttractionPage?a=222" target="_blank" rel="noopener">花瓶岩</a></h3><p>從白沙觀光港往靈山寺方向走，在岸上就能看見岩頂的綠意。隔一段距離欣賞，讓脆弱的岩頸免受踩踏。</p><div class="spotActions"><button data-stop="0"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button><button class="bookmark" data-save="vase" aria-pressed="false"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>加入行程</span></button></div></article><article class="sheet"><img src="../spots/donggang.svg" loading="lazy" alt="東港華僑市場插畫" width="450" height="220"><span>02</span><h3><a href="https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=256" target="_blank" rel="noopener">東港華僑市場</a></h3><p>東港碼頭旁的漁產品直銷中心，大家仍習慣叫它華僑市場。先逛一圈看當季漁獲，再挑海鮮請攤家代客料理。</p><div class="spotActions"><button data-stop="1"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button><button class="bookmark" data-save="donggang" aria-pressed="false"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>加入行程</span></button></div></article><article class="sheet"><img src="../spots/bridge.svg" loading="lazy" alt="鵬灣跨海大橋插畫" width="450" height="220"><span>03</span><h3><a href="https://www.dbnsa.gov.tw/zh-tw/attraction/AttractionPage?a=198" target="_blank" rel="noopener">鵬灣跨海大橋</a></h3><p>從潟湖岸邊看過去，橋塔和纜索像一面船帆。想看橋面升起讓船通過，行前先查開橋公告。</p><div class="spotActions"><button data-stop="2"><svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>在地圖上看</button><button class="bookmark" data-save="bridge" aria-pressed="false"><svg class="icon save" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-2h8q2 0 2 2v17l-6-4-6 4z"/></svg><span>加入行程</span></button></div></article></div>
+ <a class="itinerary" href="walk/"><div><small>一日遊路線</small><h3>早上跳島小琉球，傍晚到大鵬灣等船</h3></div><span>交通與拍照攻略 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a>
  </section>
  <section class="sheet info" id="about">
  <small>About the map</small><h2>船是怎麼移動的？</h2>
  <h3>客船船位</h3>
  <p>顯示交通部航港局經 <a href="https://tdx.transportdata.tw/api-service/swagger/basic/38e6a4c2-5111-4449-8f37-6347caf4a7fc">交通部 TDX 船舶即時位置</a> 提供的部分客船。點船可看回報時間與航速，1 節約為每小時 1.852 公里。時間均為台灣時間。未收到回報時，附近仍可能有船。</p>
  <p>白點是最近回報位置。虛線接到依航速、航向推估的位置，最多推算 2 分鐘。停泊、航向不明或回報超過 5 分鐘時顯示原位，超過 30 分鐘就移除。關閉推估可只看回報位置。</p>
+ <p>點船再選「跟船」，地圖會隨船移動。拖曳地圖即可停止跟隨。黃昏配色可以隨時切換，與當地天色無關。</p>
  <p>船位模式開啟時，每兩分鐘嘗試更新。三地共用瀏覽器快取，接近<a href="https://tdx.transportdata.tw/api-service/swagger/">訪客查詢上限</a>時會停止自動查詢。地圖僅供觀光，請勿用於航行或判斷是否趕得上船。</p>
  <h3>航線漫遊</h3>
  <p>東港 ⇄ 白沙、鹽埔 ⇄ 大福、白沙 ⇄ 鹽埔是加速的觀光示意動畫，路徑與速度皆為設計效果。沒有近期航行回報時會先播放動畫，可隨時切換回客船船位。</p>
  <h3>地圖與旅遊資料</h3>
  <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="../data/liuqiu.json" download>下載本站圖資</a>（<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>）</p>
- <div class="resources"><a href="https://www.dbnsa.gov.tw/zh-TW/" target="_blank" rel="noopener">大鵬灣國家風景區<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><a href="https://www.motcmpb.gov.tw/ServerFile/Get/2a710e5b-861d-443c-8f62-039d06f836a9?DLCount=1&amp;Odf=True#page=60" target="_blank" rel="noopener">交通部航港局・屏東港群航程<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><a href="https://www.motcmpb.gov.tw/Information/Detail/5853bd86-de61-4f21-9ff9-7755a7dc12e2?NodeId=103&amp;SiteId=1" target="_blank" rel="noopener">交通部航港局・琉興替航公告<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a><a href="https://www.motcmpb.gov.tw/Article?nodeId=563&amp;siteId=1" target="_blank" rel="noopener">航港局・政府資料開放授權條款第 1 版<svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div>
+ <div class="resources"><a href="https://www.dbnsa.gov.tw/zh-TW/" target="_blank" rel="noopener">大鵬灣國家風景區</a><a href="https://www.motcmpb.gov.tw/ServerFile/Get/2a710e5b-861d-443c-8f62-039d06f836a9?DLCount=1&amp;Odf=True#page=60" target="_blank" rel="noopener">交通部航港局・屏東港群航程</a><a href="https://www.motcmpb.gov.tw/Information/Detail/5853bd86-de61-4f21-9ff9-7755a7dc12e2?NodeId=103&amp;SiteId=1" target="_blank" rel="noopener">交通部航港局・琉興替航公告</a><a href="https://www.motcmpb.gov.tw/Article?nodeId=563&amp;siteId=1" target="_blank" rel="noopener">航港局・政府資料開放授權條款第 1 版</a></div>
  <a class="back" href="#map">回到小琉球地圖 ↑</a>
  </section>
  <h2>繼續沿海旅行</h2>
@@ -92,7 +112,19 @@
  <div><small>Kaohsiung</small><h2>高雄港<svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></h2><p>搭渡輪看旗津的海岸，回到鼓山後沿港走訪駁二倉庫群，最後在愛河入海口看夜景。</p></div>
  </a></div>
  </div></main>
+<section class="travelTools wrap"><small>SecTools.tw &nbsp; / &nbsp; Travel tools</small>
+ <h2>出發前的旅行工具</h2><div><a href="https://sectools.tw/archives/2894?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=liuqiu" target="_blank" rel="noopener"><svg class="icon photo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><div><strong>出發前看海景</strong><p>用即時影像看看各地的天空與海面。</p></div></a><a href="https://sectools.tw/archives/1815?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=liuqiu" target="_blank" rel="noopener"><svg class="icon calendar" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3zM7 3v5m10-5v5M3 11h18"/></svg><div><strong>查下一個連假</strong><p>對照放假日期，安排適合的旅行天數。</p></div></a><a href="https://sectools.tw/archives/1896?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast&amp;utm_content=liuqiu" target="_blank" rel="noopener"><svg class="icon fare" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 6 5h12l2 5M3 11h18v8H3zm2 8v2m14-2v2M6 15h2m8 0h2"/></svg><div><strong>估算計程車費</strong><p>從車站到碼頭，先估算一趟的交通費。</p></div></a></div></section>
 <footer class="wrap"><div><a href="../">海港漫遊</a> &nbsp; × &nbsp; <a href="https://sectools.tw/">SecTools.tw</a></div>
-<a href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast">探索 SecTools.tw 的免費線上工具 <svg class="icon up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a></footer>
+<a href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=coast">探索 SecTools.tw 的免費線上工具</a></footer>
+<dialog id="plan" aria-labelledby="planTitle" class="glass">
+ <button id="planClose" aria-label="關閉行程"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+ <small>My itinerary</small><h2 id="planTitle">我的海港行程</h2><p id="planHint"></p>
+ <div id="planEmpty"><a href="../keelung/walk/"><img src="../keelung.svg" width="640" height="260" alt="" loading="lazy">基隆港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="../kaohsiung/walk/"><img src="../kaohsiung.svg" width="640" height="260" alt="" loading="lazy">高雄港一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="../liuqiu/walk/"><img src="../liuqiu.svg" width="640" height="260" alt="" loading="lazy">小琉球一日遊 <svg class="icon right" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+ <ol id="planList"></ol>
+ <button id="addShared" class="primary" hidden><svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>加入我的行程</button>
+ <div id="tripActions"><button id="copyPlan" class="primary"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4m-1-4 2-2a4.2 4.2 0 1 1 6 6l-4 4q-2 2-5 1M11 18l-2 2a4.2 4.2 0 1 1-6-6l4-4q2-2 5-1"/></svg>複製行程連結</button><button id="downloadPlan" class="secondary"><svg class="icon download" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>下載行程圖</button></div>
+ <p id="planMsg" role="status"></p>
+ <input aria-label="行程連結" id="shareUrl" readonly hidden>
+ </dialog><div id="savedNotice" class="sr-only" role="status"></div>
 </body>
 </html>

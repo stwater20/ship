@@ -1,9 +1,9 @@
 import { observeViewport } from '../viewport.js';
 import { areas, project } from './geo.js';
 import { tours, journey, colors } from './voyages.js';
-import { guides } from './guide.js';
+import { planner } from './planner.js';
+import { containsText, stopAt, findStop } from './trip.js';
 import { getPassengers, cached, period, byArea, predicted, fresh, portRecord } from './traffic.js';
-import { createMap } from './atlas.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -22,23 +22,25 @@ async function showRecord(code) {
   if (!data) {
     $('updated').textContent = '暫無紀錄，請查看下方開放資料。';
     $('filter').hidden = true;
+    $('query').parentElement.parentElement.hidden = true;
     return;
   }
   const stale = Date.now() - Date.parse(data.updatedAt) > 7200000;
   $('updated').textContent =
     (stale ? '歷史紀錄' : '收錄時間') +
     ' · ' +
-    new Date(data.updatedAt).getUTCFullYear() +
+    new Date(Date.parse(data.updatedAt) + 8 * 3600000).getUTCFullYear() +
     '/' +
     taipei(data.updatedAt, true);
   $('attribution').textContent = data.attribution;
-  function filter(kind) {
+  let kind = '';
+  function filter() {
     const body = $('records');
     body.replaceChildren();
     for (const btn of $('filter').children)
       btn.setAttribute('aria-pressed', String(btn.dataset.filter === kind));
     for (const row of data.events) {
-      if (kind && row.direction !== kind) continue;
+      if ((kind && row.direction !== kind) || !containsText(row, $('query').value)) continue;
       const tr = node('tr', '');
       const arrival = row.direction === 'arrival';
       tr.className = arrival ? 'arrive' : 'depart';
@@ -50,8 +52,11 @@ async function showRecord(code) {
         row.otherPort || '—',
       ])
         tr.append(node('td', text));
+      if (row.nameEn && row.nameEn !== row.name) tr.children[2].append(node('small', row.nameEn));
+      tr.children[2].append(node('span', [row.type, row.otherPort].filter(Boolean).join(' · ')));
       body.append(tr);
     }
+    $('found').textContent = body.childElementCount + ' 筆';
     if (!body.childElementCount) {
       const td = node('td', '這段期間無符合紀錄');
       td.colSpan = 5;
@@ -59,8 +64,13 @@ async function showRecord(code) {
     }
     body.parentNode.parentNode.scrollTop = 0;
   }
-  for (const btn of $('filter').children) btn.onclick = () => filter(btn.dataset.filter);
-  filter('');
+  for (const btn of $('filter').children)
+    btn.onclick = () => {
+      kind = btn.dataset.filter;
+      filter();
+    };
+  $('query').oninput = filter;
+  filter();
 }
 async function harbor(key) {
   const area = areas[key];
@@ -87,7 +97,29 @@ async function harbor(key) {
     drawn = 0,
     lastCheck = 0,
     lastPrediction = 0;
+  let following = false,
+    browsing = false,
+    spot = -1,
+    showPins = true,
+    dusk = false;
   const stage = $('map');
+  try {
+    dusk = localStorage.getItem('harbor.theme') === 'dusk';
+  } catch {}
+  function theme() {
+    document.documentElement.dataset.theme = dusk ? 'dusk' : 'day';
+    $('dusk').setAttribute('aria-pressed', String(dusk));
+    $('dusk').title = dusk ? '切換日間地圖' : '切換黃昏地圖';
+    map?.setDusk(dusk);
+  }
+  theme();
+  $('dusk').onclick = () => {
+    dusk = !dusk;
+    theme();
+    try {
+      localStorage.setItem('harbor.theme', dusk ? 'dusk' : 'day');
+    } catch {}
+  };
   const goUp = () => stage.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
   const observer = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
@@ -96,8 +128,15 @@ async function harbor(key) {
   });
   observer.observe(stage);
   function controls() {
-    $('tour').setAttribute('aria-pressed', String(!live));
-    $('live').setAttribute('aria-pressed', String(live));
+    $('tour').setAttribute('aria-pressed', String(!browsing && !live));
+    $('live').setAttribute('aria-pressed', String(!browsing && live));
+    $('places').setAttribute('aria-pressed', String(browsing));
+    $('pins').setAttribute('aria-pressed', String(showPins));
+    $('pins').title = showPins ? '隱藏景點' : '顯示景點';
+    $('list').hidden = browsing;
+    $('sights').hidden = !browsing || spot !== -1;
+    $('spotCard').hidden = spot === -1;
+    $('message').parentElement.hidden = browsing;
     $('toggle').classList.toggle('off', live ? !estimate : paused);
     const action = live ? (estimate ? '關閉船位推估' : '開啟船位推估') : paused ? '播放動畫' : '暫停動畫';
     $('toggle').setAttribute('aria-label', action);
@@ -154,9 +193,17 @@ async function harbor(key) {
     selection.hidden = !b;
     if (!b) return;
     const line = detail(b);
-    if (selection.firstChild?.textContent === b.name && selection.lastChild?.textContent === line) return;
-    selection.replaceChildren(node('strong', b.name), node('span', line));
+    if ($('boatName').textContent !== b.name) $('boatName').textContent = b.name;
+    if ($('report').textContent !== line) $('report').textContent = line;
   }
+  function follow(value) {
+    following = !!(value && selected);
+    map?.track(following ? selected : '');
+    $('follow').setAttribute('aria-pressed', String(following));
+    $('follow').querySelector('span').textContent = following ? '跟隨中' : '跟船';
+    $('follow').title = following ? '停止跟隨' : '跟隨這艘船';
+  }
+  $('follow').onclick = () => follow(!following);
   function list() {
     const el = $('list');
     const previous = el.scrollTop;
@@ -200,6 +247,8 @@ async function harbor(key) {
   function choose(id, focus) {
     const boat = nowShown.find((b) => b.id === id);
     if (!boat) return;
+    follow(false);
+    if (browsing) browse(false);
     chosen = true;
     selected = id === selected && !focus ? '' : id;
     if (selected) {
@@ -207,7 +256,7 @@ async function harbor(key) {
       if (focus && stage.getBoundingClientRect().top < -15) goUp();
       if (!focus) {
         const btn = [...$('list').children].find((n) => n.dataset.id === id);
-        if (btn) $('list').scrollTop = btn.offsetTop - $('list').offsetTop - 3;
+        if (btn) $('list').scrollTop = btn.offsetTop - 3;
       }
     }
     highlight();
@@ -244,8 +293,12 @@ async function harbor(key) {
   }
   function render(reset = false) {
     readings = byArea(snapshot.boats, area, Date.now());
-    if (live && selected && !readings.some((b) => b.id === selected)) selected = '';
+    if (live && selected && !readings.some((b) => b.id === selected)) {
+      selected = '';
+      follow(false);
+    }
     if (reset) {
+      follow(false);
       map?.reset();
       selected = '';
       framed = false;
@@ -264,6 +317,7 @@ async function harbor(key) {
     list();
   }
   function switchMode(real) {
+    browse(false);
     chosen = true;
     live = real;
     if (!real) paused = false;
@@ -303,15 +357,65 @@ async function harbor(key) {
       controls();
     }
   };
-  for (const button of document.querySelectorAll('[data-stop]'))
-    button.onclick = () => {
-      const stop = guides[key].stops[Number(button.dataset.stop)];
-      framed = true;
+  function browse(open, index = -1, writeHash = true) {
+    browsing = open;
+    spot = index;
+    if (open) {
+      follow(false);
       selected = '';
+      framed = true;
       highlight();
+      showPins = true;
+      map?.setSpots(true);
+    }
+    const stop = stopAt(key, index);
+    if (stop) {
+      $('spotName').textContent = stop.name;
+      $('spotText').textContent = stop.text;
+      $('spotWalk').href = 'walk/#' + stop.id;
+      $('spotCard').querySelector('[data-save]').dataset.save = stop.id;
+      $('spotArt').src = '../spots/' + stop.id + '.svg';
+      syncPlan();
       map?.focus(project(area, stop.lon, stop.lat), key === 'liuqiu' ? 5 : 2.5);
       goUp();
+    }
+    if (writeHash && (stop || location.hash.startsWith('#spot='))) {
+      history.replaceState(null, '', location.pathname + location.search + (stop ? '#spot=' + stop.id : ''));
+    }
+    map?.selectStop(index);
+    controls();
+  }
+  function fromLink() {
+    const target = location.hash.startsWith('#spot=') && findStop(location.hash.slice(6));
+    if (target && target.key === key) browse(true, target.index, false);
+    else if (spot !== -1) browse(false, -1, false);
+  }
+  window.addEventListener('hashchange', fromLink);
+  $('places').onclick = () => {
+    browse(true);
+    map?.reset();
+  };
+  $('pins').onclick = () => {
+    if (showPins && browsing) browse(false);
+    showPins = !showPins;
+    map?.setSpots(showPins);
+    controls();
+  };
+  $('closeSpot').onclick = () => {
+    browse(true);
+    map?.reset();
+    $('places').focus({ preventScroll: true });
+  };
+  for (const button of document.querySelectorAll('[data-stop],[data-spot]'))
+    button.onclick = () => browse(true, Number(button.dataset.stop ?? button.dataset.spot));
+  for (const button of document.querySelectorAll('[data-route]')) {
+    button.onclick = () => {
+      switchMode(false);
+      choose('tour' + button.dataset.route, true);
+      follow(true);
+      goUp();
     };
+  }
   function start() {
     if (map && !cycle && !document.hidden && inView) cycle = requestAnimationFrame(frame);
   }
@@ -346,10 +450,22 @@ async function harbor(key) {
   render();
   update();
   try {
-    const result = await fetch(new URL('data/' + key + '.json', import.meta.url));
+    const [result, { createMap }] = await Promise.all([
+      fetch(new URL('data/' + key + '.json', import.meta.url)),
+      import('./atlas.js?v=3'),
+    ]);
     if (!result.ok) throw Error('map');
     tiles = (await result.json()).tiles;
-    map = createMap(area, key, tiles);
+    map = createMap(
+      area,
+      key,
+      tiles,
+      (i) => browse(true, i),
+      () => follow(false),
+    );
+    map.setSpots(showPins);
+    if (following) map.track(selected);
+    fromLink();
     render();
     start();
   } catch (error) {
@@ -359,4 +475,5 @@ async function harbor(key) {
   }
 }
 observeViewport();
-if (areas[document.body.dataset.area]) harbor(document.body.dataset.area);
+const syncPlan = planner();
+if (document.body.dataset.view === 'map') harbor(document.body.dataset.area);
