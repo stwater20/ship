@@ -93,3 +93,16 @@ test('Carriers on both sides launch aircraft, and reduced motion skips the seque
   assert.equal(effects.filter((p) => p.className === 'wing').length, 4);
   assert.ok(!effects.some((p) => p.className.includes('shell')));
 });
+
+test('Twelve permanent drydock upgrades remain visible even after full maintenance', (t) => {
+  fakeDocument(t);
+  for (const id of ['kongo', 'akagi', 'kuma', 'fubuki']) {
+    const sprites = new Set();
+    for (let rank = 0; rank <= 12; rank++) {
+      const ship = shipSprite(id, 5, rank);
+      assert.equal(shipSprite(id, 5, rank), ship);
+      sprites.add(ship.pixels.join('|'));
+    }
+    assert.equal(sprites.size, 13);
+  }
+});

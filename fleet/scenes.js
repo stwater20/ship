@@ -1,6 +1,6 @@
 import { BY_ID } from '../fleet.js';
 import { drawWater } from './waters.js?v=2';
-import { shipSprite, smokeOutlet } from './pixel-ships.js?v=2';
+import { shipSprite, smokeOutlet } from './pixel-ships.js?v=4';
 import { drawPier } from './pier.js?v=2';
 
 const { sin, cos, PI } = Math;
@@ -37,8 +37,8 @@ function mirror(image) {
   return canvas;
 }
 
-export function hull(c, id, tune, cx, y, w, t, flip = false) {
-  const image = shipSprite(id, tune);
+export function hull(c, id, tune, cx, y, w, t, flip = false, mods = 0) {
+  const image = shipSprite(id, tune, mods);
   const reflection = mirror(image);
   const s = w / 240;
   c.save();
@@ -84,7 +84,7 @@ function steam(c, x, y, w, t) {
   }
   c.restore();
 }
-function harbor(c, w, h, t, id, tune) {
+function harbor(c, w, h, t, id, tune, mods) {
   const mobile = matchMedia('(max-width:730px)').matches;
   const ratio = 2061 / 763,
     fullW = Math.max(w, h * ratio),
@@ -153,7 +153,7 @@ function harbor(c, w, h, t, id, tune) {
   const y = water + sin(t * 1.57) * scale;
   const stack = smokeOutlet(id);
   if (stack) steam(c, cx + (stack[0] - 120) * scale, y + (stack[1] - 90) * scale, width, t);
-  hull(c, id, tune, cx, y, width, t);
+  hull(c, id, tune, cx, y, width, t, false, mods);
   c.save();
   c.globalCompositeOperation = 'lighter';
   // Reflected sunset and lit portholes tie the miniature to the quay.
@@ -176,8 +176,7 @@ function harbor(c, w, h, t, id, tune) {
 }
 
 function tile(canvas) {
-  const { ship: id, tune, flip, open, region } = canvas.dataset;
-  const sprite = shipSprite(id, Number(tune));
+  const { ship: id, tune, mods, flip, open, region } = canvas.dataset;
   const c = canvas.getContext('2d');
   const { width: w, height: h } = canvas;
   c.clearRect(0, 0, w, h);
@@ -190,9 +189,19 @@ function tile(canvas) {
       cards.set(key, surface);
     }
     c.drawImage(cards.get(key), 0, 0);
-    hull(c, id, Number(tune), w * 0.5, h * 0.724, w * 0.89 * vesselScale[BY_ID[id].type], 1);
+    hull(
+      c,
+      id,
+      Number(tune),
+      w * 0.5,
+      h * 0.724,
+      w * 0.89 * vesselScale[BY_ID[id].type],
+      1,
+      false,
+      Number(mods),
+    );
   } else {
-    hull(c, id, Number(tune), w / 2, 91, sprite.width, 1, flip !== undefined);
+    hull(c, id, Number(tune), w / 2, 91, 240, 1, flip !== undefined, Number(mods));
   }
 }
 export function paintShips(root) {
@@ -219,7 +228,7 @@ export function paintScene(root) {
       const t = still.matches ? 1.15 : now / 1000;
       const { width, height, dataset } = surface;
       if (pier) {
-        harbor(ctx, width, height, t, dataset.id, Number(dataset.tune));
+        harbor(ctx, width, height, t, dataset.id, Number(dataset.tune), Number(dataset.mods));
         const pc = pier.getContext('2d');
         pc.clearRect(0, 0, pier.width, pier.height);
         pc.save();

@@ -1,0 +1,958 @@
+/* The two large actions stay in the camera viewport, even on the narrow street view. */
+.port-actions {
+  z-index: 1;
+  position: absolute;
+  bottom: 15px;
+  right: 3%;
+  display: flex;
+  gap: 10px;
+}
+.port-actions button,
+.chart-head button,
+.land-label,
+.quay-view button {
+  position: relative;
+  font:
+    16px/1.3 Cubic,
+    sans-serif;
+  background: linear-gradient(158deg, #1d4260eb, #071f37ef);
+  color: #fff9ea;
+  border: 1px solid #dfecff70;
+  padding: 11px 18px;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 #ffffff29,
+    0 4px 16px #03182b66;
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+.port-actions .go,
+.land-label.haven,
+.land-label.bound,
+.quay-view button.signed {
+  color: #2d2115;
+  border-color: #ffebb6;
+  background: linear-gradient(#ffedb5, #efb456);
+}
+.port-actions .go:hover,
+.atlas .land-label.haven:hover,
+.atlas .land-label.bound:hover,
+.quay-view button.signed:hover {
+  color: #171f30;
+}
+#factory-ready {
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  background: #ff8050;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid #ffe0b2;
+}
+.refit-link {
+  width: 100%;
+  margin-bottom: 14px;
+  color: var(--gold);
+}
+.atlas {
+  max-width: 1900px;
+  margin: 0 auto;
+  display: grid;
+  height: clamp(525px, calc(100svh - 79px), min(67vw, 1150px));
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #0d3962;
+}
+.chart-window {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+}
+.chart-window canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  outline-offset: -4px;
+}
+.chart-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 49% 50%, transparent 43%, #00274b30 78%, #031a34a6 100%);
+  box-shadow:
+    inset 0 25px 45px -21px #03152c77,
+    inset 0 -18px 45px -24px #001f44a8;
+  pointer-events: none;
+}
+.chart-head {
+  position: absolute;
+  inset: 22px 3% auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 2;
+}
+.chart-head h2 {
+  font-size: clamp(23px, 2.4vw, 41px);
+  text-shadow: 0 2px 6px #002447;
+}
+.chart-head button {
+  pointer-events: auto;
+  padding: 9px 13px;
+  gap: 6px;
+  font: 650 14px/1.2 system-ui;
+  border-radius: 25px;
+}
+.chart-head svg {
+  width: 17px;
+  color: var(--gold);
+}
+.chart-head button[data-act='journal'] {
+  background: none;
+  box-shadow: none;
+  padding: 4px 0;
+  border: none;
+  text-shadow: 0 1px 5px #002447;
+  backdrop-filter: none;
+}
+.chart-head button[data-act='journal'] svg:last-child {
+  width: 13px;
+  color: inherit;
+}
+.chart-head > div:last-child {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.land-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  padding: 7px 11px;
+  font-size: clamp(14px, 1.25vw, 20px);
+  gap: 5px;
+  border-radius: 12px;
+  transition: none;
+}
+.land-label svg,
+.quay-view button svg {
+  width: 16px;
+  height: 16px;
+}
+.land-label small {
+  display: block;
+  font: 600 12px/1.3 system-ui;
+  opacity: 0.85;
+  padding-left: 7px;
+  border-left: 1px solid #ffffff55;
+}
+.land-label.haven small {
+  border-color: #a0743a80;
+}
+.land-label.fog {
+  color: #e3edf5;
+  background: #15354de6;
+  border-color: #9dd7eb70;
+}
+.land-label.found::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  background: #8ffddd;
+  box-shadow: 0 0 9px #5affda;
+  border: 2px solid #226675;
+  border-radius: 50%;
+}
+.atlas .land-label:hover {
+  border-color: #ffe39b;
+  color: var(--gold);
+}
+.atlas .land-label[hidden],
+.compact-sea .land-label small {
+  display: none;
+}
+.arrow-pad {
+  position: absolute;
+  z-index: 2;
+  background: #06304f77;
+  border: 2px solid #ffffffa6;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.arrow-pad:after {
+  content: '';
+  position: absolute;
+  right: -9px;
+  top: 23px;
+  width: 20px;
+  height: 20px;
+  background: var(--gold);
+  box-shadow: 0 2px 10px #003750;
+  border-radius: 50%;
+}
+.helm {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 40px);
+  border-block: var(--rule);
+  padding: 16px 3%;
+  background: linear-gradient(120deg, #133751, #0d263d);
+  font-variant-numeric: tabular-nums;
+}
+.helm-speed,
+.hold {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  white-space: nowrap;
+}
+.helm-speed span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pale);
+  font-size: 14px;
+}
+.helm-speed b {
+  font:
+    22px Cubic,
+    sans-serif;
+  min-width: 70px;
+}
+.helm-speed svg {
+  width: 32px;
+  height: 16px;
+}
+.hold {
+  font-size: 14px;
+  gap: 6px;
+  text-align: left;
+  min-width: 100px;
+  justify-content: stretch;
+}
+.hold .track {
+  width: 100%;
+  height: 7px;
+  margin: 0;
+}
+.helm-message {
+  flex: 1;
+  font-size: 15px;
+  color: #c4dfe9;
+  text-wrap: balance;
+}
+.helm > .secondary,
+.helm > .go {
+  white-space: nowrap;
+  min-height: 46px;
+  padding-inline: 18px;
+}
+.helm > .go {
+  min-width: 165px;
+}
+.sea-keys {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  color: var(--pale);
+  font-size: 14px;
+  flex-wrap: wrap;
+  text-align: center;
+  padding: 20px 4% 9px;
+}
+.sea-keys svg {
+  width: 16px;
+  color: var(--gold);
+}
+/* Shores are an atlas of six separately illustrated streets. */
+.quay-view {
+  position: relative;
+  aspect-ratio: 2.25;
+  background: #1a4a64 url(outports.webp) calc(100% * var(--col)) calc(50% * var(--row)) / 200.7% 302%;
+  overflow: hidden;
+}
+.quay-view canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+.quay-view button {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 16px;
+  top: 22%;
+  padding: 9px 12px;
+  gap: 5px;
+}
+.quay-view button::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px);
+  top: calc(100% + 4px);
+  border: 7px solid transparent;
+  border-top-color: #ffde87;
+  filter: drop-shadow(0 2px 1px #0007);
+}
+.quay-view button[data-stroll='2']:not(.signed) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.quay-title,
+.offers button > span,
+.log-title,
+.freight,
+.loaded,
+.freight > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.quay-title span,
+.offers button b,
+.log-title span {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--pale);
+}
+.quay-title b,
+.offers button b {
+  font-size: 14px;
+  color: var(--gold);
+}
+.quay-title h2 {
+  white-space: nowrap;
+}
+.landing .body {
+  padding: 19px 25px;
+}
+.landing p,
+.sea-log p,
+.at-anchor p,
+.cargo-receipt p,
+.routes p {
+  margin: 9px 0;
+  color: var(--pale);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.offers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 15px 0;
+}
+.offers button,
+.loaded,
+.log-ports article,
+.port-row,
+.routes > .freight,
+.cargo-receipt .freight {
+  padding: 13px 18px;
+  border: var(--rule);
+  background: linear-gradient(135deg, #25516d82, #11345285);
+  border-radius: 15px;
+}
+.offers button {
+  display: block;
+}
+.offers button:not(:disabled):hover,
+.port-row:hover {
+  border-color: var(--gold);
+}
+.offers button > span {
+  font:
+    20px Cubic,
+    sans-serif;
+  margin-bottom: 10px;
+}
+.freight {
+  justify-content: space-between;
+  color: var(--pale);
+  font-size: 14px;
+  gap: 7px;
+}
+.freight > span {
+  gap: 4px;
+}
+.freight svg {
+  width: 21px;
+  height: 21px;
+}
+.freight b {
+  color: white;
+}
+.loaded {
+  grid-column: 1/-1;
+  color: var(--gold);
+}
+.loaded .freight {
+  margin-left: auto;
+  gap: 26px;
+}
+.routes .port-row {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  margin: 6px 0;
+  padding: 10px 14px;
+}
+.port-row small {
+  font-size: 13px;
+  color: var(--pale);
+  margin-left: 10px;
+}
+.port-row b {
+  color: var(--gold);
+  margin-left: auto;
+  font-size: 14px;
+}
+.port-row.fog {
+  opacity: 0.75;
+}
+.routes .actions {
+  margin-top: 14px;
+}
+.log-ports {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.log-ports article {
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.log-ports :is(p, .log-title) {
+  margin: 10px 14px;
+  font-size: 14px;
+}
+.log-ports p {
+  margin-top: 0;
+}
+.log-title h3 {
+  font:
+    20px Cubic,
+    sans-serif;
+}
+.log-ports .muted-port .quay-view {
+  filter: saturate(0.45);
+}
+.log-ports button {
+  margin: auto 12px 12px;
+}
+.port-seal {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  background: #b8412d;
+  box-shadow: 0 0 0 3px #ab3926;
+  border: 2px solid #ffe9b5;
+  color: #fff4c0;
+  border-radius: 50%;
+  transform: rotate(-16deg);
+}
+.port-seal svg {
+  height: 25px;
+  width: 25px;
+}
+.cargo-receipt {
+  text-align: center;
+}
+.cargo-receipt small,
+.sea-complete {
+  color: var(--gold);
+}
+.cargo-receipt h2 {
+  margin-top: 8px;
+}
+.cargo-receipt canvas {
+  display: block;
+  width: min(80%, 290px);
+  margin: 10px auto;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+.cargo-receipt .freight {
+  margin: 15px 0;
+}
+@media (min-width: 921px) and (max-width: 1120px) {
+  nav button {
+    padding-inline: 9px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .inner {
+    width: 96%;
+  }
+  .logo img {
+    width: 45px;
+  }
+}
+@media (max-width: 960px) {
+  .helm {
+    gap: 12px;
+    padding: 12px 2%;
+  }
+  .helm-message {
+    font-size: 14px;
+  }
+  .helm > .go,
+  .helm > .secondary {
+    min-width: auto;
+    padding-inline: 13px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .land-label small {
+    display: none;
+  }
+  .log-ports {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 730px) {
+  .atlas {
+    height: clamp(440px, calc(100svh - 104px), 850px);
+  }
+  .chart-head {
+    top: 13px;
+  }
+  .chart-head button {
+    font-size: 13px;
+    padding: 8px 11px;
+    gap: 4px;
+  }
+  .chart-head button[data-act='journal'] {
+    font-size: 12px;
+  }
+  .land-label {
+    padding: 7px 9px;
+    font-size: 14px;
+  }
+  .helm {
+    padding: 10px 4% 12px;
+    display: grid;
+    grid-template-columns: auto auto 1fr 1fr;
+    gap: 9px 13px;
+  }
+  .helm-message {
+    grid-column: 1/-1;
+    grid-row: 1;
+    font-size: 13px;
+    color: var(--pale);
+    text-align: center;
+  }
+  .helm-speed,
+  .hold {
+    min-width: 0;
+  }
+  .hold {
+    font-size: 12px;
+  }
+  .helm-speed span {
+    font-size: 13px;
+  }
+  .helm-speed svg {
+    display: none;
+  }
+  .helm-speed b {
+    font-size: 16px;
+    min-width: 46px;
+  }
+  .helm > .go,
+  .helm > .secondary {
+    font-size: 14px;
+    padding: 10px 8px;
+    border-radius: 12px;
+  }
+  .helm > .secondary {
+    grid-column: 3;
+  }
+  .port-actions {
+    bottom: 10px;
+    right: 50%;
+    transform: translateX(50%);
+    gap: 8px;
+  }
+  .port-actions button {
+    font-size: 14px;
+    padding: 9px 13px;
+    gap: 7px;
+  }
+  .port-actions svg {
+    width: 17px;
+    height: 17px;
+  }
+  .sea-keys {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .landing .body {
+    padding: 14px;
+  }
+  .quay-view button {
+    font: 600 12px system-ui;
+    padding: 6px 8px;
+    gap: 4px;
+    top: 16%;
+    border-radius: 10px;
+  }
+  .quay-view button[data-stroll='2'] {
+    top: 35%;
+  }
+  .quay-title h2 {
+    font-size: 23px;
+  }
+  .landing p,
+  .sea-log p,
+  .routes p,
+  .at-anchor p,
+  .cargo-receipt p {
+    font-size: 14px;
+  }
+  .offers {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin: 11px 0;
+  }
+  .offers button {
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .offers button > span {
+    margin: 0;
+    font-size: 17px;
+  }
+  .offers button b {
+    font-size: 12px;
+    margin-left: 0;
+  }
+  .offers .freight,
+  .routes .freight,
+  .cargo-receipt .freight {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .freight > span {
+    gap: 2px;
+  }
+  .freight svg {
+    width: 16px;
+    height: 16px;
+  }
+  .offers button .freight {
+    font-size: 0;
+  }
+  .offers button .freight b {
+    font-size: 14px;
+    color: #fff;
+  }
+  .loaded {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .loaded .freight {
+    width: 100%;
+    gap: 6px;
+  }
+  .compact-sea .land-label {
+    font-size: 12px;
+    padding: 5px 6px;
+    border-radius: 8px;
+  }
+  .compact-sea .land-label svg {
+    display: none;
+  }
+  nav button {
+    flex: auto;
+  }
+}
+@media (max-width: 530px) {
+  .helm {
+    gap: 8px;
+  }
+  .helm > .go svg,
+  .helm > .secondary svg {
+    display: none;
+  }
+  .log-ports {
+    grid-template-columns: 1fr;
+  }
+  .log-ports .quay-view {
+    aspect-ratio: 2.25;
+  }
+  .log-ports article {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    align-items: center;
+  }
+  .log-ports .quay-view {
+    grid-row: span 2;
+  }
+  .log-ports p {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .log-ports .log-title {
+    margin: 9px 9px 5px;
+    gap: 4px;
+  }
+  .log-ports h3 {
+    font-size: 17px;
+  }
+  .log-ports button {
+    padding: 6px;
+    font-size: 13px;
+    margin: 0 8px 8px;
+  }
+  .log-ports span {
+    font-size: 12px;
+  }
+  .quay-view button svg {
+    display: none;
+  }
+  .sea-log {
+    padding: 14px;
+  }
+}
+@media (max-width: 410px) {
+  nav {
+    gap: 1px;
+  }
+  nav button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+  .helm {
+    gap: 6px;
+    padding: 9px 3%;
+  }
+  .helm > .go,
+  .helm > .secondary {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .helm-speed b {
+    min-width: 39px;
+  }
+  .hold {
+    font-size: 11px;
+  }
+  .quay-title {
+    gap: 5px;
+  }
+  .quay-title span,
+  .quay-title b {
+    font-size: 12px;
+  }
+  .offers button {
+    padding-inline: 8px;
+  }
+  .offers button > span {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .offers button b {
+    font-size: 11px;
+  }
+  .offers .freight > span {
+    gap: 1px;
+  }
+  .offers button .freight b {
+    font-size: 12px;
+  }
+  .quay-view button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .log-ports article {
+    display: flex;
+    align-items: stretch;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .atlas {
+    height: max(390px, 100svh);
+  }
+}
+@media (min-width: 731px) and (max-width: 960px) {
+  .atlas {
+    height: clamp(525px, calc(100svh - 79px), 830px);
+  }
+}
+@media (max-width: 730px) {
+  .compact-sea .land-label {
+    font-size: 13px;
+    padding: 7px;
+  }
+}
+
+@media (max-height: 530px) and (orientation: landscape) {
+  body:has(.atlas) .inner {
+    display: flex;
+    min-height: 45px;
+    padding: 4px 0;
+  }
+  body:has(.atlas) nav button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  body:has(.atlas) .logo small,
+  body:has(.atlas) .tools #steel {
+    display: none;
+  }
+  body:has(.atlas) .logo img {
+    width: 30px;
+  }
+  body:has(.atlas) .logo h1 {
+    font-size: 17px;
+  }
+  .atlas {
+    height: max(290px, calc(100svh - 46px));
+  }
+  .chart-head {
+    top: 7px;
+  }
+  .chart-head h2 {
+    font-size: 18px;
+  }
+  .chart-head button,
+  .helm > .secondary,
+  .helm > .go {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 4px 9px;
+    gap: 5px;
+  }
+  .land-label {
+    padding: 5px 7px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .chart-head svg,
+  .land-label svg {
+    display: none;
+  }
+  .helm {
+    padding-block: 6px;
+    gap: 12px;
+    display: flex;
+  }
+  .helm-message {
+    font-size: 12px;
+  }
+  .helm-speed span,
+  .hold {
+    font-size: 12px;
+  }
+  .helm-speed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .helm-speed b {
+    font-size: 16px;
+    min-width: 44px;
+  }
+  .helm-speed svg {
+    display: none;
+  }
+}
+@media (max-width: 650px) and (max-height: 530px) and (orientation: landscape) {
+  .helm-message {
+    display: none;
+  }
+  .helm {
+    justify-content: space-between;
+  }
+  body:has(.atlas) .logo h1 {
+    display: none;
+  }
+}
+.signal:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 22px;
+  background: #072f4ce8;
+  border: 1px solid #ffe48c;
+  padding: 7px 11px;
+  color: var(--gold);
+  font-size: 13px;
+  box-shadow:
+    0 0 0 5px #ffde841c,
+    0 0 18px #ffbe4680;
+}
+.signal svg {
+  width: 16px;
+  height: 16px;
+}
+.discovery {
+  text-align: center;
+}
+.discovery > div:first-child {
+  background: radial-gradient(ellipse, #50d1c933, transparent 65%);
+  margin: 10px;
+}
+.discovery svg {
+  width: 50px;
+  height: 50px;
+  color: var(--gold);
+}
+.discovery h2 {
+  margin: 6px;
+}
+.discovery p {
+  margin: 15px 0;
+  color: var(--pale);
+  line-height: 1.8;
+  text-align: left;
+}
+.discovery b,
+.discovery small {
+  color: var(--gold);
+}
+.discovery .actions {
+  margin-top: 18px;
+}
+@media (max-width: 1120px) {
+  .signal span {
+    display: none;
+  }
+  .signal:not([hidden]) {
+    padding: 7px;
+  }
+}
+@media (max-height: 675px) and (max-width: 410px) and (orientation: portrait) {
+  .chart-head {
+    top: 10px;
+  }
+  .chart-head h2 {
+    display: none;
+  }
+  .compact-sea .land-label {
+    padding: 5px;
+    font-size: 12px;
+  }
+}

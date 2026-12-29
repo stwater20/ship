@@ -1,7 +1,9 @@
+import { modRank, production } from './industry.js?v=4';
+import { drawExpansions } from './expansions.js?v=4';
 import { icon } from '../icons.js';
 import { BY_ID } from '../fleet.js';
 import { drawWalker } from './walkers.js?v=3';
-import { hull, halo } from './scenes.js?v=3';
+import { hull, halo } from './scenes.js?v=4';
 import { sites, dist, clamp, locationAt, directions, walk, W, H } from './streets.js?v=3';
 import { requests, portRank } from './requests.js?v=3';
 import { clock, remaining } from './voyages.js?v=3';
@@ -27,6 +29,10 @@ export function townHTML(g) {
       </div>
       <div class="portname"><h2>夕凪港</h2><span id="rank">${portRank(g)}</span></div>
       <button data-act="showcase" class="vista">${icon('camera')}觀艦</button>
+      <div class="port-actions">
+        <button data-act="manage">${icon('gear')}母港經營<i id="factory-ready" hidden></i></button>
+        <button data-act="tab:world" class="go">${icon('map')}${g.sea.ship ? '繼續航行' : '航海探索'}</button>
+      </div>
       <button id="enter" hidden></button>
     </div>
     <div class="travel">
@@ -130,6 +136,7 @@ export function mountTown(root, g, onVisit) {
   function badges() {
     const ready = requests(g).filter((r) => r.ready).length;
     const secs = remaining(g);
+    root.querySelector('#factory-ready').hidden = !production(g).batches;
     for (const marker of markers) {
       const value =
         marker.dataset.walk === 'office' && ready
@@ -278,16 +285,20 @@ export function mountTown(root, g, onVisit) {
   function draw(t) {
     c.clearRect(0, 0, W, H);
     glowWater(c, t);
+    drawExpansions(c, g.industry.levels, t);
     const ship = g.team[0];
-    hull(
-      c,
-      ship,
-      g.ships[ship].tune,
-      948,
-      799 + Math.sin(t * 1.75) * 2,
-      BY_ID[ship].type === 'DD' ? 459 : 561,
-      t,
-    );
+    if (g.sea.ship !== ship)
+      hull(
+        c,
+        ship,
+        g.ships[ship].tune,
+        948,
+        799 + Math.sin(t * 1.75) * 2,
+        BY_ID[ship].type === 'DD' ? 459 : 561,
+        t,
+        false,
+        modRank(g, ship),
+      );
     if (route.length) {
       c.save();
       c.beginPath();
@@ -389,7 +400,7 @@ export function mountTown(root, g, onVisit) {
     }
     const place = locationAt(x, y);
     if (place) go(place.id);
-    else if (y > 632 && x > 657 && x < 1240) onVisit('flagship');
+    else if (g.sea.ship !== g.team[0] && y > 632 && x > 657 && x < 1240) onVisit('flagship');
     else travel({ x, y });
   });
   listen(modal, 'close', () => {

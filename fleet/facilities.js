@@ -14,7 +14,7 @@ import {
   zone,
   compensation,
   equip,
-} from './engine.js?v=3';
+} from './engine.js?v=4';
 import { requests, claim, portRank } from './requests.js?v=3';
 import { voyages, depart, remaining, unload, clock } from './voyages.js?v=3';
 import { sites } from './streets.js?v=3';
@@ -57,6 +57,7 @@ export function createFacilities(g, ui) {
     const plans = designs(g).sort((a, b) => Number(a.owned) - Number(b.owned));
     show(
       `<div class="body place">${title('yard', '挑一艘艦艇查看圖紙。建造後立即入列，之後首通同艦關卡可領回一半造價。')}
+      ${button('remodel:' + g.team[0], icon('gear') + ' 乾船塢・改造軍艦', 'secondary')}
       <div class="yard-grid">${plans
         .map((p) => {
           const locked = p.required > g.cleared;
@@ -130,6 +131,7 @@ export function createFacilities(g, ui) {
     );
     show(
       `<div class="body place">${title('office', portRank(g) + '　·　完成 ' + g.port.claimed.length + ' / ' + jobs.length + ' 件委託')}
+      ${button('manage', icon('anchor') + ' 母港經營・擴建設施', 'secondary')}
       ${message ? '<h3 role="status">' + message + '</h3>' : ''}
       <div class="projects">${sorted
         .map(
@@ -150,6 +152,7 @@ export function createFacilities(g, ui) {
       <h3>第一艦隊</h3><div class="lineup">${g.team.map((id) => `<div>${miniature(id)}${BY_ID[id].name}</div>`).join('')}</div>
       <p>${g.support ? '支援艦　' + BY_ID[g.support].name + '<br>' : ''}${firstPrize(g, n)}</p>
       ${button('sail:' + n, icon('compass') + '艦隊出擊', 'go full')}
+      ${button('tab:world', icon('map') + ' 世界地圖・航海探索', 'secondary full')}
       <div class="actions">${button('tab:fleet', '調整編隊', 'secondary')}${button('tab:map', '選擇海域', 'secondary')}</div></div>`);
   }
   function expedition(message = '') {
@@ -169,6 +172,7 @@ export function createFacilities(g, ui) {
         )
         .join('');
     show(`<div class="body place">${title('expedition', '港口補給船單獨遠征，不占用艦隊。離線也會計時，返航後回這裡領取鋼材。')}
+      ${button('tab:world', icon('map') + ' 親自駕駛旗艦探索外港', 'secondary')}
       ${message ? '<h3 role="status">' + message + '</h3>' : ''}<div class="voyages">${list}</div></div>`);
   }
   function visit(id) {
