@@ -21,7 +21,7 @@ import { createHarborMotion } from './harbor-motion.js';
 observeViewport();
 const motion = createHarborMotion();
 const crosslink =
-  '<a class="moreGames" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=voyage_complete" target="_blank" rel="noopener">探索 SecTools.tw 的其他小遊戲 ↗</a>';
+  '<a class="moreGames" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=voyage_complete" target="_blank" rel="noopener">探索 SecTools.tw 的其他小遊戲</a>';
 
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
@@ -313,7 +313,7 @@ function timeline() {
 }
 function chronicle(h) {
   return `<article><small>${h.date}　／　史實紀事</small><h3>${h.event}</h3><p>${h.story}</p>
-    <a href="${h.source}" target="_blank" rel="noopener noreferrer">史料來源 · ${h.publisher} ↗</a></article>`;
+    <a href="${h.source}" target="_blank" rel="noopener noreferrer">史料來源 · ${h.publisher}</a></article>`;
 }
 function detail(s, back = null) {
   const h = HISTORY[s.id],
@@ -353,7 +353,7 @@ function detail(s, back = null) {
       ${equipmentFor(s)
         .map(({ name, text }) => `<div><b>${name}</b><span>${text}</span></div>`)
         .join('')}
-      <a href="ships/${s.id}.html" target="_blank" rel="noopener">閱讀${s.name}完整圖鑑與裝備出處 ↗</a></div>
+      <a href="ships/${s.id}.html" target="_blank" rel="noopener">閱讀${s.name}完整圖鑑與裝備出處</a></div>
       ${chronicle(h)}
     </div></div>
     <div class="dialogActions">
@@ -483,7 +483,7 @@ function settings() {
       .map(([key, desc]) => `<span><kbd>${key}</kbd>${desc}</span>`)
       .join('')}</div>
     <small>進度儲存在此瀏覽器。艦歷航程使用虛構群島，臺灣航線採比例縮圖。各艦史實與文獻可在圖鑑查閱。</small>
-    <a href="https://sectools.tw/tools" target="_blank" rel="noopener">SecTools.tw　更多小遊戲 ↗</a>
+    <a href="https://sectools.tw/tools" target="_blank" rel="noopener">SecTools.tw　更多小遊戲</a>
   </div>`,
   );
   panel.onclick = null;
@@ -523,7 +523,7 @@ function results(s, voyage, elapsed, clear, record) {
         : `<div class="logbook">${TOUR_SPOTS.slice(voyage.start, voyage.end + 1)
             .map(
               (p) =>
-                `<h3>${p.name}　<a href="${p.maps}" target="_blank" rel="noopener">地圖 ↗</a></h3><p>${p.desc}</p>`,
+                `<h3>${p.name}　<a href="${p.maps}" target="_blank" rel="noopener">地圖</a></h3><p>${p.desc}</p>`,
             )
             .join('')}</div>`
     }
@@ -549,7 +549,7 @@ function battleResults(s, match, elapsed, carrier) {
     <small>剩餘耐久</small><div class="scoreLine"><span>${s.name} · 你</span><strong>${match.playerHP}  :  ${match.rivalHP}</strong><span>電腦 · ${enemies[stageIndex].name}</span></div>
     <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result]} 研發點　·　${clockTime(elapsed)}</b>
     <h3>${stage.name}　<small>${stage.date}</small></h3>
-    <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher} ↗</a>
+    <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher}</a>
     ${crosslink}<div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
     </div>`,
   );
@@ -605,7 +605,7 @@ function flightResults(ship, flight) {
     `<div class="report">
  <h3>${ship.name} · 3 分鐘穿越 ${flight.score} 環</h3>
  <p>${unlocked(ship) ? '這艘航母已入列，選擇「自由飛行」即可不限時間賞景。' : '試飛不消耗研發點，可隨時回來再玩。'}</p>
- <a href="ships/${ship.id}.html" target="_blank" rel="noopener">查看${ship.name}的艦上裝備與歷史 ↗</a>
+ <a href="ships/${ship.id}.html" target="_blank" rel="noopener">查看${ship.name}的艦上裝備與歷史</a>
  ${crosslink}
  <div class="dialogActions"><button id="pickFlight" class="outline">更換航母</button><button id="flyAgain" class="primary">再飛一次</button></div></div>`,
   );

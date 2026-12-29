@@ -70,7 +70,7 @@ function equipmentCard({ name, text }, i) {
   return `<article class="note">
     <h3><span>${serial(i + 1)}</span>${name}</h3>
     <p>${esc(text)}</p>
-    <a class="source" href="${esc(href)}" aria-label="${name}資料來源，${label}">${label}<span aria-hidden="true"> ↗</span></a>
+    <a class="source" href="${esc(href)}" aria-label="${name}資料來源，${label}">${label}</a>
   </article>`;
 }
 
@@ -105,7 +105,7 @@ ${ship.type === 'CV' ? `        <a class="source trial-link" href="../index.html
         </div>
         <div>
           <p>${esc(h.story)}</p>
-          <a href="${esc(h.source)}" class="source">${icon('book')}查閱史料 · ${esc(h.publisher)}<span aria-hidden="true"> ↗</span></a>
+          <a href="${esc(h.source)}" class="source">${icon('book')}查閱史料 · ${esc(h.publisher)}</a>
         </div>
       </section>
     </article>
@@ -207,7 +207,7 @@ function documentFor(ship) {
   </header>
   <main>${ship ? profile(ship) : catalogue()}</main>
   <footer>
-    <span>蒼海艦誌 · <a href="https://sectools.tw/">SecTools.tw ↗</a></span>
+    <span>蒼海艦誌 · <a href="https://sectools.tw/">SecTools.tw</a></span>
     <a href="#top">回頁首 ↑</a>
   </footer>
 </body>
