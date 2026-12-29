@@ -1,7 +1,9 @@
 import { icon } from '../icons.js';
 import { BY_ID } from '../fleet.js';
 import { exchange } from './sortie-fx.js?v=2';
-import { paintScene, paintShips } from './scenes.js?v=2';
+import { paintScene, paintShips } from './scenes.js?v=3';
+import { townHTML, mountTown } from './town.js?v=3';
+import { createFacilities, firstPrize } from './facilities.js?v=3';
 import {
   SAVE,
   hulls,
@@ -11,6 +13,7 @@ import {
   assistance,
   primary,
   choices,
+  gearStats,
   prizes,
   zone,
   orders,
@@ -27,7 +30,7 @@ import {
   rating,
   sortie,
   act,
-} from './engine.js?v=1';
+} from './engine.js?v=3';
 const $ = (id) => document.getElementById(id);
 const button = (key, label, cls = '', disabled = false) =>
   '<button class="' +
@@ -125,7 +128,27 @@ function team() {
 function heading(text, other = '') {
   return '<div class="row"><h2>' + text + '</h2>' + other + '</div>';
 }
-let preview = 0;
+let preview = 0,
+  town,
+  watching = false;
+const facilities = createFacilities(g, {
+  button,
+  miniature,
+  show,
+  save,
+  render,
+  details,
+  go(id) {
+    modal.close();
+    if (!town) {
+      tab = 'home';
+      watching = false;
+      render();
+    }
+    window.scrollTo(0, 0);
+    town.go(id);
+  },
+});
 function vesselLabel() {
   const id = g.team[preview];
   return (
@@ -145,22 +168,25 @@ function berth() {
     </div>`;
 }
 function home() {
-  const n = next(),
-    s = BY_ID[prizes[n]];
+  const n = next();
+  const port = watching
+    ? '<section class="harbor">' +
+      berth() +
+      '<button class="vista" data-act="showcase">返回街道</button><div class="frame"><div class="hero"><div class="eyebrow"><i></i> 第 ' +
+      pad(n + 1) +
+      ' 海域　/　20</div><h2>' +
+      zone(n).split('・')[0] +
+      '</h2><p>' +
+      zone(n).split('・')[1] +
+      '　<span>·</span>　' +
+      (g.cleared === 20 ? '全艦已集結' : firstPrize(g, n)) +
+      '</p>' +
+      button('sail:' + n, icon('compass') + '艦隊出擊' + icon('arrow'), 'go') +
+      '</div></div></section>'
+    : townHTML(g);
   return (
-    '<section class="harbor">' +
-    berth() +
-    '<div class="frame"><div class="hero"><div class="eyebrow"><i></i> 第 ' +
-    pad(n + 1) +
-    ' 海域　/　20</div><h2>' +
-    zone(n).split('・')[0] +
-    '</h2><p>' +
-    zone(n).split('・')[1] +
-    '　<span>·</span>　' +
-    (g.cleared === 20 ? '全艦已集結' : '首通獲得 ' + classes[s.type] + '「' + s.name + '」') +
-    '</p>' +
-    button('sail:' + n, icon('compass') + '艦隊出擊' + icon('arrow'), 'go') +
-    '</div></div></section><section class="frame dock">' +
+    port +
+    '<section class="frame dock">' +
     heading(
       '第一艦隊',
       '<span class="tally">收藏　<b>' +
@@ -221,7 +247,7 @@ function organize() {
           .map((id) => card(id))
           .join('') +
         '</div>'
-      : '<p>第一場演習勝利後，雪風就能加入編隊。</p>')
+      : '<p>可到造船廠建造新艦，或通過第一場演習招募雪風。</p>')
   );
 }
 function map() {
@@ -239,8 +265,8 @@ function map() {
             (n < g.cleared ? '已通過' : n > g.cleared ? '未開放' : '可出擊') +
             '</small><b>' +
             zone(n) +
-            '</b><small>首通獲得　' +
-            BY_ID[id].name +
+            '</b><small>' +
+            firstPrize(g, n) +
             '</small></span>' +
             icon(n > g.cleared ? 'lock' : 'right'),
           n === g.cleared ? 'selected' : '',
@@ -252,11 +278,14 @@ function map() {
   );
 }
 function render() {
+  town?.destroy();
+  town = null;
   if (tab !== 'home') preview = 0;
   top();
   $('page').className = tab === 'home' ? '' : 'frame sub';
   $('page').innerHTML = { home, collection, fleet: organize, map }[tab]();
   paintScene($('page'));
+  if (tab === 'home' && !watching) town = mountTown(document.querySelector('.village'), g, facilities.visit);
 }
 const modal = $('modal');
 function show(html, wide = false) {
@@ -265,6 +294,7 @@ function show(html, wide = false) {
   modal.classList.toggle('wide', wide);
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
+  $('sheet').scrollTop = 0;
 }
 function details(id) {
   const s = BY_ID[id],
@@ -292,16 +322,25 @@ function details(id) {
         ' 海域「' +
         zone(prizes.indexOf(id)) +
         '」即可招募。</p>' +
+        '<div class="actions">' +
+        button('walk:yard', '前往造船廠', 'secondary') +
         button('tab:map', '查看出擊海域', 'go') +
+        '</div>' +
         '</div>',
     );
   const r = rating(g, id),
     cost = price(h);
-  const chips = choices(id)
+  const chips = choices(id, g)
     .map((k) =>
       button(
         'gear:' + id + ':' + k,
-        '<span>' + kit[k][0] + '</span><small>' + kit[k][1] + (h.gear === k ? '　裝備中' : '') + '</small>',
+        '<span>' +
+          kit[k][0] +
+          '</span><small>' +
+          kit[k][1] +
+          (g.research[k] ? ' Lv.' + g.research[k] : '') +
+          (h.gear === k ? '　裝備中' : '') +
+          '</small>',
         h.gear === k ? 'on' : '',
       ),
     )
@@ -323,7 +362,7 @@ function details(id) {
       '</div><p>' +
       kit[h.gear][5] +
       '<br>演習加成　火力 +' +
-      kit[h.gear][2] +
+      gearStats(g, h.gear)[0] +
       '　防空 +' +
       r.guard +
       '　索敵 +' +
@@ -341,7 +380,7 @@ function details(id) {
 }
 function guide() {
   show(
-    '<div class="body manual"><h2>指揮手冊</h2><h3>編隊與整備</h3><p>四艘艦組成一隊，旗艦獲得 12% 攻擊加成。點艦卡換裝，或用鋼材整備。每 60 點經驗升一級，最高 30 級。通過第一關後可從待命艦中選一艘，在第二回合提供支援，獲得一半經驗。</p><h3>六回合內完成演習</h3><p>每回合依對方動作選擇命令。對方重砲射擊時機動迴避、機群來襲時航空掩護、高速接近時艦隊齊射。判斷正確可降低受損並提高傷害，重複同一指令會降低火力。</p><h3>收集 24 艘歷史艦艇</h3><p>各海域首勝必得新艦。未通過也能累積經驗與鋼材。沒有永久沉艦或付費抽選。' +
+    '<div class="body manual"><h2>指揮手冊</h2><h3>散步探索夕凪港</h3><p>點地面移動，點建築、居民或下方地標，港務員就會走過去互動。鍵盤可用方向鍵或 WASD 移動，到門口按 E 進入。按 Esc 取消目的地。</p><p>到造船廠花鋼材建造軍艦，到裝備工廠研發全隊共用的裝備。港務所可領委託獎勵。左側大碼頭出擊，右側小碼頭派補給船遠征，離線期間也會計時。點水面旗艦可換裝，點觀艦可欣賞編隊。</p><h3>編隊與整備</h3><p>四艘艦組成一隊，旗艦獲得 12% 攻擊加成。點艦卡換裝，或用鋼材整備。每 60 點經驗升一級，最高 30 級。有待命艦後可從中選一艘，在第二回合提供支援，獲得一半經驗。</p><h3>六回合內完成演習</h3><p>每回合依對方動作選擇命令。對方重砲射擊時機動迴避、機群來襲時航空掩護、高速接近時艦隊齊射。判斷正確可降低受損並提高傷害，重複同一指令會降低火力。</p><h3>收集 24 艘歷史艦艇</h3><p>各海域首勝可得新艦，已在造船廠建造的艦艇改發半額鋼材。未通過也能累積經驗與鋼材。沒有永久沉艦或付費抽選。' +
       (storage ? '進度儲存在此瀏覽器。' : '目前無法儲存進度。') +
       '</p><h3>史實與演習</h3><p>艦艇與裝備採用歷史名稱。編組、相容性和戰鬥數值為遊戲設計，與特定年份的實艦配置有別。</p><div class="sources"><a href="../defense/history/">艦艇與航空史</a><a href="../defense/air/">海軍機圖鑑</a><a href="https://www.navweaps.com/Weapons/WNJAP_Main.php">艦砲史料</a><a href="https://www.navweaps.com/Weapons/WTJAP_WWII.php">魚雷史料</a></div></div>',
   );
@@ -360,6 +399,8 @@ function meter(name, n, max) {
   );
 }
 function drawBattle(message = '') {
+  town?.destroy();
+  town = null;
   top();
   $('page').className = 'frame sub exercise';
   $('page').innerHTML =
@@ -498,6 +539,9 @@ function outcome() {
       reward +
       '　·　每艦經驗 +' +
       xp +
+      (lastResult.compensation
+        ? '<br>' + BY_ID[prizes[n]].name + ' 已入列，獎勵已含 ' + lastResult.compensation + ' 鋼材補償。'
+        : '') +
       '</p><div class="actions">' +
       (prize
         ? button('detail:' + prize, '查看新艦', 'secondary')
@@ -537,8 +581,15 @@ document.addEventListener('click', (e) => {
     }
     return;
   }
+  if (facilities.use(key, id, extra)) return;
+  if (key === 'showcase') {
+    watching = !watching;
+    render();
+    return;
+  }
   if (key === 'tab') {
     modal.close();
+    watching = false;
     tab = id;
     filter = 'all';
     render();
@@ -612,6 +663,7 @@ document.addEventListener('click', (e) => {
     notify(BY_ID[extra].name + ' 已編入第一艦隊');
   }
   if (key === 'sail') {
+    watching = false;
     preview = 0;
     b = sortie(g, Number(id));
     if (!b) return;

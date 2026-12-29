@@ -1,0 +1,589 @@
+/* The art, walkable lanes and residents all share the same map coordinates. */
+.village {
+  margin: 0 auto 20px;
+  max-width: 1780px;
+  position: relative;
+  background: #091b2b;
+}
+.window {
+  overflow: hidden;
+  overflow: clip;
+  position: relative;
+  height: clamp(425px, min(56.25vw, calc(100svh - 164px)), 910px);
+  isolation: isolate;
+  outline-offset: -4px;
+  touch-action: pan-y;
+}
+.window:focus-visible {
+  outline: 2px solid #ffdf9399;
+}
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  background: #274757 url(town.webp) center/100% 100%;
+}
+.world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.world:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 56%, transparent 50%, #0920322d 78%, #00102b70 100%);
+}
+.window:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(180deg, #09203335, transparent 18%, transparent 86%, #04182b4d);
+}
+.pin,
+.portname,
+.vista,
+#enter {
+  position: absolute;
+  z-index: 1;
+  color: #fff9eb;
+  border: 1px solid #ffedb97a;
+  background: linear-gradient(180deg, #19344feb, #0c1c33eb);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 #ffffff1c,
+    0 4px 16px #00102073;
+  text-shadow: 0 1px 3px #0b0c21;
+  white-space: nowrap;
+}
+.pin {
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  padding: 9px 15px;
+  letter-spacing: 1px;
+  font:
+    17px/1.4 Cubic,
+    sans-serif;
+  border-radius: 13px;
+  gap: 7px;
+}
+.pin svg,
+.vista svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+.pin:after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 5px);
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top: 8px solid #ffde91;
+  filter: drop-shadow(0 2px 1px #182037bd);
+}
+.pin:is(.dock, .expedition) {
+  margin: 0;
+}
+.pin:is(.dock, .expedition):after {
+  top: auto;
+  bottom: calc(100% + 5px);
+  transform: rotate(180deg);
+}
+.pin.dock,
+.pin:hover,
+.pin.target,
+.pin:focus-visible {
+  color: #36251a;
+  border-color: #fff0c9;
+  text-shadow: none;
+  background: linear-gradient(#fff0be, #f4b860);
+}
+.pin.dock svg,
+.pin:is(:hover, .target, :focus-visible) svg {
+  color: inherit;
+}
+:is(.pin, .destinations button) i:not(:empty) {
+  background: #d65b38;
+  color: white;
+  font: 700 12px system-ui;
+  border: 1px solid #ffd38f;
+  height: 21px;
+  min-width: 21px;
+  position: absolute;
+  right: -7px;
+  top: -8px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+}
+.portname {
+  top: 20px;
+  left: 3%;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  text-shadow:
+    0 2px 4px #261526,
+    0 0 14px #161426;
+}
+.portname h2 {
+  font-size: clamp(26px, 2.4vw, 39px);
+}
+.portname span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+.vista {
+  top: 17px;
+  right: 3%;
+  padding: 8px 16px;
+  border-radius: 22px;
+  font-size: 14px;
+}
+#enter {
+  bottom: 16px;
+  left: 2%;
+  padding: 8px 16px;
+  font-size: 15px;
+  border-radius: 14px;
+  background: #0a243cef;
+}
+#enter[hidden] {
+  display: none;
+}
+#enter kbd {
+  color: var(--gold);
+  border: var(--rule);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.travel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 15px;
+  position: relative;
+  padding: 13px 4%;
+  border-block: var(--rule);
+  background: var(--glass);
+}
+.walkhelp b {
+  font:
+    18px Cubic,
+    sans-serif;
+}
+.walkhelp span {
+  display: block;
+  font-size: 13px;
+  color: var(--pale);
+}
+.walkkeys {
+  font-size: 13px;
+  text-align: right;
+  color: var(--pale);
+}
+.destinations {
+  display: flex;
+  gap: 8px;
+}
+.destinations button {
+  position: relative;
+  padding: 9px clamp(10px, 1.4vw, 23px);
+  border-radius: 14px;
+  border: var(--rule);
+  background: #e8f9ff08;
+  font-size: 15px;
+}
+.destinations svg {
+  color: #a8d8ea;
+}
+.destinations button.target {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#travelHint:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  background: #061831de;
+  border: var(--rule);
+  pointer-events: none;
+  padding: 7px 14px;
+  border-radius: 20px;
+  color: var(--gold);
+  font-size: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.place-title,
+.place-title > div,
+.toolname,
+.controls,
+.conversation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.place-title {
+  padding-right: 41px;
+  justify-content: space-between;
+}
+.place-title svg {
+  color: var(--gold);
+  width: 26px;
+  height: 26px;
+}
+.place-title b,
+.place .controls b,
+.place .toolname b,
+.place .boost {
+  color: var(--gold);
+}
+.place-title b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.place canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.yard-grid,
+.projects,
+.voyages,
+.roster,
+.lineup {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.yard-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.yard-grid button,
+.place article,
+.roster button {
+  background: linear-gradient(160deg, #23415e9c, #0b1c2e91);
+  border: var(--rule);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.yard-grid button {
+  display: block;
+  text-align: left;
+}
+.yard-grid button:hover,
+.roster button:hover,
+.place article.ready {
+  border-color: var(--gold);
+}
+.yard-grid canvas,
+.plan-art canvas,
+.lineup canvas {
+  width: 100%;
+}
+.yard-grid span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px;
+  padding: 9px 11px;
+  align-items: center;
+}
+.yard-grid small {
+  font-size: 12px;
+  color: var(--pale);
+}
+.yard-grid strong {
+  font:
+    20px Cubic,
+    sans-serif;
+  justify-self: end;
+}
+.yard-grid b {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: var(--gold);
+}
+.yard-grid button.locked canvas {
+  filter: saturate(0.45) brightness(0.72);
+}
+.yard-grid button.locked b {
+  color: var(--pale);
+}
+.plan-art {
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  background: #0d2643;
+}
+.plan-art h2,
+.plan-art small {
+  position: absolute;
+  bottom: 15px;
+  left: 20px;
+  text-shadow: 0 1px 5px #000;
+}
+.plan-art small {
+  bottom: 50px;
+  font-weight: bold;
+}
+.launch canvas {
+  animation: launch 1.2s ease-out;
+}
+@keyframes launch {
+  from {
+    filter: brightness(2.5);
+    transform: scale(1.14);
+  }
+  to {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+.projects {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.place article {
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+}
+.place article p {
+  font-size: 14px;
+  margin: 7px 0 12px;
+}
+.place article h3,
+.place .toolname {
+  font-size: 17px;
+}
+.toolname b {
+  margin-left: auto;
+  font-size: 13px;
+}
+.toolname svg {
+  color: var(--gold);
+}
+.place article small {
+  font-size: 13px;
+  color: var(--pale);
+}
+.place article > .boost {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.place article > strong {
+  font-size: 14px;
+  margin-top: auto;
+}
+.place .controls {
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.place .controls button {
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 10px 14px;
+}
+.place .controls .go:disabled {
+  background: #153752;
+  color: #cce4f0;
+  box-shadow: none;
+  opacity: 1;
+}
+.roster button {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 15px;
+}
+.roster canvas {
+  width: 24%;
+}
+.roster small {
+  display: block;
+  font-size: 12px;
+  color: var(--pale);
+}
+.roster b {
+  margin-left: auto;
+  margin-right: 14px;
+  color: var(--gold);
+  font-size: 13px;
+}
+.lineup {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.lineup div {
+  font:
+    18px Cubic,
+    sans-serif;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+}
+.lineup canvas {
+  border-radius: 10px;
+}
+.place .full {
+  width: 100%;
+  margin: 16px 0 12px;
+}
+.place .trip #away {
+  font:
+    34px Cubic,
+    monospace;
+  color: var(--gold);
+  text-align: center;
+}
+.conversation canvas {
+  width: 80px;
+}
+.place .conversation p {
+  margin-block: 5px;
+}
+#modal:has(.place) {
+  scrollbar-width: thin;
+}
+#modal:has(.place) .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  bottom: auto;
+  margin: 0;
+}
+#modal:has(.place) {
+  overflow: hidden;
+}
+#modal:has(.place) #sheet {
+  max-height: calc(90svh - 2px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 1120px) {
+  .travel {
+    grid-template-columns: 1fr auto;
+  }
+  .walkkeys {
+    display: none;
+  }
+  .yard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 730px) {
+  .window {
+    height: clamp(360px, 53svh, 525px);
+  }
+  .travel {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    padding: 9px 3%;
+  }
+  .destinations {
+    width: 100%;
+    gap: 5px;
+  }
+  .destinations button {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+    padding: 7px 1px;
+  }
+  .walkhelp b,
+  #enter {
+    display: none;
+  }
+  .walkhelp span {
+    font-size: 12px;
+  }
+  .pin {
+    font-size: 15px;
+    padding: 7px 11px;
+    gap: 5px;
+  }
+  .vista {
+    top: 11px;
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .portname {
+    top: 12px;
+  }
+  .portname h2 {
+    font-size: 22px;
+  }
+  .portname span {
+    font-size: 11px;
+  }
+  .projects {
+    grid-template-columns: 1fr;
+  }
+  .yard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .place-title h2 {
+    font-size: 22px;
+  }
+  .place-title b {
+    font-size: 13px;
+  }
+  .place-title svg {
+    width: 20px;
+    height: 20px;
+  }
+  .place-title > div {
+    gap: 5px;
+  }
+  .place .controls button {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .place .boost {
+    font-size: 13px;
+  }
+  .place article {
+    padding: 12px;
+  }
+  .place .lineup div {
+    font-size: 15px;
+  }
+  .yard-grid span {
+    padding: 8px;
+  }
+  .yard-grid strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 990px) {
+  #enter {
+    display: none;
+  }
+  .pin.nearby {
+    border-color: #fff5ac;
+    box-shadow:
+      0 0 0 2px #fff4b9aa,
+      0 0 14px #ffc15c77;
+  }
+}
+@media (min-width: 1000px) {
+  .window {
+    min-height: min(44vw, 780px);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .window {
+    height: 76svh;
+  }
+}
