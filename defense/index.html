@@ -3,16 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>蒼海防線｜戰艦掛機防衛遊戲・擊落無人機升級裝備｜SecTools.tw</title>
+    <title>蒼海防線｜戰艦與神盾艦掛機防衛遊戲｜SecTools.tw</title>
     <meta
       name="description"
-      content="免費戰艦掛機防衛遊戲。指揮金剛、長門與大和迎擊六種無人機，升級高射砲、裝填機、雷達與裝甲，挑戰 100 關。支援自動戰鬥、離線收益與手機操作。"
+      content="免費戰艦掛機防衛遊戲。從金剛、大和到摩耶神盾艦，駕駛九艘防衛艦迎戰十一種無人機、螺旋槳機、無人艇和潛航器。升級裝備改變艦體外觀，試玩垂直發射系統與必殺技，挑戰 100 關。支援自動升級與離線收益。"
     />
     <meta name="theme-color" content="#081e39" />
     <link rel="icon" href="art/crest.svg" />
     <link rel="canonical" href="https://ship.sectools.tw/defense/" />
     <meta property="og:title" content="蒼海防線｜日本戰艦掛機防衛遊戲" />
-    <meta property="og:description" content="從金剛出航，擊落無人機賺取金幣，強化裝備，解鎖長門與大和。" />
+    <meta
+      property="og:description"
+      content="九艘防衛艦、十一種無人機與百關挑戰。立即試航摩耶神盾艦，發動垂直齊射。"
+    />
     <meta property="og:url" content="https://ship.sectools.tw/defense/" />
     <meta property="og:image" content="https://ship.sectools.tw/defense/art/cover.jpg" />
     <meta property="og:image:alt" content="蒼海防線的金剛戰艦在夕照下迎擊機群" />
@@ -32,19 +35,22 @@
         "gamePlatform": "Web browser",
         "playMode": "https://schema.org/SinglePlayer",
         "genre": ["掛機遊戲", "防衛遊戲"],
-        "description": "以二戰日本戰列艦為原型的架空防衛遊戲。自動擊落無人機賺取金幣，升級裝備並挑戰 100 關。",
+        "description": "收錄六艘二戰日本戰列艦與三艘現代神盾護衛艦的架空防衛遊戲。自動擊落無人機賺取金幣，升級裝備並挑戰 100 關。",
         "image": "https://ship.sectools.tw/defense/art/cover.jpg",
         "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
       }
     </script>
-    <link rel="preload" href="art/sunset.webp" as="image" />
-    <link rel="preload" href="art/kongo.webp" as="image" />
-    <link rel="stylesheet" href="game.css?v=4" />
-    <script type="module" src="app.js?v=3"></script>
+    <link rel="preload" href="art/ocean.webp" as="image" />
+    <link rel="preload" href="art/kongo-air.webp" as="image" />
+    <link rel="stylesheet" href="game.css?v=7" />
+    <script type="module" src="app.js?v=7"></script>
   </head>
   <body>
     <main id="game">
-      <canvas id="battle" aria-label="戰艦自動迎擊無人機。可點選目標集火，或按空白鍵使用彈幕齊射。"></canvas>
+      <canvas
+        id="battle"
+        aria-label="戰艦自動迎擊無人機。可點選海空目標集火，或按空白鍵發動必殺技。"
+      ></canvas>
       <div id="vignette"></div>
       <header>
         <div class="identity">
@@ -54,7 +60,7 @@
           <h1>蒼海防線<small>FLEET DEFENSE</small></h1>
           <button class="info" id="help" aria-label="遊戲說明" title="遊戲說明">?</button>
         </div>
-        <button id="stage" title="關卡記錄與無人機圖鑑" aria-label="關卡記錄與無人機圖鑑">
+        <button id="stage" title="關卡記錄與海空目標圖鑑" aria-label="關卡記錄與海空目標圖鑑">
           <div class="mission">
             <strong id="wave">第 01 關</strong><b id="location">晨曦海峽</b><i data-icon="down"></i>
           </div>
@@ -74,6 +80,10 @@
           </button>
         </div>
       </header>
+      <button id="trial" title="免費試航摩耶神盾艦，保留原本的戰鬥進度">
+        <i data-icon="scan"></i><span>神盾試航</span>
+      </button>
+      <button id="camera" title="切換環艦或舷側視角">舷側視角</button>
       <div id="alert" role="status"></div>
       <div id="toasts" role="status"></div>
       <div id="phase" hidden><b id="phaseName"></b><span id="phaseBody"></span></div>
@@ -87,12 +97,13 @@
             <div class="bar"><div id="hull"></div></div>
             <b id="health">180 / 180</b>
           </div>
-          <span class="autoFire"><i></i>自動迎擊</span>
+          <span class="autoFire"><i></i><span id="fire">自動迎擊</span></span>
+          <button id="deck" title="切換武器與艦裝">艦裝</button>
           <button id="auto" role="switch" aria-checked="false">自動升級<span></span></button>
         </div>
         <section id="upgrades" aria-label="升級裝備">
           <button data-slot="0">
-            <img class="tool" src="art/gun.svg" alt="" /><span class="part">高射砲</span>
+            <img class="tool" src="art/gun.svg" alt="" /><span class="part">防空砲</span>
           </button>
           <button data-slot="1">
             <img class="tool" src="art/loader.svg" alt="" /><span class="part">裝填機</span>
@@ -103,12 +114,38 @@
           <button data-slot="3">
             <img class="tool" src="art/armor.svg" alt="" /><span class="part">裝甲帶</span>
           </button>
+          <button data-slot="4" hidden>
+            <img class="tool" src="art/main.svg" alt="" /><span class="part">主砲</span>
+          </button>
+          <button data-slot="5" hidden>
+            <img class="tool" src="art/secondary.svg" alt="" /><span class="part">副砲</span>
+          </button>
+          <button data-slot="6" hidden>
+            <img class="tool" src="art/sub.webp" alt="" /><span class="part">反潛</span>
+          </button>
+          <button data-slot="7" hidden>
+            <img class="tool" src="art/helo.webp" alt="" /><span class="part">艦載機</span>
+          </button>
         </section>
         <button id="burst" title="命中所有目標，射速加倍 5 秒 · 空白鍵" aria-label="彈幕齊射">
           <span class="disc"><img src="art/salvo.svg" alt="" /><b></b></span>
           <strong>彈幕齊射</strong>
         </button>
       </div>
+      <button id="cutin" hidden aria-label="略過必殺技演出">
+        <img id="keyArt" alt="" />
+        <span class="lock" aria-hidden="true"></span>
+        <span class="sparks" aria-hidden="true"></span>
+        <span class="caption">
+          <span id="specialShip"></span>
+          <strong id="specialTitle"></strong>
+          <span id="specialTargets"></span>
+        </span>
+        <span class="skip"
+          >略過
+          <svg viewBox="0 0 18 16" width="16" fill="currentColor"><path d="M2 3v10l7-5zm7 0v10l7-5z" /></svg
+        ></span>
+      </button>
       <noscript>請啟用 JavaScript 以開始掛機防衛遊戲。</noscript>
     </main>
     <dialog id="modal" aria-labelledby="heading">
@@ -119,7 +156,8 @@
       <div id="content"></div>
     </dialog>
     <footer>
-      <a href="../">蒼海艦誌</a><a href="../ships/">艦艇圖鑑</a><a href="https://sectools.tw/">SecTools.tw</a>
+      <a href="../">蒼海艦誌</a><a href="../fleet/">星潮艦隊</a><a href="air/">海軍機圖鑑</a
+      ><a href="history/">航空與艦艇史</a><a href="https://sectools.tw/">SecTools.tw</a>
     </footer>
   </body>
 </html>

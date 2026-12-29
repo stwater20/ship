@@ -1,0 +1,656 @@
+import { icon } from '../icons.js';
+import { BY_ID } from '../fleet.js';
+import {
+  SAVE,
+  hulls,
+  classes,
+  kit,
+  dispatch,
+  assistance,
+  primary,
+  choices,
+  prizes,
+  zone,
+  orders,
+  danger,
+  counter,
+  roster,
+  price,
+  level,
+  initial,
+  load,
+  equip,
+  refit,
+  enlist,
+  rating,
+  sortie,
+  act,
+} from './engine.js?v=1';
+const $ = (id) => document.getElementById(id);
+const button = (key, label, cls = '', disabled = false) =>
+  '<button class="' +
+  cls +
+  '" data-act="' +
+  key +
+  '" ' +
+  (disabled ? 'disabled' : '') +
+  '>' +
+  label +
+  '</button>';
+const pad = (n) => String(n).padStart(2, '0');
+const link = (key) => '<a class="detail" href="../ships/' + key + '.html">閱讀艦歷 ' + icon('book') + '</a>';
+let g = initial(),
+  tab = 'home',
+  filter = 'all',
+  b = null,
+  locked = false,
+  timer,
+  auto = false,
+  lastResult,
+  finish,
+  storage = true;
+try {
+  g = load(localStorage.getItem(SAVE));
+} catch {
+  storage = false;
+}
+function notify(t) {
+  clearTimeout(timer);
+  $('toast').textContent = t;
+  timer = setTimeout(() => ($('toast').textContent = ''), 2500);
+}
+function save() {
+  try {
+    localStorage.setItem(SAVE, JSON.stringify(g));
+  } catch {
+    storage = false;
+    notify('瀏覽器無法儲存，這次進度僅保留到關閉頁面。');
+  }
+}
+const categories = [
+  ['home', 'anchor', '母港'],
+  ['fleet', 'ship', '編隊'],
+  ['collection', 'book', '艦艇收藏'],
+  ['map', 'compass', '出擊海域'],
+];
+const next = () => Math.min(g.cleared, prizes.length - 1);
+function top() {
+  $('steel').innerHTML = '<span class="ingot"></span> 鋼材 <b>' + g.steel + '</b>';
+  $('tabs').innerHTML = categories
+    .map(([id, name, label]) => button('tab:' + id, icon(name) + label, tab === id ? 'on' : '', !!b))
+    .join('');
+}
+function card(id, pick = 'detail', slot = -1) {
+  const s = BY_ID[id],
+    h = g.ships[id],
+    position = g.team.indexOf(id);
+  const badges =
+    slot >= 0
+      ? slot
+        ? '第 ' + (slot + 1) + ' 艦'
+        : '旗艦'
+      : position >= 0
+        ? '編隊中'
+        : g.support === id
+          ? '支援艦'
+          : null;
+  return button(
+    pick + ':' + id,
+    '<span class="art"><img src="../' +
+      s.art +
+      '" alt="" loading="lazy">' +
+      (badges ? '<em>' + badges + '</em>' : '') +
+      '<span class="legend">' +
+      icon(s.type) +
+      classes[s.type] +
+      '</span></span><span class="line"><strong>' +
+      s.name +
+      '</strong><b>' +
+      (h ? 'Lv. ' + level(h) : icon('lock') + pad(prizes.indexOf(id) + 1) + ' 關') +
+      '</b></span><span class="caption">' +
+      (h ? kit[h.gear][0] : primary(id)) +
+      icon('right') +
+      '</span>',
+    'shipcard ' + (h ? '' : 'unowned'),
+  );
+}
+function team() {
+  return '<div class="cards">' + g.team.map((id, i) => card(id, 'detail', i)).join('') + '</div>';
+}
+function heading(text, other = '') {
+  return '<div class="row"><h2>' + text + '</h2>' + other + '</div>';
+}
+function home() {
+  const n = next(),
+    s = BY_ID[prizes[n]];
+  return (
+    '<section class="harbor"><div class="frame"><div class="hero"><div class="eyebrow"><i></i> 第 ' +
+    pad(n + 1) +
+    ' 海域　/　20</div><h2>' +
+    zone(n).split('・')[0] +
+    '</h2><p>' +
+    zone(n).split('・')[1] +
+    '　<span>·</span>　' +
+    (g.cleared === 20 ? '全艦已集結' : '首通獲得 ' + classes[s.type] + '「' + s.name + '」') +
+    '</p>' +
+    button('sail:' + n, icon('compass') + '艦隊出擊' + icon('arrow'), 'go') +
+    '</div></div></section><section class="frame dock">' +
+    heading(
+      '第一艦隊',
+      '<span class="tally">收藏　<b>' +
+        roster(g).length +
+        '</b> / 24</span>' +
+        button('tab:fleet', '調整編隊 ' + icon('right'), 'muted'),
+    ) +
+    team() +
+    support() +
+    '</section>'
+  );
+}
+function collection() {
+  const filterBar = [['all', '全艦'], ['own', '已入列'], ...Object.entries(classes)]
+    .map(([key, label]) => button('filter:' + key, label, key === filter ? 'on' : ''))
+    .join('');
+  return (
+    heading('艦艇收藏', '<span class="tally">已入列 <b>' + roster(g).length + '</b> / 24</span>') +
+    '<div class="filters">' +
+    filterBar +
+    '</div><div class="cards">' +
+    hulls
+      .filter((s) => filter === 'all' || filter === s.type || (filter === 'own' && g.ships[s.id]))
+      .map((s) => card(s.id))
+      .join('') +
+    '</div>'
+  );
+}
+function support() {
+  if (roster(g).length === 4) return '';
+  const s = BY_ID[g.support];
+  return (
+    '<div class="support"><span>' +
+    icon('anchor') +
+    ' 支援艦</span><b>' +
+    (s ? s.name + '・' + assistance[s.type] : '尚未編入') +
+    '</b>' +
+    button('assign', s ? '更換支援' : '派遣支援', 'muted') +
+    '</div>'
+  );
+}
+function organize() {
+  return (
+    heading('第一艦隊', button('tab:map', '出擊海域 ' + icon('right'), 'muted')) +
+    '<p>左起第一艘是旗艦，攻擊提高 12%。選擇艦艇更換裝備或整備。</p>' +
+    team() +
+    '<div class="slots">' +
+    g.team
+      .map((id, i) => button('pick:' + i, icon('tree') + ' 更換' + (i ? '第 ' + (i + 1) + ' 艦' : '旗艦')))
+      .join('') +
+    '</div>' +
+    support() +
+    heading('待命艦艇') +
+    (roster(g).length > 4
+      ? '<div class="cards">' +
+        roster(g)
+          .filter((id) => !g.team.includes(id))
+          .map((id) => card(id))
+          .join('') +
+        '</div>'
+      : '<p>第一場演習勝利後，雪風就能加入編隊。</p>')
+  );
+}
+function map() {
+  return (
+    heading('出擊海域', '<span class="tally">演習通過 <b>' + g.cleared + '</b> / 20</span>') +
+    '<p>勝利可招募新艦，重返已通過的海域可累積經驗和鋼材。</p><div class="missions">' +
+    prizes
+      .map((id, n) =>
+        button(
+          'sail:' + n,
+          '<img src="../' +
+            BY_ID[id].art +
+            '" alt=""><span><small>' +
+            pad(n + 1) +
+            '　' +
+            (n < g.cleared ? '已通過' : n > g.cleared ? '未開放' : '可出擊') +
+            '</small><b>' +
+            zone(n) +
+            '</b><small>首通獲得　' +
+            BY_ID[id].name +
+            '</small></span>' +
+            icon(n > g.cleared ? 'lock' : 'right'),
+          n === g.cleared ? 'selected' : '',
+          n > g.cleared,
+        ),
+      )
+      .join('') +
+    '</div>'
+  );
+}
+function render() {
+  top();
+  $('page').className = tab === 'home' ? '' : 'frame sub';
+  $('page').innerHTML = { home, collection, fleet: organize, map }[tab]();
+}
+const modal = $('modal');
+function show(html, wide = false) {
+  $('sheet').innerHTML = html;
+  modal.classList.toggle('wide', wide);
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function details(id) {
+  const s = BY_ID[id],
+    h = g.ships[id];
+  const intro =
+    '<div class="portrait"><img src="../' +
+    s.art +
+    '" alt="' +
+    s.name +
+    '插畫"><div><small>' +
+    classes[s.type] +
+    '　/　' +
+    id.toUpperCase() +
+    '</small><h2>' +
+    s.name +
+    '</h2></div></div>';
+  const ref = '<div class="row"><span>' + primary(id) + '</span>' + link(id) + '</div>';
+  if (!h)
+    return show(
+      intro +
+        '<div class="body">' +
+        ref +
+        '<p>通過第 ' +
+        (prizes.indexOf(id) + 1) +
+        ' 海域「' +
+        zone(prizes.indexOf(id)) +
+        '」即可招募。</p>' +
+        button('tab:map', '查看出擊海域', 'go') +
+        '</div>',
+    );
+  const r = rating(g, id),
+    cost = price(h);
+  const chips = choices(id)
+    .map((k) =>
+      button(
+        'gear:' + id + ':' + k,
+        '<span>' + kit[k][0] + '</span><small>' + kit[k][1] + (h.gear === k ? '　裝備中' : '') + '</small>',
+        h.gear === k ? 'on' : '',
+      ),
+    )
+    .join('');
+  show(
+    intro +
+      '<div class="body">' +
+      ref +
+      '<div class="stats"><span>等級 <b>' +
+      level(h) +
+      '</b></span><span>耐久 <b>' +
+      r.hp +
+      '</b></span><span>火力 <b>' +
+      r.power +
+      '</b></span><span>防空 <b>' +
+      r.guard +
+      '</b></span></div><h3>選擇搭載裝備</h3><div class="gear">' +
+      chips +
+      '</div><p>' +
+      kit[h.gear][5] +
+      '<br>演習加成　火力 +' +
+      kit[h.gear][2] +
+      '　防空 +' +
+      r.guard +
+      '　索敵 +' +
+      r.recon +
+      '</p><div class="actions">' +
+      button(
+        'tune:' + id,
+        cost === Infinity ? '整備滿級' : '整備 +' + (h.tune + 1) + '　鋼材 ' + cost,
+        'secondary',
+        cost > g.steel,
+      ) +
+      button('place:' + id, g.team.includes(id) ? '調整順位' : '編入艦隊', 'go') +
+      '</div><small class="notice">整備每級增加 3 點火力、7 點耐久。搭配與數值為架空演習設定。</small></div>',
+  );
+}
+function guide() {
+  show(
+    '<div class="body manual"><h2>指揮手冊</h2><h3>編隊與整備</h3><p>四艘艦組成一隊，旗艦獲得 12% 攻擊加成。點艦卡換裝，或用鋼材整備。每 60 點經驗升一級，最高 30 級。通過第一關後可從待命艦中選一艘，在第二回合提供支援，獲得一半經驗。</p><h3>六回合內完成演習</h3><p>每回合依對方動作選擇命令。對方重砲射擊時機動迴避、機群來襲時航空掩護、高速接近時艦隊齊射。判斷正確可降低受損並提高傷害，重複同一指令會降低火力。</p><h3>收集 24 艘歷史艦艇</h3><p>各海域首勝必得新艦。未通過也能累積經驗與鋼材。沒有永久沉艦或付費抽選。' +
+      (storage ? '進度儲存在此瀏覽器。' : '目前無法儲存進度。') +
+      '</p><h3>史實與演習</h3><p>艦艇與裝備採用歷史名稱。編組、相容性和戰鬥數值為遊戲設計，與特定年份的實艦配置有別。</p><div class="sources"><a href="../defense/history/">艦艇與航空史</a><a href="../defense/air/">海軍機圖鑑</a><a href="https://www.navweaps.com/Weapons/WNJAP_Main.php">艦砲史料</a><a href="https://www.navweaps.com/Weapons/WTJAP_WWII.php">魚雷史料</a></div></div>',
+  );
+}
+function meter(name, n, max) {
+  return (
+    '<div><b>' +
+    name +
+    '　' +
+    n +
+    ' / ' +
+    max +
+    '</b><div class="track"><i style="width:' +
+    (n / max) * 100 +
+    '%"></i></div></div>'
+  );
+}
+function drawBattle(message = '') {
+  top();
+  $('page').className = 'frame sub';
+  $('page').innerHTML =
+    heading(
+      zone(b.n),
+      '<span class="tally">回合 <b>' +
+        b.round +
+        '</b> / 6</span>' +
+        button('leave', '撤回母港', 'muted', locked),
+    ) +
+    '<div class="board"><div class="meters">' +
+    meter('第一艦隊', b.hp, b.max) +
+    meter('演習對手', b.hull, b.target) +
+    '</div><div class="duel">' +
+    b.actors
+      .map(
+        (a, i) =>
+          '<div class="unit" style="--i:' +
+          i +
+          '"><img src="../' +
+          BY_ID[a.id].art +
+          '" alt="">' +
+          BY_ID[a.id].name +
+          '<small>' +
+          kit[g.ships[a.id].gear][0] +
+          '</small></div>',
+      )
+      .join('') +
+    '<div class="rival"><img src="../' +
+    BY_ID[prizes[b.n]].art +
+    '" alt="">' +
+    BY_ID[prizes[b.n]].name +
+    '演習隊</div></div><div class="broadcast" role="status">' +
+    (message || '下一波　' + danger[b.threat]) +
+    '</div></div><div class="row command"><h3>艦隊指令</h3>' +
+    button('auto', auto ? '停止自動' : '自動指揮', auto ? 'on' : '') +
+    '</div><div class="orders">' +
+    orders
+      .map(([name, , note], i) =>
+        button(
+          'order:' + i,
+          icon(['duel', 'plane', 'wheel'][i]) + '<b>' + name + '</b><small>' + note + '</small>',
+          counter[b.threat] === i ? 'hint' : '',
+          locked,
+        ),
+      )
+      .join('') +
+    '</div><p>金框為建議指令。六回合內讓對方耐久歸零，完成演習。</p>';
+}
+let autoTimer;
+function choose(i) {
+  if (locked || !b) return;
+  clearTimeout(autoTimer);
+  locked = true;
+  const turn = b.round;
+  const result = act(g, b, i);
+  if (result.done) save();
+  const round = b.round;
+  b.round = turn;
+  drawBattle(
+    (result.support
+      ? BY_ID[result.support].name + ' ' + assistance[BY_ID[result.support].type] + '　'
+      : result.match
+        ? '判斷成功　'
+        : '') +
+      orders[i][0] +
+      '　命中 ' +
+      result.output +
+      '　受損 ' +
+      result.incoming,
+  );
+  b.round = round;
+  const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : auto ? 830 : 1450;
+  const field = document.querySelector('.duel'),
+    box = field.getBoundingClientRect(),
+    end = field.querySelector('.rival').getBoundingClientRect();
+  for (const [j, unit] of field.querySelectorAll('.unit').entries()) {
+    const carrier = b.actors[j].type === 'CV',
+      r = unit.getBoundingClientRect();
+    const x = r.right - box.left - 18,
+      y = r.top - box.top + 17,
+      dx = end.left - box.left - x + 30,
+      dy = end.top - box.top - y + end.height * 0.37;
+    const t = (x, y, a = 0) => 'translate(' + x + 'px,' + y + 'px) rotate(' + a + 'deg)';
+    for (let k = -1; k <= (carrier ? 1 : 0); k++) {
+      const p = document.createElement(carrier ? 'img' : 'span');
+      p.className = carrier ? 'wing' : 'shell';
+      if (carrier) {
+        p.src = '../defense/art/fighter.webp';
+        p.alt = '艦載機隊';
+      }
+      field.appendChild(p);
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const travel = carrier
+        ? [
+            { transform: t(x, y, 90), opacity: 0 },
+            {
+              transform: t(x + dx * 0.36, y + dy * 0.36 + k * 20 - 16, 90 + angle),
+              opacity: 1,
+              offset: 0.28,
+            },
+            { transform: t(x + dx, y + dy + k * 17, 90 + angle), opacity: 1, offset: 0.57 },
+            { transform: t(x + dx * 0.74, y + dy * 0.8 + k * 18 + 39, 260), opacity: 1, offset: 0.75 },
+            { transform: t(x, y, 270 + angle), opacity: 0 },
+          ]
+        : [
+            { transform: t(x, y, angle), opacity: 1 },
+            { transform: t(x + dx * 0.5, y + dy * 0.5 - 23 + k * 7, angle) },
+            { transform: t(x + dx, y + dy, angle), opacity: 0.6 },
+          ];
+      if (!speed) continue;
+      p.animate(travel, {
+        duration: speed * (carrier ? 0.87 : 0.42),
+        delay: speed * (0.02 * j + 0.04 * (k + 1)),
+      });
+    }
+  }
+  if (result.support) {
+    const s = BY_ID[result.support],
+      img = document.createElement('img');
+    img.className = 'reinforce';
+    img.src = '../' + s.art;
+    img.alt = s.name + '支援';
+    field.appendChild(img);
+    img.animate(
+      [
+        { transform: 'translateY(50%)', opacity: 0 },
+        { transform: 'translateY(0)', opacity: 1, offset: 0.23 },
+        { opacity: 1, offset: 0.81 },
+        { opacity: 0 },
+      ],
+      { duration: speed },
+    );
+  }
+  if (result.incoming)
+    for (const [i, unit] of field.querySelectorAll('.unit').entries()) {
+      const r = unit.getBoundingClientRect(),
+        retaliation = document.createElement('span');
+      retaliation.className = 'shell hostile';
+      field.appendChild(retaliation);
+      const dx = r.left - end.left + 26,
+        dy = r.top - end.top - 30;
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const x = end.left - box.left + 10,
+        y = end.top - box.top + 46;
+      retaliation.animate(
+        [
+          { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + angle + 'deg)', opacity: 1 },
+          {
+            transform: 'translate(' + (dx + x) + 'px,' + (dy + y) + 'px) rotate(' + angle + 'deg)',
+            opacity: 1,
+          },
+        ],
+        { duration: speed * 0.24, delay: speed * (0.63 + 0.022 * i) },
+      );
+      unit.animate([{ filter: 'none' }, { filter: 'brightness(1.65)' }, { filter: 'none' }], {
+        duration: speed * 0.12,
+        delay: speed * 0.84,
+      });
+    }
+  field
+    .querySelector('.rival')
+    .animate(
+      [{ filter: 'none' }, { filter: 'brightness(2.4) drop-shadow(0 0 28px orange)' }, { filter: 'none' }],
+      { duration: speed * 0.29, delay: speed * 0.47 },
+    );
+  finish = () => {
+    locked = false;
+    finish = null;
+    if (result.done) {
+      lastResult = { ...result, n: b.n };
+      b = null;
+      auto = false;
+      tab = 'home';
+      render();
+      outcome();
+    } else {
+      drawBattle();
+      scheduleAuto();
+    }
+  };
+  setTimeout(() => finish?.(), speed || 240);
+}
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if (b && auto && !locked) autoTimer = setTimeout(() => choose(counter[b.threat]), 590);
+}
+function outcome() {
+  const { won, prize, reward, xp, n } = lastResult;
+  show(
+    (prize
+      ? '<div class="portrait"><img src="../' +
+        BY_ID[prize].art +
+        '" alt=""><div><small>新艦入列　/　' +
+        classes[BY_ID[prize].type] +
+        '</small><h2>' +
+        BY_ID[prize].name +
+        '</h2></div></div>'
+      : '') +
+      '<div class="body"><h2>' +
+      (won ? (g.cleared === 20 && prize ? '全艦集結' : '演習勝利') : '演習結束') +
+      '</h2><p>' +
+      zone(n) +
+      '　·　鋼材 +' +
+      reward +
+      '　·　每艦經驗 +' +
+      xp +
+      '</p><div class="actions">' +
+      (prize
+        ? button('detail:' + prize, '查看新艦', 'secondary')
+        : button('sail:' + n, '再次出擊', 'secondary')) +
+      button('close', '返回母港', 'go') +
+      '</div></div>',
+  );
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const [key, id, extra] = el.dataset.act.split(':');
+  if (key === 'close') return modal.close();
+  if (key === 'help' && locked) return;
+  if (key === 'help') {
+    if (auto) {
+      auto = false;
+      clearTimeout(autoTimer);
+      if (!locked) drawBattle();
+    }
+    return guide();
+  }
+  if (b) {
+    if (key === 'auto') {
+      auto = !auto;
+      el.textContent = auto ? '停止自動' : '自動指揮';
+      el.classList.toggle('on', auto);
+      scheduleAuto();
+    }
+    if (!locked && key === 'order') choose(Number(id));
+    if (!locked && key === 'leave') {
+      clearTimeout(autoTimer);
+      auto = false;
+      b = null;
+      tab = 'home';
+      render();
+    }
+    return;
+  }
+  if (key === 'tab') {
+    modal.close();
+    tab = id;
+    filter = 'all';
+    render();
+    window.scrollTo(0, 0);
+  }
+  if (key === 'filter') {
+    filter = id;
+    render();
+  }
+  if (key === 'detail') details(id);
+  if (key === 'gear' || key === 'tune') {
+    if (key === 'gear' ? equip(g, id, extra) : refit(g, id)) {
+      save();
+      render();
+      details(id);
+    }
+  }
+  if (key === 'assign')
+    show(
+      '<div class="body"><h2>派遣支援艦</h2><p>選一艘待命艦，第二回合自動加入。戰艦提供砲擊，驅逐艦用煙幕減少受損。巡洋艦與航母則兼顧攻守。</p><div class="cards">' +
+        roster(g)
+          .filter((id) => !g.team.includes(id))
+          .map((id) => card(id, 'support'))
+          .join('') +
+        '</div>' +
+        (g.support ? button('support:', '解除支援', 'muted') : '') +
+        '</div>',
+      true,
+    );
+  if (key === 'support' && dispatch(g, id)) {
+    modal.close();
+    render();
+    save();
+    notify(id ? BY_ID[id].name + ' 將在第二回合支援' : '已解除支援');
+  }
+  if (key === 'pick')
+    show(
+      '<div class="body"><h2>選擇' +
+        (id === '0' ? '旗艦' : '第 ' + (+id + 1) + ' 艦') +
+        '</h2><p>選取已在編隊的艦艇會交換位置。</p><div class="cards">' +
+        roster(g)
+          .map((s) => card(s, 'join' + ':' + id))
+          .join('') +
+        '</div></div>',
+      true,
+    );
+  if (key === 'place')
+    show(
+      '<div class="body"><h2>' +
+        BY_ID[id].name +
+        '・選擇位置</h2><p>已編入的艦艇會交換位置。</p><div class="cards">' +
+        g.team.map((s, i) => card(s, 'placeAt:' + i + ':' + id, i)).join('') +
+        '</div></div>',
+      true,
+    );
+  if (['join', 'placeAt'].includes(key) && enlist(g, extra, Number(id))) {
+    save();
+    modal.close();
+    tab = 'fleet';
+    render();
+    notify(BY_ID[extra].name + ' 已編入第一艦隊');
+  }
+  if (key === 'sail') {
+    b = sortie(g, Number(id));
+    if (!b) return;
+    modal.close();
+    tab = 'map';
+    auto = false;
+    drawBattle();
+    window.scrollTo(0, 0);
+  }
+});
+render();
+if (!storage) notify('無法使用瀏覽器存檔');

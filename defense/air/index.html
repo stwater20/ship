@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>日本海軍飛機圖鑑｜從水上機、零戰到烈風｜蒼海防線</title>
+    <meta name="description" content="查閱舊日本海軍的飛機型號、製造廠和發展史。從早期水上機到零式艦戰、烈風與橘花，依用途及服役、試作、計畫、評估狀態篩選，每筆可回查來源。" />
+    <link rel="canonical" href="https://ship.sectools.tw/defense/air/" />
+    <link rel="icon" href="../art/crest.svg" />
+    <link rel="stylesheet" href="archive.css" />
+    <meta name="theme-color" content="#081d31" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="蒼海防線 · SecTools.tw" />
+    <meta property="og:url" content="https://ship.sectools.tw/defense/air/" />
+    <meta property="og:title" content="日本海軍飛機圖鑑｜蒼海防線" />
+    <meta property="og:description" content="從早期水上機到烈風，按用途與研製狀態查閱機型、製造廠和史料來源。" />
+    <meta property="og:image" content="https://ship.sectools.tw/defense/history/reppu.webp" />
+    <meta property="og:image:alt" content="夕陽下飛越海岸的 A7M 烈風示意圖" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "url": "https://ship.sectools.tw/defense/air/",
+        "name": "日本海軍飛機圖鑑",
+        "inLanguage": "zh-Hant-TW",
+        "description": "舊日本海軍飛機的型號、用途、製造廠、研製狀態及史料索引。",
+        "image": "https://ship.sectools.tw/defense/history/reppu.webp",
+        "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" },
+        "isAccessibleForFree": true
+      }
+    </script>
+    <script type="module" src="archive.js"></script>
+  </head>
+  <body id="top">
+    <a href="#query" class="skip">跳到搜尋</a>
+    <nav class="wrap" aria-label="網站導覽">
+      <a class="brand" href="../"><img src="../art/crest.svg" alt="" width="34" height="34" />蒼海防線</a>
+      <a href="../../fleet/">星潮艦隊</a>
+      <a href="https://sectools.tw/">SecTools.tw <span aria-hidden="true">↗</span></a>
+    </nav>
+    <header>
+      <div class="sky">
+        <img src="../history/reppu.webp" alt="夕陽下的烈風試作機示意圖" width="1942" height="809" fetchpriority="high" />
+        <small>A7M　烈風・示意圖</small>
+      </div>
+      <div class="wrap intro">
+        <p class="eyebrow">海軍航空史 <span>1912 — 1945</span></p>
+        <h1>日本海軍飛機圖鑑</h1>
+        <p class="lead">從早期水上機到噴射機「橘花」，<br />查閱舊日本海軍的服役機、試作機、設計案與輸入機。</p>
+        <a class="feature" href="../history/#aircraft">烈風為何沒能投入實戰？ <span aria-hidden="true">→</span></a>
+      </div>
+    </header>
+    <main class="wrap" id="catalogue">
+      <form role="search" aria-label="篩選機型" class="glass" id="filters">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
+          <input type="search" id="query" name="q" aria-label="搜尋型號、名稱、製造廠或關鍵字" placeholder="搜尋型號、機名或製造廠" enterkeyhint="search" autocomplete="off" />
+        </label>
+        <label class="select">
+          <select name="role" aria-label="用途" id="role">
+            <option value="">全部用途</option>
+          </select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
+        <div class="states" role="group" aria-label="研製及服役狀態">
+          <button type="button" data-state="" aria-pressed="true">全部</button>
+          <button type="button" data-state="服役" aria-pressed="false">服役</button>
+          <button type="button" data-state="試作" aria-pressed="false">試作</button>
+          <button type="button" data-state="計畫" aria-pressed="false">計畫</button>
+          <button type="button" data-state="評估" aria-pressed="false">評估</button>
+        </div>
+      </form>
+      <div class="summary">
+        <h2>機型索引</h2>
+        <output id="count" aria-live="polite"></output>
+        <button type="button" id="reset" hidden>清除篩選</button>
+        <details>
+          <summary>收錄說明</summary>
+          <div class="glass">
+            <p>限舊日本海軍，不含陸軍與戰後自衛隊。依可查證的資料整理，仍可能有遺漏。同一機型的改型通常合併，另有正式名稱或用途改變者分列。</p>
+            <p>「服役」含訓練用途。「試作」含動工但未完成的原型。「計畫」指設計、提案或模型階段。「評估」為供試驗或比較的引進機型。</p>
+            <p>每筆依主要用途歸類，搜尋「水上」也能找到其他類別的水上機。點選「來源」可在新分頁查閱參考資料。</p>
+          </div>
+        </details>
+      </div>
+      <noscript>請啟用 JavaScript 以載入機型索引，或先閱讀<a href="../history/#aircraft">日本海軍航空史</a>。</noscript>
+      <div id="inventory">
+        <div class="columns" aria-hidden="true">
+          <span>型號</span><span>機名與製造廠</span><span>用途</span><span>狀態</span><span>機型簡史</span><span>史料</span>
+        </div>
+        <ul id="planes" aria-label="機型清單"></ul>
+      </div>
+      <section id="empty" hidden>
+        <h2>找不到符合的機型</h2>
+        <p>試試較短的型號，例如 A6M，或放寬用途與狀態。</p>
+        <button type="button" class="feature">清除條件，查看全部</button>
+      </section>
+      <a id="back" href="#top" aria-label="回到頁首" hidden>↑</a>
+    </main>
+    <footer class="wrap">
+      <span>舊日本海軍航空史料選錄，仍可能有遺漏。</span>
+      <a href="../history/#aircraft">航空史特展</a>
+      <a href="../">蒼海防線</a>
+      <a href="#top">回到頁首 ↑</a>
+    </footer>
+  </body>
+</html>

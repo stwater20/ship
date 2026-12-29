@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="body" x2=".18" y2="1">
+      <stop stop-color="#d9f4ff"/><stop offset=".16" stop-color="#96bede"/><stop offset=".42" stop-color="#6783af"/>
+      <stop offset=".74" stop-color="#365688"/><stop offset="1" stop-color="#192e53"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".85" y2=".64">
+      <stop stop-color="#8bb6df"/><stop offset=".29" stop-color="#e4fcff"/><stop offset=".56" stop-color="#7ebbd8"/>
+      <stop offset=".76" stop-color="#447da3"/><stop offset="1" stop-color="#aee4fd"/>
+    </linearGradient>
+    <linearGradient id="screen" x2=".5" y2="1">
+      <stop stop-color="#243c86"/><stop offset=".35" stop-color="#061837"/><stop offset=".65" stop-color="#0076a7"/><stop offset="1" stop-color="#09dfe8"/>
+    </linearGradient>
+    <linearGradient id="glow" x2=".45" y2="1">
+      <stop stop-color="#e4ffff"/><stop offset=".25" stop-color="#63fff8"/><stop offset="1" stop-color="#10bdff"/>
+    </linearGradient>
+    <path id="waves" d="M62 24Q72 25 74 36M62 15Q80 16 83 35M63 6Q89 7 92 34"/>
+    <g id="stud" fill="#eaffff" stroke="#2c4e77" stroke-width="1.2">
+      <circle r="1.8"/>
+    </g>
+  </defs>
+  <g stroke="#071931" stroke-width="2.6">
+    <path d="M9 73 5 82 8 86 33 96 84 83 90 78 85 69Z" fill="url(#body)"/>
+    <path d="M5 82 34 91 88 76 85 69 33 81 9 73Z" fill="url(#steel)" stroke-width="1.6"/>
+    <path d="M13 51 13 78 35 86 81 74 77 55Z" fill="#38557c"/>
+    <path d="M35 66V86L81 74 77 55Z" fill="#203b64" stroke-width="1.5"/>
+    <path d="M20 77 30 80M20 73 30 76" stroke="#122642" stroke-width="1.8"/>
+    <path d="M40 81 76 72" stroke="#53e5fc" stroke-width="2"/>
+    <path d="M6 35 17 23 45 16 58 19 66 29 84 57 78 68 37 79 15 70Z" fill="url(#body)"/>
+    <path d="M6 35 17 23 45 16 58 19 28 28 21 40Z" fill="#cce6f6" stroke-width="1.5"/>
+    <path d="M21 40 30 27 57 19 67 24 85 57 78 68 37 79 31 73Z" fill="url(#steel)" stroke-width="2.2"/>
+    <path d="M6 35 21 40 31 73 15 70Z" fill="url(#body)" stroke-width="1.4"/>
+    <path d="M12 43 18 45 24 65 17 63Z" fill="#162b4c" stroke-width="1.2"/>
+    <path d="M15 49 20 51M17 54 22 56M18 59 23 61" stroke="#7198b9" stroke-width="1.5"/>
+    <path d="M9 33 18 25 44 18M32 28 55 21" stroke="#f3ffff" stroke-width="1.8"/>
+    <path d="M36 90 80 78" stroke="#e8ffff" stroke-width="1.4"/>
+    <path d="M57 27 66 31 78 56 73 64 45 72 36 67 27 42 33 34Z" fill="#091b38" stroke-width="2"/>
+  </g>
+  <g transform="matrix(.94 -.26 .39 .93 29 37)">
+    <path d="M8 0H30L38 8V30L30 38H8L0 30V8Z" fill="url(#screen)" stroke="#76eaff" stroke-width="2"/>
+    <path d="M8 1V37M15 1V37M23 1V37M30 1V37M1 8H37M1 15H37M1 23H37M1 30H37" stroke="#4be8ff" stroke-width="1.05"/>
+    <path d="M1 29 29 1 37 9 9 37Z" fill="#5feeff" opacity=".2"/>
+    <path d="M1 19H37M19 1V37" stroke="#beeefe" stroke-width="1.4"/>
+    <path d="M19 10 21 17 27 19 21 21 19 28 17 21 11 19 17 17Z" fill="#eaffff"/>
+    <path d="M2 7 8 1H30M9 37H30L37 30" stroke="#e3ffff" stroke-width="1.4"/>
+  </g>
+  <use href="#stud" x="33" y="30"/>
+  <use href="#stud" x="39" y="74"/>
+  <use href="#stud" x="79" y="62"/>
+  <use href="#waves" stroke="#062e52" stroke-width="7.5"/>
+  <use href="#waves" stroke="url(#glow)" stroke-width="4.8"/>
+</svg>

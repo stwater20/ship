@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#41638c"/><stop offset=".22" stop-color="#a1c9e6"/><stop offset=".36" stop-color="#799fc0"/>
+      <stop offset=".58" stop-color="#395f8a"/><stop offset=".79" stop-color="#223856"/><stop offset="1" stop-color="#6aa5cf"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".22" y2="1">
+      <stop stop-color="#f6fcff"/><stop offset=".26" stop-color="#c7e9f9"/><stop offset=".76" stop-color="#78afe1"/><stop offset="1" stop-color="#4472aa"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".35" y2="1">
+      <stop stop-color="#5de5fa"/><stop offset=".2" stop-color="#098cd8"/><stop offset="1" stop-color="#21437d"/>
+    </linearGradient>
+    <linearGradient id="barrel" x2="0" y2="1">
+      <stop stop-color="#edfaff"/><stop offset=".3" stop-color="#b8e5fe"/><stop offset=".42" stop-color="#719dbe"/>
+      <stop offset=".67" stop-color="#2b4c7a"/><stop offset=".86" stop-color="#1e355b"/><stop offset="1" stop-color="#75bce5"/>
+    </linearGradient>
+    <g id="cannon" stroke="#081729" stroke-width="1.9">
+      <path d="M0-5 46-4V4L0 5Z" fill="url(#barrel)"/>
+      <path d="M-2-7H8L13-5V5L8 7H-2ZM37-5H48V5H37Z" fill="url(#barrel)"/>
+      <path d="M12-5H16V5H12ZM33-4H37V4H33Z" stroke-width=".7" fill="#0caade"/>
+      <ellipse cx="48" rx="2.2" ry="4.9" fill="#0b1e3c" stroke="#a2d9f9" stroke-width="1.3"/>
+      <path d="M19-3H31M1-5H7" stroke="#f3ffff" stroke-width="1.5"/>
+      <path d="M40-1V2M43-1V2" stroke-width="1.55"/>
+    </g>
+  </defs>
+  <g stroke="#081931" stroke-width="2.35">
+    <path d="M8 71V81C9 92 56 96 67 81V71Z" fill="url(#steel)"/>
+    <ellipse cx="37.5" cy="72" rx="29.5" ry="10" fill="#98caef"/>
+    <path d="M12 68V74Q37 86 62 74V68Z" fill="#123255"/>
+    <path d="M16 82Q31 89 54 84" stroke="#99e0fd" stroke-width="1.6"/>
+    <path d="M5 57 14 36 27 29 49 31 58 47 60 66 46 77 12 72 5 65Z" fill="url(#steel)"/>
+    <path d="M5 57 14 36 36 39 47 57 46 76 12 71 5 65Z" fill="url(#shell)" stroke-width="1.6"/>
+    <path d="M14 36 27 29 49 31 35 39Z" fill="#e1f7ff" stroke-width="1.6"/>
+    <path d="M35 39 49 31 58 47 47 57Z" fill="#81a6cf" stroke-width="1.5"/>
+    <path d="M5 57 14 36 20 37 11 58 17 72 11 71 5 65Z" fill="url(#blue)" stroke-width="1.2"/>
+    <path d="M21 34V29L27 25 38 27 38 32 32 36Z" fill="url(#steel)" stroke-width="1.6"/>
+    <path d="M21 29 27 25 38 27 32 31Z" fill="#ccf4ff" stroke-width="1.2"/>
+    <path d="M18 40 32 42M25 38 34 39" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M11 59 46 64 46 74 17 71Z" fill="#386699" stroke-width="1.2"/>
+    <path d="M14 61 45 65" stroke="#4af6ff" stroke-width="2"/>
+    <path d="M22 66 32 67M24 69 34 70" stroke="#132744" stroke-width="1.8"/>
+    <path d="M40 45 45 36 54 39 59 60 47 68 40 62Z" fill="#132947"/>
+    <circle cx="29" cy="53" r="8.7" fill="url(#steel)" stroke-width="1.6"/>
+    <circle cx="29" cy="53" r="5.9" fill="url(#blue)" stroke-width="1.7"/>
+    <circle cx="29" cy="53" r="3" fill="#7ffbff" stroke-width="1.2"/>
+  </g>
+  <use href="#cannon" transform="translate(44 42) rotate(-16)"/>
+  <use href="#cannon" transform="translate(48 57) rotate(-16)"/>
+  <path d="M55 14 44 26H50L45 34 60 21H53L60 14Z" fill="#62ecff" stroke="#0e355c" stroke-width="1.3"/>
+  <path d="M64 14 72 8M68 19 81 14" stroke="#9ceaff" stroke-width="2.5"/>
+</svg>

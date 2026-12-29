@@ -26,3 +26,25 @@
     white-space: nowrap;
   }
 }
+#port nav a[href='fleet/'] {
+  font-weight: 700;
+}
+@media (max-width: 1340px) {
+  #port nav .icon {
+    display: none;
+  }
+  #port nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #port nav > :is(button, a) {
+    white-space: nowrap;
+    padding-inline: 0.54em;
+  }
+}
+@media (max-width: 560px) {
+  #port nav > :is(button, a) {
+    padding-inline: 0.27em;
+    font-size: clamp(11px, 2.95vw, 14px);
+  }
+}
