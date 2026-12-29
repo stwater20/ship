@@ -1,5 +1,7 @@
 import { SHIPS, BY_ID } from '../fleet.js';
 import { restorePort } from './requests.js?v=3';
+import { blankSea, restoreSea } from './atlas.js?v=4';
+import { restoreIndustry, bonuses } from './industry.js?v=4';
 import { restoreTrip } from './voyages.js?v=3';
 export const SAVE = 'ship.starfleet.v1';
 export const hulls = SHIPS;
@@ -211,6 +213,8 @@ export function initial() {
     research: {},
     port: restorePort(),
     trip: null,
+    industry: restoreIndustry(),
+    sea: blankSea(),
     team: [...start],
     ships: Object.fromEntries(start.map((id) => [id, makeHull(id)])),
     sorties: 0,
@@ -252,6 +256,8 @@ export function load(json) {
       data.team.every((id) => ids.has(id))
     )
       g.team = data.team;
+    g.industry = restoreIndustry(data.industry, ids);
+    g.sea = restoreSea(data.sea, g);
     if (ids.has(data.support) && !g.team.includes(data.support)) g.support = data.support;
   } catch {}
   return g;
@@ -286,12 +292,13 @@ export function dispatch(g, id) {
 export function rating(g, id) {
   const { arms, armor, type } = BY_ID[id],
     h = g.ships[id],
+    bonus = bonuses(g, id),
     [firepower, guard, recon] = gearStats(g, h.gear);
   return {
-    hp: Math.floor(59 + armor * 0.55 + level(h) * 3 + h.tune * 7),
-    power: Math.floor(12 + arms * 0.125 + level(h) * 1.25 + h.tune * 3 + firepower),
-    guard,
-    recon,
+    hp: Math.floor(59 + armor * 0.55 + level(h) * 3 + h.tune * 7) + bonus.hp,
+    power: Math.floor(12 + arms * 0.125 + level(h) * 1.25 + h.tune * 3 + firepower) + bonus.power,
+    guard: guard + bonus.guard,
+    recon: recon + bonus.recon,
     type,
   };
 }

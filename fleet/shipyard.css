@@ -1,0 +1,467 @@
+.shipyard {
+  --edge: clamp(12px, 2vw, 25px);
+  --tile: clamp(10px, 1vw, 16px);
+  padding: var(--edge);
+  background: radial-gradient(ellipse at top right, #2d617366 2%, transparent 68%);
+  font-variant-numeric: tabular-nums;
+}
+.shipyard
+  :where(
+    .yard-title,
+    .yard-title > div,
+    .bins,
+    .bins > span,
+    .quote,
+    .quote > span,
+    .batches,
+    .yard-photo,
+    .yard-benefit,
+    article strong
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shipyard .yard-title {
+  flex-wrap: wrap;
+  padding-right: 48px;
+  justify-content: space-between;
+}
+.shipyard .yard-title small {
+  font: 500 14px system-ui;
+  color: var(--pale);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.shipyard .yard-title > div {
+  border-radius: 15px;
+  padding: 4px;
+  background: #061a2dc7;
+}
+.shipyard .yard-title button {
+  flex: 1;
+  white-space: nowrap;
+  min-height: 38px;
+  border-radius: 12px;
+  padding-inline: 18px;
+  color: var(--pale);
+}
+.shipyard .yard-title :is(.active, button:hover) {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px #fbeec438;
+  background: #d1eeff1b;
+}
+.shipyard .bins {
+  margin: 15px 0;
+  border-block: var(--rule);
+  padding: 9px 0;
+  gap: clamp(8px, 2.5vw, 31px);
+}
+.shipyard .bins > span {
+  color: var(--pale);
+  font-size: 14px;
+  min-width: 0;
+}
+.shipyard .bins b {
+  font-size: 18px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.shipyard .bins > span svg {
+  width: 24px;
+  height: 24px;
+}
+.shipyard .bins button {
+  margin-left: auto;
+  color: #b7f5f3;
+  background: #4bdcd317;
+  border-color: #79efd650;
+}
+.shipyard p {
+  font-size: 15px;
+  color: #c3dceb;
+  margin: 12px 0;
+}
+.shipyard .receipt {
+  color: #80efc8;
+}
+.shipyard .estimates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 16px);
+}
+.shipyard .systems {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.shipyard article {
+  display: flex;
+  flex-direction: column;
+  border: var(--rule);
+  box-shadow: 0 3px 12px #04172450;
+  background: linear-gradient(#224c65, #0a2339);
+  border-radius: 16px;
+  overflow: hidden;
+  padding-bottom: var(--tile);
+}
+.shipyard article.finished {
+  border-color: #ffd786;
+  animation: yard-shine 1.3s ease-out;
+}
+@keyframes yard-shine {
+  0% {
+    box-shadow: 0 0 34px #ffdb77ad;
+  }
+}
+.shipyard .yard-photo {
+  align-items: flex-end;
+  height: clamp(88px, 11vw, 118px);
+  position: relative;
+  isolation: isolate;
+  padding: 0 var(--tile) 8px;
+  background: linear-gradient(#052d44, #174355);
+}
+.shipyard .yard-photo:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #02152eee, transparent 67%);
+}
+.shipyard .beacon .yard-photo {
+  background: url(bay.webp) 100% 18% / 400% auto;
+}
+.shipyard .wharf .yard-photo {
+  background: url(bay.webp) 30% 10% / 310% auto;
+}
+.shipyard .mill .yard-photo {
+  background: url(town.webp) 99% 25% / 340% auto;
+}
+.shipyard .drydock .yard-photo {
+  background: url(town.webp) 0% 28% / 315% auto;
+}
+.shipyard .yard-photo h3 {
+  font:
+    21px/1.25 Cubic,
+    sans-serif;
+  text-shadow: 0 2px 3px #122134;
+}
+.shipyard .yard-photo > b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--gold);
+}
+.shipyard .yard-benefit {
+  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #dcf4ff;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.4;
+  margin: 12px var(--tile) 6px;
+  min-height: 36px;
+  text-wrap: balance;
+}
+.shipyard .yard-benefit b {
+  color: #7bf6cb;
+}
+.shipyard .quote {
+  padding: 6px 0 13px;
+  justify-content: space-evenly;
+  gap: 1px;
+  font-size: 15px;
+}
+.shipyard .quote > span {
+  gap: 2px;
+}
+.shipyard .short {
+  color: #ffb79c;
+}
+.shipyard .sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.shipyard article :is(button, strong) {
+  border-radius: 11px;
+  justify-content: center;
+  min-height: 42px;
+  font-size: 15px;
+  margin: 0 var(--tile);
+  padding: 5px;
+}
+.shipyard article strong {
+  color: #7bf6cb;
+}
+.shipyard article button:disabled {
+  opacity: 1;
+  color: #b1c7d6;
+  background: #02152b50;
+}
+.shipyard .batches {
+  margin-bottom: 14px;
+  border-radius: 15px;
+  border: var(--rule);
+  padding: 11px 15px;
+  background: #031d2e96;
+  gap: 10px 16px;
+}
+.shipyard .batches small {
+  display: block;
+  color: var(--pale);
+}
+.shipyard .batches span {
+  margin-left: auto;
+  color: var(--gold);
+}
+.shipyard .batches button {
+  padding: 9px 15px;
+}
+.shipyard .yard-berth {
+  position: relative;
+  padding: 16px clamp(14px, 3vw, 34px);
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, #06172ee8, #0c234bcc 18%, #01214211 70%),
+    url(bay.webp) 50% 36% / cover;
+}
+.shipyard .yard-berth small {
+  color: #fff1b4;
+}
+.shipyard .yard-berth canvas {
+  position: absolute;
+  z-index: -1;
+  image-rendering: pixelated;
+  width: min(60%, 332px);
+  right: 28%;
+  transform: translate(50%, -46%);
+  top: 50%;
+}
+.shipyard .yard-berth label {
+  margin: 7px 0;
+  position: relative;
+  display: table;
+}
+.shipyard .yard-berth label svg {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gold);
+  pointer-events: none;
+}
+.shipyard select {
+  appearance: none;
+  padding: 7px 32px 7px 12px;
+  font:
+    22px/1.16 Cubic,
+    sans-serif;
+  border: 1px solid #ffe29775;
+  border-radius: 11px;
+  background: #09172ac9;
+  color: #fff8db;
+  cursor: pointer;
+}
+.shipyard .yard-berth button {
+  gap: 3px;
+  font-size: 14px;
+  padding: 4px 0;
+}
+.shipyard .systems .yard-photo {
+  background: #0a203b;
+  height: auto;
+  padding-block: 12px;
+  align-items: center;
+}
+.shipyard .systems .yard-photo svg {
+  color: #8edff1;
+}
+@media (max-width: 780px) {
+  .shipyard .estimates:not(.systems) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shipyard .yard-photo {
+    height: clamp(72px, 20vw, 126px);
+  }
+  .shipyard .yard-photo h3 {
+    font-size: 18px;
+  }
+  .shipyard .yard-benefit {
+    margin-block: 7px 3px;
+    min-height: 30px;
+  }
+  .shipyard .yard-title h2 {
+    font-size: 21px;
+  }
+  .shipyard .quote {
+    padding-bottom: 8px;
+  }
+}
+@media (max-width: 610px) {
+  .shipyard {
+    --edge: 12px;
+  }
+  .shipyard .yard-title {
+    padding-right: 0;
+    gap: 12px;
+  }
+  .shipyard .yard-title h2 {
+    line-height: 36px;
+  }
+  .shipyard .yard-title small {
+    font-size: 13px;
+  }
+  .shipyard .yard-title > div {
+    width: 100%;
+  }
+  .shipyard .bins {
+    justify-content: space-between;
+    font-size: 13px;
+    margin: 9px 0;
+  }
+  .shipyard .bins button {
+    padding: 9px;
+    font-size: 13px;
+    margin-left: 0;
+    gap: 5px;
+  }
+  .shipyard .bins > span {
+    font-size: 12px;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .shipyard .bins > span svg {
+    width: 16px;
+    height: 16px;
+  }
+  .shipyard .bins b {
+    grid-column: 1/-1;
+    line-height: 1.1;
+    font-size: 16px;
+    text-align: center;
+  }
+  .shipyard .batches {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .shipyard .batches > div {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .shipyard .batches span {
+    margin: 0 auto 0 0;
+  }
+  .shipyard .batches button {
+    font-size: 14px;
+  }
+  .shipyard p {
+    font-size: 13px;
+    margin: 8px 0;
+  }
+  .shipyard .yard-benefit {
+    font-size: 13px;
+  }
+  .shipyard .quote {
+    font-size: 14px;
+  }
+  .shipyard .yard-berth {
+    padding: 10px 11px;
+  }
+  .shipyard .yard-berth small {
+    font-size: 12px;
+  }
+  .shipyard select {
+    font-size: 18px;
+    padding-left: 8px;
+  }
+  .shipyard .yard-berth label {
+    margin: 4px 0;
+  }
+  .shipyard .yard-berth canvas {
+    right: 26%;
+    width: 49%;
+    top: 61%;
+  }
+  .shipyard .systems {
+    grid-template-columns: 1fr;
+  }
+  .shipyard .systems article {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 0;
+  }
+  .shipyard .systems .yard-photo {
+    grid-column: 1 / -1;
+    padding-block: 6px;
+  }
+  .shipyard .systems .yard-benefit {
+    grid-column: 1/-1;
+    justify-content: flex-start;
+    min-height: 32px;
+    margin-block: 0;
+  }
+  .shipyard .systems .quote {
+    margin-bottom: 7px;
+    padding: 0;
+  }
+  .shipyard .systems article :is(button, strong) {
+    margin-bottom: 7px;
+    font-size: 14px;
+    min-height: 38px;
+  }
+  .shipyard .systems article strong {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 395px) {
+  .shipyard {
+    --edge: 9px;
+    --tile: 7px;
+  }
+  .shipyard .bins b {
+    font-size: 14px;
+  }
+  .shipyard .bins > span {
+    white-space: nowrap;
+  }
+  .shipyard .bins button svg {
+    display: none;
+  }
+  .shipyard .yard-photo h3 {
+    font-size: 16px;
+  }
+  .shipyard .yard-photo > b {
+    font-size: 12px;
+  }
+  .shipyard .yard-benefit {
+    font-size: 12px;
+  }
+  .shipyard .quote svg {
+    width: 16px;
+    height: 16px;
+  }
+  .shipyard .quote {
+    font-size: 13px;
+  }
+  .shipyard article :is(button, strong) {
+    font-size: 14px;
+  }
+  .shipyard .yard-berth canvas {
+    right: 25%;
+    width: 48%;
+  }
+}

@@ -46,9 +46,10 @@ export function smokeOutlet(id) {
 }
 
 const cache = new Map();
-export function shipSprite(id, tune = 0) {
+export function shipSprite(id, tune = 0, upgrades = 0) {
+  const mods = Math.min(12, Math.max(0, Math.floor(upgrades) || 0));
   const rank = Math.min(5, Math.max(0, Math.floor(tune) || 0));
-  const key = id + ':' + rank;
+  const key = id + ':' + rank + ':' + mods;
   if (cache.has(key)) return cache.get(key);
   const { type, index } = BY_ID[id];
   const battleship = type === 'BB',
@@ -522,6 +523,21 @@ export function shipSprite(id, tune = 0) {
   }
   if (rank >= 5) {
     for (let x = 44; x < 202; x++) rect(x % 15 < 2 ? sun : brass, x, water(x) - 4);
+  }
+  // The drydock fits blue-and-white identification stripes to the armor
+  // belt. Keep the old brass maintenance marks visible independently.
+  if (mods) {
+    for (let x = 32; x < 202; x++) {
+      const y = water(x);
+      rect(x % 19 < 3 ? '#deffff' : '#59c5de', x, y - 6);
+      if (mods >= 4) rect('#376da2', x, y - 7);
+      if (mods >= 8) rect(x % 7 ? '#f4edc9' : '#cf7454', x, y - 8);
+    }
+    for (let k = 0; k < mods; k++) {
+      const x = 44 + k * 5;
+      line('#ffe3a5', x, water(x) - 11, x - 2, water(x) - 7);
+      line('#f5a753', x + 1, water(x) - 11, x - 1, water(x) - 7);
+    }
   }
   cache.set(key, canvas);
   return canvas;
