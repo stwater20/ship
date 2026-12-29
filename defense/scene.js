@@ -897,7 +897,7 @@ export function createScene(canvas) {
       return;
     }
     const vls = f.missile >= 0 && deck.cells;
-    const mount = attack || f.special || vls ? -1 : (f.target.id + Math.floor(time * 13)) % deck.guns.length;
+    let mount = -1;
     let origin = view.origin(f, foe);
     if (!origin) {
       if (attack) origin = [left + sw * (0.3 + hash(f.target.id) * 0.48), y - sh * 0.2];
@@ -907,6 +907,8 @@ export function createScene(canvas) {
       } else if (f.weapon === 'sub') origin = local([0.12, 0.84]);
       else if (f.weapon === 'main') origin = local(deck.main[f.target.id % deck.main.length]);
       else {
+        // Critical hits still leave from a gun. Only their flash and damage differ.
+        mount = (f.target.id + Math.floor(time * 13)) % deck.guns.length;
         origin = local(deck.guns[mount]);
         const angle = Math.atan2(foe.y - origin[1], foe.x - origin[0]);
         origin[0] += sw * 0.029 * cos(angle);

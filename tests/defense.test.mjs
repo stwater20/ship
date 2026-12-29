@@ -387,7 +387,7 @@ test('Reload preserves battle data, awards at most eight hours offline and ignor
   assert.equal(restore(snapshot(back.g, now), now).offline, 0);
   assert.deepEqual(restore('{', now).g, newGame());
 });
-test('Destroyed drone sprites keep rendering through tracer impact without a lock target', () => {
+function withScene(check) {
   const context = new Proxy(
     { globalAlpha: 1 },
     {
@@ -411,8 +411,17 @@ test('Destroyed drone sprites keep rendering through tracer impact without a loc
   const previous = Object.fromEntries(Object.keys(mocks).map((k) => [k, globalThis[k]]));
   Object.assign(globalThis, mocks);
   try {
-    const scene = createScene(canvas),
-      g = newGame();
+    check(createScene(canvas));
+  } finally {
+    for (const [k, v] of Object.entries(previous))
+      if (v === undefined) delete globalThis[k];
+      else globalThis[k] = v;
+  }
+}
+
+test('Destroyed drone sprites keep rendering through tracer impact without a lock target', () => {
+  withScene((scene) => {
+    const g = newGame();
     scene.draw(g, 180);
     barrage(g);
     step(g, 1);
@@ -422,9 +431,23 @@ test('Destroyed drone sprites keep rendering through tracer impact without a loc
       g.time = dt;
       scene.draw(g, 180);
     }
-  } finally {
-    for (const [k, v] of Object.entries(previous))
-      if (v === undefined) delete globalThis[k];
-      else globalThis[k] = v;
-  }
+  });
+});
+
+test('A critical anti-air hit has a gun position on every ship in both views', () => {
+  withScene((scene) => {
+    for (const ship of fleet.keys()) {
+      const g = newGame();
+      g.ship = ship;
+      const target = g.enemies[0];
+      for (const view of ['side', 'orbit']) {
+        g.view = view;
+        scene.event({ type: 'ship' });
+        scene.draw(g, stats(g).hp);
+        scene.event({ type: 'shot', target, weapon: 'gun', missile: -1, special: true, dmg: 42 });
+        g.time += 0.1;
+        scene.draw(g, stats(g).hp);
+      }
+    }
+  });
 });
