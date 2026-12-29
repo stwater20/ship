@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>星潮艦隊｜日本海軍艦艇收藏、配裝與編隊遊戲｜SecTools.tw</title>
+    <meta
+      name="description"
+      content="免費玩星潮艦隊。收集金剛、赤城、島風與大和等 24 艘歷史艦艇，選擇主力艦、搭配艦載機與裝備，指揮四艘船完成 20 場回合制海上演習。"
+    />
+    <link rel="canonical" href="https://ship.sectools.tw/fleet/" />
+    <meta name="theme-color" content="#071a2c" />
+    <link rel="icon" href="../defense/art/crest.svg" />
+    <meta property="og:title" content="星潮艦隊｜艦艇收藏與海上演習" />
+    <meta property="og:url" content="https://ship.sectools.tw/fleet/" />
+    <meta property="og:image" content="https://ship.sectools.tw/fleet/port.webp" />
+    <meta property="og:description" content="編組四艘歷史艦艇，為赤城選擇艦載機，出海挑戰新航線。" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "星潮艦隊",
+        "url": "https://ship.sectools.tw/fleet/",
+        "inLanguage": "zh-Hant-TW",
+        "genre": ["艦艇收藏", "回合策略"],
+        "gamePlatform": "Web browser",
+        "isAccessibleForFree": true,
+        "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
+      }
+    </script>
+    <link rel="preload" href="port.webp" as="image" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <div class="inner">
+        <a class="logo" href="../" aria-label="返回蒼海艦誌"
+          ><img src="../defense/art/crest.svg" alt="" />
+          <h1>星潮艦隊<small>STELLAR FLEET</small></h1></a
+        >
+        <nav id="tabs" aria-label="遊戲分頁"></nav>
+        <div class="tools">
+          <span id="steel"></span><button data-act="help" aria-label="遊戲說明">?</button>
+        </div>
+      </div>
+    </header>
+    <main id="page"><noscript>請開啟 JavaScript 以遊玩星潮艦隊。</noscript></main>
+    <dialog id="modal">
+      <div id="sheet"></div>
+      <button data-act="close" class="close" aria-label="關閉視窗">×</button>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <footer>
+      <a href="../">蒼海艦誌</a><a href="../defense/">蒼海防線</a><a href="../defense/air/">日本海軍機</a
+      ><a href="../defense/history/">艦艇與航空史</a><a href="https://sectools.tw/">SecTools.tw</a>
+    </footer>
+  </body>
+</html>

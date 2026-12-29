@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="ink" x2=".3" y2="1">
+      <stop stop-color="#122c48"/>
+      <stop offset=".47" stop-color="#04152e"/>
+      <stop offset="1" stop-color="#133758"/>
+    </linearGradient>
+    <g id="missile" fill="url(#ink)">
+      <path d="M0 0Q-7 8 -8 19H8Q7 8 0 0ZM-8 22H8V40L16 51V60L8 55V58H-8V55L-16 60V51L-8 40Z"/>
+      <path d="M-6 62H6L4 80 1.5 75 0 96 -3 79 -5 83Z"/>
+    </g>
+  </defs>
+  <use href="#missile" transform="translate(15 20) rotate(-11) scale(.64 .69)"/>
+  <use href="#missile" transform="translate(85 20) rotate(11) scale(.64 .69)"/>
+  <use href="#missile" transform="translate(50 3) scale(.96 .98)"/>
+</svg>

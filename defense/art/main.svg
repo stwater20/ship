@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#2c425e"/><stop offset=".16" stop-color="#668cb2"/><stop offset=".37" stop-color="#2a4364"/>
+      <stop offset=".59" stop-color="#243755"/><stop offset=".85" stop-color="#101832"/><stop offset="1" stop-color="#486482"/>
+    </linearGradient>
+    <linearGradient id="deck" x2=".24" y2=".96">
+      <stop stop-color="#92b0cb"/><stop offset=".24" stop-color="#506888"/><stop offset=".52" stop-color="#304966"/>
+      <stop offset=".54" stop-color="#1d304e"/><stop offset="1" stop-color="#101934"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".93" y2=".24">
+      <stop stop-color="#be6316"/><stop offset=".16" stop-color="#ffdc6b"/><stop offset=".33" stop-color="#fff3c9"/>
+      <stop offset=".5" stop-color="#fcb846"/><stop offset=".69" stop-color="#ffdf82"/><stop offset=".86" stop-color="#aa511a"/><stop offset="1" stop-color="#ffbe47"/>
+    </linearGradient>
+    <linearGradient id="lip" x2=".12" y2="1">
+      <stop stop-color="#fffbc0"/><stop offset=".4" stop-color="#ffcf52"/><stop offset="1" stop-color="#a6480b"/>
+    </linearGradient>
+    <g id="barrel" stroke="#091226" stroke-width="2.1">
+      <path d="M-10 46 -9 25 9 25 10 46Q0 52 -10 46Z" fill="url(#steel)"/>
+      <path d="M-7.6 36 -9.4 6H9.4L7.6 36Q0 41 -7.6 36Z" fill="url(#steel)"/>
+      <path d="M-8 32Q0 36 8 32L8 37Q0 42 -8 37Z" stroke-width="1" fill="url(#gold)"/>
+      <path d="M-6.5 16 -5.5 30" stroke="#bad3e2" stroke-width="1.5"/>
+      <path d="M-10 5H10V13C10 21 -10 21 -10 13Z" fill="url(#gold)" stroke-width="1.4"/>
+      <ellipse cy="6" rx="10.3" ry="8.5" fill="url(#lip)"/>
+      <ellipse cy="6" rx="7.1" ry="5.9" fill="#070c1c" stroke="#ffd88d" stroke-width="1.3"/>
+      <path d="M-5 7Q-1 12 5 7" stroke="#593725" stroke-width="1.5"/>
+      <path d="M-7 2Q-4-1 2-1" stroke="#fffce7" stroke-width="2.4"/>
+    </g>
+    <g id="port">
+      <path d="M-11-13H11L12 3Q11 13 0 13T-12 3Z" fill="#0a1429" stroke="#9eb2c4" stroke-width="1.5"/>
+      <path d="M-10-13V5Q0 14 10 5V-13" stroke="#0e1d36" stroke-width="2"/>
+    </g>
+    <g id="side" stroke="#09162b" stroke-width="1.8">
+      <path d="M5 40 17 35 20 76 6 71Z" fill="url(#steel)"/>
+      <path d="M7 42 14 39 12 62 7 65Z" fill="url(#gold)" stroke-width="1"/>
+      <path d="M15 76V83L32 88V79Z" fill="#416183"/>
+      <path d="M21 75 30 76 24 81H20Z" fill="url(#gold)" stroke-width=".9"/>
+      <path d="M8 48H11M7.5 54H10.5" stroke-width="2.6"/>
+    </g>
+  </defs>
+  <g stroke="#08162a" stroke-width="2.4">
+    <path d="M12 70V82Q45 100 88 82V70Z" fill="url(#steel)"/>
+    <path d="M13 80Q50 96 87 80V84Q50 101 13 84Z" fill="url(#gold)" stroke-width="1.4"/>
+    <use href="#side"/>
+    <use href="#side" transform="translate(100) scale(-1 1)"/>
+    <path d="M17 75 12 56 16 30 23 23H77L84 30 88 56 83 75 75 80H25Z" fill="url(#deck)"/>
+    <path d="M16 30 23 23H77L84 30 74 34H26Z" fill="url(#steel)" stroke-width="1.6"/>
+    <path d="M16 30 13 54 19 67 25 34ZM84 30 87 54 81 67 75 34Z" fill="url(#gold)" stroke-width="1.5"/>
+    <path d="M14 62 20 69 80 69 86 62 83 75 75 80H25L17 75Z" fill="url(#steel)" stroke-width="1.5"/>
+    <path d="M15 64 21 69H79L85 64 83 71 77 75H23L17 71Z" fill="url(#gold)" stroke-width="1.3"/>
+    <path d="M21 69H77" stroke="#fffaad" stroke-width="1.4"/>
+    <path d="M28 84H72" stroke="#071122" stroke-width="2.7"/>
+  </g>
+  <use href="#port" x="24" y="54"/>
+  <use href="#port" x="50" y="54"/>
+  <use href="#port" x="76" y="54"/>
+  <use href="#barrel" transform="translate(34 8) rotate(13)"/>
+  <use href="#barrel" transform="translate(87 18) rotate(15) scale(1 .93)"/>
+  <use href="#barrel" transform="translate(60 12) rotate(13) scale(1.05 1.03)"/>
+  <path d="M50 65 55 72 50 80 45 72Z" fill="#08182b" stroke="#121e34" stroke-width="1.5"/>
+  <path d="M50 66 54 72 50 78 46 72Z" fill="url(#gold)"/>
+  <path d="M25 72H26M37 72H38M62 72H63M74 72H75" stroke="#633e24" stroke-width="2.1"/>
+</svg>
