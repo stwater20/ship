@@ -37,7 +37,7 @@ function mirror(image) {
   return canvas;
 }
 
-function hull(c, id, tune, cx, y, w, t, flip = false) {
+export function hull(c, id, tune, cx, y, w, t, flip = false) {
   const image = shipSprite(id, tune);
   const reflection = mirror(image);
   const s = w / 240;
@@ -62,7 +62,7 @@ function hull(c, id, tune, cx, y, w, t, flip = false) {
   }
   c.restore();
 }
-function halo(c, x, y, size, core, mid) {
+export function halo(c, x, y, size, core, mid) {
   const air = c.createRadialGradient(x, y, 0, x, y, size);
   air.addColorStop(0, core);
   air.addColorStop(0.47, mid);
