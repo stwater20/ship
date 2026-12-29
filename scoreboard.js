@@ -14,10 +14,14 @@ export function updateDuelHUD(m, touch) {
     : m.dodgeLeft > 0
       ? '閃避中'
       : incoming
-        ? '來襲！'
+        ? m.opponentSpec?.type === 'CV'
+          ? '敵機來襲'
+          : '來襲！'
         : m.cooldown > 0
           ? '冷卻 ' + (Math.ceil(m.cooldown * 10) / 10).toFixed(1) + ' s'
-          : '艦砲就緒';
+          : m.playerSpec?.type === 'CV'
+            ? '機隊就緒'
+            : '艦砲就緒';
   $('tourDist').textContent = m.result
     ? '結算中'
     : incoming
@@ -35,13 +39,22 @@ export function updateDuelHUD(m, touch) {
 export function stageSummary({ stage, ship, opponent }, match) {
   return `${stage.name} · ${stage.date}\n${stage.intro}\n\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
 }
-export function battleGuide(auto, touch) {
+export function battleGuide(auto, touch, match) {
+  if (match?.playerSpec?.type === 'CV') {
+    if (auto) return '自動操艦與派機中 · 隨時可手動接手';
+    return touch ? '拖曳操艦 · 點按派機與閃避' : 'W / S 換檔 · A / D 轉舵 · F 派機 · Shift 閃避';
+  }
   if (auto) return '自動操艦與開砲中 · 隨時可手動接手';
   return touch ? '拖曳操艦 · 點按開砲與閃避' : 'W / S 換檔 · A / D 轉舵 · F 開砲 · Shift 閃避';
 }
 export function hitNotice(e, toast) {
   const mine = e.side === 'player';
   if (e.type === 'hit')
-    toast(mine ? '命中！ −' + e.damage : '耐久 −' + e.damage, '', mine ? 'cyan' : 'hot', 900);
+    toast(
+      mine ? (e.air ? '機隊命中！ −' : '命中！ −') + e.damage : (e.air ? '敵機命中 −' : '耐久 −') + e.damage,
+      '',
+      mine ? 'cyan' : 'hot',
+      900,
+    );
   if (e.type === 'miss') toast(mine ? '對手閃避' : '閃避成功', '', '', 850);
 }

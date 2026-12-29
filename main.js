@@ -5,6 +5,7 @@ import { buildVessel } from './fleet-models.js';
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { createFestival } from './festival.js';
+import { visibleWings } from './carrier-flight.js';
 import { createDuel } from './duel.js';
 import { createDuelFX } from './duel-fx.js';
 import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
@@ -1011,7 +1012,12 @@ function disposeVessel(group) {
 }
 function selectShip(spec) {
   disposeVessel(model);
-  model = buildVessel(spec.id, spec.type, spec.index, !!session.voyage.flight);
+  model = buildVessel(
+    spec.id,
+    spec.type,
+    spec.index,
+    !!session.voyage.flight || (!!session.voyage.battle && spec.type === 'CV'),
+  );
   ship.add(model);
   light.position.copy(model.userData.bridgeCam);
 }
@@ -1498,7 +1504,7 @@ function setAuto(value, notify = true) {
     $('guide').textContent = flightGuide(value, isTouch);
     $('autoSea').title = '切換自動飛行 (G)';
   }
-  if (match) $('guide').textContent = battleGuide(value, isTouch);
+  if (match) $('guide').textContent = battleGuide(value, isTouch, match);
   $('guide').hidden = false;
   clearTimeout(guideTimer);
   guideTimer = setTimeout(() => ($('guide').hidden = true), 6000);
@@ -2142,10 +2148,24 @@ function updateActions(dt) {
   if (match) {
     const events = match.update(B, dt, state.auto, pressed, state.boost);
     updateRival(dt);
-    duelFX.update(dt, camera, match.shots, events);
+    duelFX.update(
+      dt,
+      camera,
+      match.shots,
+      events,
+      visibleWings(match, B),
+      model.userData.deckY,
+      (rivalModel.userData.deckY ?? 0) + rivalModel.position.y,
+    );
     for (const e of events) {
       if (e.type === 'fire') {
         const ours = e.side === 'player';
+        if (e.air) {
+          for (let i = 0; i < 3; i++)
+            sfx.tone(84 + i * 5, 0.89, ours ? 0.075 : 0.032, 'triangle', i * 0.115, 2.3);
+          sfx.burst(0.76, 780, ours ? 0.17 : 0.08, 'bandpass');
+          continue;
+        }
         sfx.burst(0.54, 470, ours ? 0.55 : 0.32);
         sfx.tone(ours ? 128 : 95, 0.48, 0.34, 'triangle', 0, 0.22);
         sfx.burst(0.21, 1800, 0.2, 'bandpass');
@@ -2649,7 +2669,7 @@ export function startGame(options) {
   if (voyage.battle) {
     const opponent = options.opponent;
     match = createDuel(options.stageIndex, spec, opponent);
-    rivalModel = buildVessel(opponent.id, opponent.type, opponent.index);
+    rivalModel = buildVessel(opponent.id, opponent.type, opponent.index, opponent.type === 'CV');
     scene.add(rivalModel);
   }
   clearInputs();

@@ -49,7 +49,8 @@ export function createHelm() {
   };
 }
 export const gearKeys = { KeyW: 1, ArrowUp: 1, KeyS: -1, ArrowDown: -1, KeyX: 0 };
-export function configureBridge({ voyage }, flight) {
+export function configureBridge({ voyage, ship }, flight) {
+  const carrier = voyage.battle && ship?.type === 'CV';
   const battle = !!voyage.battle;
   const hud = $('hud');
   hud.classList.toggle('flight', !!flight);
@@ -60,8 +61,8 @@ export function configureBridge({ voyage }, flight) {
   $('autoLabelSea').textContent = battle ? '自動戰鬥' : flight ? '自動飛行' : '自動航行';
   $('tBoost').textContent = battle ? '閃避' : '加速';
   $('fire').classList.remove('ready', 'cooling');
-  $('fire').querySelector('svg').outerHTML = icon(battle ? 'duel' : flight ? 'plane' : 'festival');
-  const action = battle ? '開砲' : flight ? '重新起飛' : '放煙火';
+  $('fire').querySelector('svg').outerHTML = icon(carrier || flight ? 'plane' : battle ? 'duel' : 'festival');
+  const action = carrier ? '派機' : battle ? '開砲' : flight ? '重新起飛' : '放煙火';
   $('fireLabel').textContent = action;
   $('fire').title = action + ' (F 或空白鍵)';
   $('fire').style.removeProperty('--charge');

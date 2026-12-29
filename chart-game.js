@@ -3,6 +3,7 @@ import { showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from 
 // The same helm, shorelines, scoring and route planner run in both renderers.
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
+import { aircraftPose, strikeFlash, visibleWings } from './carrier-flight.js';
 import { createDuel } from './duel.js';
 import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
 import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
@@ -221,6 +222,68 @@ function coastline(g, chart, night, time) {
   g.lineWidth = 1.4;
   g.stroke(chart.land);
   g.stroke(chart.hills);
+}
+
+function drawSortie(g, s) {
+  const tint = s.side === 'player' ? '#40e6ec' : red;
+  for (let i = 0; i < 3; i++) {
+    const p = aircraftPose(s, i);
+    g.save();
+    g.strokeStyle = tint;
+    g.lineWidth = 1.7;
+    if (p.scale > 1.2) {
+      g.beginPath();
+      for (let k = 0; k < 11; k++) {
+        const q = aircraftPose(s, i, 8, s.age - 0.021 * k);
+        g.lineTo(q.x, q.z);
+      }
+      g.globalAlpha = 0.65;
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    const flash = strikeFlash(s, i);
+    if (flash > 0 && flash < 1) {
+      g.strokeStyle = gold;
+      g.lineWidth = 3;
+      g.beginPath();
+      for (const u of [Math.max(0, flash - 0.42), flash])
+        g.lineTo(p.x + (s.to.x - p.x) * u, p.z + (s.to.z - p.z) * u);
+      g.stroke();
+    }
+    g.translate(p.x, p.z);
+    g.rotate(Math.PI - p.yaw);
+    g.scale(p.scale * (1 - 0.22 * Math.abs(p.roll)), p.scale);
+    g.strokeStyle = '#132941';
+    g.lineWidth = 1.1;
+    polygon(
+      g,
+      [
+        [0, -5],
+        [1, -4],
+        [1, -2],
+        [6, 0],
+        [6, 1.4],
+        [1, 0.8],
+        [0.6, 3.5],
+        [2, 4.4],
+        [2, 5],
+        [-2, 5],
+        [-2, 4.4],
+        [-0.6, 3.5],
+        [-1, 0.8],
+        [-6, 1.4],
+        [-6, 0],
+        [-1, -2],
+        [-1, -4],
+      ],
+      ivory,
+    );
+    g.stroke();
+    g.fillStyle = tint;
+    for (const x of [-5, 4]) g.fillRect(x, 0, 1, 1.3);
+    g.fillRect(-0.7, -2, 1.4, 4);
+    g.restore();
+  }
 }
 
 function drawVessel(g, spec, b, tint, time) {
@@ -478,7 +541,7 @@ export function startGame(options) {
     $('guide').textContent = flight
       ? flightGuide(auto, touch)
       : match
-        ? battleGuide(auto, touch)
+        ? battleGuide(auto, touch, match)
         : touch
           ? '拖曳船舵即可接手'
           : auto
@@ -664,6 +727,10 @@ export function startGame(options) {
     );
     if (match) {
       for (const e of match.update(b, dt, auto, fire, input.boost || held)) {
+        if (e.air && e.type === 'fire') {
+          sound(235, 0.55);
+          continue;
+        }
         impacts.push({ ...e, at: elapsed });
         if (e.type === 'fire') sound(125, 0.3);
         else {
@@ -793,7 +860,9 @@ export function startGame(options) {
     } else drawVessel(g, ship, b, '#6de2ce', elapsed);
     if (match) {
       drawVessel(g, opponent, match.rival, red, elapsed);
+      for (const s of visibleWings(match, b)) drawSortie(g, s);
       for (const s of match.shots) {
+        if (s.air) continue;
         const k = s.age / s.duration;
         for (let i = 10; i >= 0; i--) {
           const u = Math.max(0, k - i * 0.015);

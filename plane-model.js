@@ -1,8 +1,4 @@
-// "Sunbird": a civilian sightseeing monoplane. Nose +Z, wheels at y = -1.25.
-const red = 0xde3326,
-  cherry = 0xac271e,
-  cream = 0xfff4cf,
-  yellow = 0xffbc29;
+// Nose +Z, wheels at y = -1.25. The default livery is the sightseeing Sunbird.
 const navy = 0x1b2c3b,
   metal = 0x8094a0,
   glass = 0x265c78;
@@ -84,7 +80,13 @@ function paintShop(T) {
   return { face, connect, barrel, strut, finish };
 }
 
-function monoplane(T) {
+export function monoplane(T, side) {
+  const [red, cherry, cream, yellow] =
+    side === 'player'
+      ? [0x18bdc8, 0x077697, 0xfff8e4, 0x2e5770]
+      : side === 'rival'
+        ? [0xf44022, 0x9e1411, 0xffecd7, 0x7c3b46]
+        : [0xde3326, 0xac271e, 0xfff4cf, 0xffbc29];
   const { face, connect, barrel, strut, finish } = paintShop(T);
   const livery = (i) => (i === 0 || i === 9 ? red : i >= 10 ? cream : yellow);
   barrel([
@@ -245,6 +247,7 @@ function monoplane(T) {
   );
   blur.position.z = 0.06;
   prop.add(blur);
+  prop.name = 'propeller';
   model.add(prop);
   return { model, prop, blur };
 }

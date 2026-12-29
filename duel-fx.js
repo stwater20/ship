@@ -1,3 +1,6 @@
+import { aircraftPose, strikeFlash } from './carrier-flight.js';
+import { monoplane } from './plane-model.js';
+
 // Purely visual arcade effects. The game supplies all positions and outcomes.
 const player = [1, 0.66, 0.06];
 const rival = [1, 0.19, 0.31];
@@ -127,6 +130,77 @@ export function createDuelFX(THREE, scene) {
   scene.add(light);
   const pulses = [];
   let time = 0;
+
+  // One shared set of meshes per livery. A deck can have a returning flight
+  // and a second one taking off, so only the transforms are independent.
+  const hangar = { player: [], rival: [] };
+  function planeFor(side, slot) {
+    const pool = hangar[side];
+    if (!pool[slot]) {
+      if (!pool.length) {
+        const { model, blur } = monoplane(THREE, side);
+        blur.material.opacity = 0.135;
+        model.name = 'carrier-' + side;
+        pool.push(model);
+      } else pool.push(pool[0].clone());
+      scene.add(pool[slot]);
+    }
+    return pool[slot];
+  }
+
+  function airWing(sorties, playerDeck, rivalDeck) {
+    for (const pool of Object.values(hangar)) for (const model of pool) model.visible = false;
+    const next = { player: 0, rival: 0 };
+    for (const s of sorties) {
+      const mine = s.side === 'player';
+      const deck = mine ? playerDeck : rivalDeck;
+      const tint = mine ? foam : rival;
+      for (let i = 0; i < 3; i++) {
+        const model = planeFor(s.side, next[s.side]++);
+        const p = aircraftPose(s, i, deck);
+        model.visible = true;
+        model.position.set(p.x, p.y, p.z);
+        model.rotation.set(-p.pitch, p.yaw, p.roll, 'YXZ');
+        model.scale.setScalar(p.scale);
+        model.getObjectByName('propeller').rotation.z = -time * 67;
+        // Short paired streams follow the wingtips through the turn.
+        if (p.scale > 1.2) {
+          for (let k = 0; k < 13; k++) {
+            const q = aircraftPose(s, i, deck, s.age - 0.012 * k);
+            const alpha = (1 - k / 13) * (q.scale - 1);
+            for (const sign of [-1, 1]) {
+              const span = sign * 4.35 * q.scale;
+              put(
+                q.x + span * Math.cos(q.yaw) * Math.cos(q.roll),
+                q.y + span * Math.sin(q.roll),
+                q.z - span * Math.sin(q.yaw) * Math.cos(q.roll),
+                k ? tint : white,
+                alpha * (k ? 0.32 : 0.95),
+                k ? 3.2 : 2.1,
+              );
+            }
+          }
+        }
+        const flash = strikeFlash(s, i);
+        if (flash > 0 && flash < 1) {
+          const x = p.x + 5 * Math.sin(p.yaw),
+            z = p.z + 5 * Math.cos(p.yaw);
+          for (let j = 0; j < 19; j++) {
+            const t = flash - j * 0.021;
+            if (t < 0) break;
+            put(
+              x + (s.to.x - x) * t,
+              p.y + (5 - p.y) * t,
+              z + (s.to.z - z) * t,
+              j < 4 ? white : colorFor(s.side),
+              1 - j / 19,
+              2.65,
+            );
+          }
+        }
+      }
+    }
+  }
 
   function marble(shot, camera) {
     const { from, to, age, duration } = shot;
@@ -276,11 +350,12 @@ export function createDuelFX(THREE, scene) {
     put(x, y, z, color, flash, 27 * scale, 25 * scale, 0.24 + t, 4);
   }
 
-  function update(dt, camera, shots = [], events = []) {
+  function update(dt, camera, shots = [], events = [], sorties = [], playerDeck, rivalDeck) {
     time += dt;
     light.visible = true;
     light.intensity = 0;
     for (const e of events) {
+      if (e.air && e.type === 'fire') continue;
       if (e.type !== 'fire' && e.type !== 'hit' && e.type !== 'miss') continue;
       if (pulses.length >= 10) pulses.shift();
       pulses.push({ type: e.type, side: e.side, x: e.x, z: e.z, age: 0 });
@@ -291,11 +366,20 @@ export function createDuelFX(THREE, scene) {
       if (f.age >= 2.35) pulses.splice(i, 1);
       else pulse(f);
     }
-    for (const shot of shots) marble(shot, camera);
+    for (const shot of shots) if (!shot.air) marble(shot, camera);
+    airWing(sorties, playerDeck, rivalDeck);
     flush();
   }
 
   function clear() {
+    for (const pool of Object.values(hangar)) {
+      pool[0]?.traverse((node) => {
+        node.geometry?.dispose();
+        node.material?.dispose();
+      });
+      for (const model of pool) model.removeFromParent();
+      pool.length = 0;
+    }
     time = pulses.length = light.intensity = 0;
     light.visible = false;
     flush();

@@ -1,3 +1,4 @@
+import { strikeTime, returnTime, updateLaunch } from './carrier-flight.js';
 import { createAutopilot } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { islets, isletSD } from './archipelago.js';
@@ -144,6 +145,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
   const playerDodge = dodger(),
     rivalDodge = dodger();
   const shots = [];
+  const sorties = [];
   let serial = 0,
     rivalCooldown = 2,
     detour = null;
@@ -155,6 +157,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     playerSpec,
     opponentSpec,
     shots,
+    sorties,
     playerHP: 100,
     rivalHP: 100,
     timeLeft: 90,
@@ -163,7 +166,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     result: null,
     get incoming() {
       const orb = shots.find((s) => s.side === 'rival');
-      return orb ? flight - orb.age : null;
+      return orb ? orb.duration - orb.age : null;
     },
     get dodgeLeft() {
       return playerDodge.left;
@@ -179,7 +182,9 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
 
   function pulse(side, beats) {
     const orb = shots.find((s) => s.side === side);
-    return !!orb && beats[(counts[side] - 1) % beats.length] === '1' && flight - orb.age <= 0.32 + epsilon;
+    return (
+      !!orb && beats[(counts[side] - 1) % beats.length] === '1' && orb.duration - orb.age <= 0.32 + epsilon
+    );
   }
 
   function autoInput(boat, dt) {
@@ -211,44 +216,63 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     rivalCooldown = tick(rivalCooldown, dt);
     const events = [];
 
-    // An orb is an animated countdown attached to the other avatar. The
-    // outcome depends only on the dodge state when its animation ends.
+    // After contact, aircraft remain visible but are no longer a threat.
+    for (let i = sorties.length - 1; i >= 0; i--) {
+      const s = sorties[i];
+      if (s.age >= s.duration) s.age += dt;
+      if (s.age >= s.duration + returnTime) sorties.splice(i, 1);
+    }
     for (let i = shots.length - 1; i >= 0; i--) {
       const orb = shots[i];
       const fromPlayer = orb.side === 'player';
       const receiver = fromPlayer ? rival : boat;
       const dodge = fromPlayer ? rivalDodge : playerDodge;
-      orb.age = Math.min(flight, orb.age + dt);
+      orb.age = Math.min(orb.duration, orb.age + dt);
+      if (orb.air) updateLaunch(orb);
       if (!dodge.left) Object.assign(orb.to, position(receiver));
-      if (orb.age + epsilon < flight) continue;
+      if (orb.age + epsilon < orb.duration) continue;
+      orb.age = orb.duration;
       shots.splice(i, 1);
       if (dodge.left) {
-        events.push({ type: 'miss', side: orb.side, ...orb.to });
+        events.push({ type: 'miss', side: orb.side, ...(orb.air && { air: true }), ...orb.to });
       } else {
         const hp = fromPlayer ? 'rivalHP' : 'playerHP';
         duel[hp] = Math.max(0, duel[hp] - orb.damage);
-        events.push({ type: 'hit', side: orb.side, ...orb.to, damage: orb.damage });
+        events.push({
+          type: 'hit',
+          side: orb.side,
+          ...(orb.air && { air: true }),
+          ...orb.to,
+          damage: orb.damage,
+        });
       }
     }
     // Process all contacts in a frame before deciding a simultaneous finish.
     if (!duel.timeLeft || !duel.playerHP || !duel.rivalHP) {
       duel.result = duel.playerHP === duel.rivalHP ? 'draw' : duel.playerHP > duel.rivalHP ? 'win' : 'loss';
-      shots.length = 0;
+      shots.length = sorties.length = 0;
       return events;
     }
 
     function launch(side, from, to) {
       counts[side]++;
-      shots.push({
+      const air = (side === 'player' ? playerSpec : opponentSpec).type === 'CV';
+      const attack = {
         id: ++serial,
         side,
         from: position(from),
         to: position(to),
         age: 0,
-        duration: flight,
+        duration: air ? strikeTime : flight,
         damage: from.speed >= 8 ? 8 : 5,
-      });
-      events.push({ type: 'fire', side, ...position(from) });
+      };
+      if (air) {
+        Object.assign(attack, { air: true, home: from, runway: [] });
+        updateLaunch(attack);
+        sorties.push(attack);
+      }
+      shots.push(attack);
+      events.push({ type: 'fire', side, ...(air && { air: true }), ...position(from) });
     }
     if (!duel.cooldown && (pressed || auto)) {
       launch('player', boat, rival);

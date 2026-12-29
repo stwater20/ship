@@ -125,6 +125,10 @@ function updateFeature() {
   $('owned').innerHTML = `<b>${owned.size}</b> / ${SHIPS.length}`;
   $('auto').setAttribute('aria-checked', auto);
   const battle = mode === 'battle';
+  const cv = s.type === 'CV';
+  document.querySelector('[data-mode="battle"]').innerHTML = cv
+    ? icon('plane') + '航母對戰'
+    : icon('duel') + '艦砲對戰';
   document
     .querySelectorAll('[data-mode]')
     .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
@@ -135,11 +139,13 @@ function updateFeature() {
       : routesList[route].name;
   $('routes').title = battle ? '選擇關卡與電腦對手' : mode === 'story' ? '查看艦歷航程' : '選擇臺灣航線';
   $('autoLabel').textContent = $('autoLabelSea').textContent = battle ? '自動戰鬥' : '自動航行';
-  $('auto').title = battle ? '自動操艦、閃避與開砲' : '自動前往每一個航點';
+  $('auto').title = battle ? (cv ? '自動操艦、閃避與派機' : '自動操艦、閃避與開砲') : '自動前往每一個航點';
   $('startBtn').innerHTML = unlocked(s)
-    ? icon(battle ? 'duel' : 'wheel') + `<span>${battle ? '開始對戰' : '出航'}</span>` + icon('right')
+    ? icon(battle ? (cv ? 'plane' : 'duel') : 'wheel') +
+      `<span>${battle ? (cv ? '航母出擊' : '開始對戰') : '出航'}</span>` +
+      icon('right')
     : s.type === 'CV'
-      ? icon('plane') + '免費試飛'
+      ? icon('plane') + (battle ? '免費體驗' : '免費試飛')
       : icon('tree') + '研發艦艇';
   document
     .querySelectorAll('#cards button')
@@ -251,7 +257,7 @@ dialog.addEventListener('click', (e) => {
 function tree() {
   open(
     '日本科技樹',
-    `<p class="lead">艦砲對戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
+    `<p class="lead">海戰每場獲得 80–200 研發點。觀光或艦歷每個航點獲得 ${legReward} 點，完航再得 ${finishReward} 點。</p>
     <div class="tree">${Object.entries(TYPES)
       .map(
         ([key, t]) =>
@@ -396,8 +402,8 @@ function detail(s, back = null) {
 }
 function stages() {
   open(
-    '艦砲對戰 · 選擇關卡',
-    `<p class="lead">和電腦進行 90 秒的艦砲演習。雙方各有 100 點耐久，對手耐久歸零或時間到時領先就能獲勝。開啟自動戰鬥，由電腦代為操艦、開砲與閃避。</p>
+    '海戰 · 選擇關卡',
+    `<p class="lead">和電腦進行 90 秒的海戰演習。雙方各有 100 點耐久，對手耐久歸零或時間到時領先就能獲勝。開啟自動戰鬥，由電腦代為操艦、開砲或派機，並閃避來襲的攻擊。</p>
     <div class="routeList stages">${STAGES.map(
       (stage, i) => `
     <button data-stage="${i}" aria-pressed="${stageIndex === i}">
@@ -458,8 +464,8 @@ function settings() {
     <label>海面畫質<select id="quality"><option value="high">高畫質</option><option value="low">省電</option></select></label>
     <label>母港動畫<button id="ambient">${animateHarbor ? '已開啟' : '已關閉'}</button></label>
     <label>音效<button id="audio">${muted ? '已關閉' : '已開啟'}</button></label>
-    <h3>艦砲對戰</h3>
-    <p>90 秒內讓對方耐久歸零，或在時間到時保有更多耐久。按 F 開砲，冷卻 3.6 秒。出現閃避提示時按一下 Shift。自動戰鬥會操艦與開砲，隨時可接手。航速達 15.6 節時，扣除的耐久由 5 提升為 8。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
+    <h3>艦砲與航母對戰</h3>
+    <p>90 秒內讓對方耐久歸零，或在時間到時保有更多耐久。按 F 開砲，使用航母則按 F 派出三架艦載機，攻擊後機隊會自動返航。兩種攻擊的冷卻時間都是 3.6 秒。出現閃避提示時按一下 Shift。自動戰鬥會操艦並依艦種開砲或派機，隨時可接手。航速達 15.6 節時，扣除的耐久由 5 提升為 8。每場勝利獲 200 點、平手 120 點、落敗 80 點。</p>
     <h3>航母試飛</h3>
     <p>每趟可借用一艘航母試飛 3 分鐘，完成後可以再玩。W / S 控制升降，A / D 轉向，G 切換自動飛行。已入列的航母也可不限時間自由飛行。</p>
     <h3>車鐘與航速</h3>
@@ -471,7 +477,7 @@ function settings() {
       ['X', '停車'],
       ['A / D', '左、右轉舵'],
       ['Shift', '加速／閃避'],
-      ['F / 空白鍵', '開砲／煙火／重新起飛'],
+      ['F / 空白鍵', '開砲或派機／煙火／重新起飛'],
       ['G', '切換自動航行'],
       ['C', '切換視角'],
       ['H', '汽笛'],
@@ -571,12 +577,12 @@ function chooseCarrier(preferred) {
   const selected = preferred.type === 'CV' ? preferred : BY_ID.akagi;
   const ships = SHIPS.filter((s) => s.type === 'CV');
   open(
-    '航母試飛',
-    `<p class="lead">選一艘航空母艦，從甲板起飛，穿越群島上空的光環。未研發也能試飛 3 分鐘，可重玩。</p>
+    '航母體驗',
+    `<p class="lead">選一艘航空母艦，從甲板起飛，穿越群島上空的光環。未研發也能試飛 3 分鐘，或試玩一場航母對戰。對戰時操控母艦，按 F 或點「派機」讓三架艦載機起飛、攻擊並返航。</p>
  <div class="hangar">${ships.map((s) => `<button data-cv="${s.id}" aria-pressed="${s === selected}"><img src="${s.art}" alt=""><strong>${s.name}</strong><small>${unlocked(s) ? '已入列' : '免費試飛'}</small></button>`).join('')}</div>
  <div class="flyHelp">${icon('plane')} 自動滑跑起飛 · W / S 升降 · A / D 轉向 · G 自動飛行</div>
  <div class="dialogActions">
- <button id="unlimited" class="outline">${unlocked(selected) ? '自由飛行' : '試玩一場海戰'}</button>
+ <button id="unlimited" class="outline">${unlocked(selected) ? '自由飛行' : '試玩航母對戰'}</button>
  <button id="flyNow" class="primary">${selected.name} · 試飛 3 分鐘</button>
  </div>`,
   );
@@ -586,7 +592,7 @@ function chooseCarrier(preferred) {
     if (!btn) return;
     chosen = BY_ID[btn.dataset.cv];
     panel.querySelectorAll('[data-cv]').forEach((b) => b.setAttribute('aria-pressed', b === btn));
-    $('unlimited').textContent = unlocked(chosen) ? '自由飛行' : '試玩一場海戰';
+    $('unlimited').textContent = unlocked(chosen) ? '自由飛行' : '試玩航母對戰';
     $('flyNow').textContent = chosen.name + ' · 試飛 3 分鐘';
   };
   $('flyNow').onclick = () => {
@@ -628,7 +634,7 @@ async function sail({ carrier, flight = false, limited = false } = {}) {
     voyage = flight
       ? { flight: true, limited, name: limited ? '限時試飛' : '自由飛行', start: 0 }
       : battle
-        ? { battle: true, name: '艦砲對戰', start: 0 }
+        ? { battle: true, name: s.type === 'CV' ? '航母對戰' : '艦砲對戰', start: 0 }
         : mode === 'story'
           ? CHRONICLE
           : routesList[route],
