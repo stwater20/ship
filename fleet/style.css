@@ -1,3 +1,8 @@
+@font-face {
+  font-family: Cubic;
+  src: url('../fonts/Cubic_11.woff2') format('woff2');
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   --deep: #071929;
@@ -99,7 +104,8 @@ h2,
 .line strong,
 .portrait h2 {
   font:
-    900 27px/1.22 'Songti TC',
+    400 27px/1.22 Cubic,
+    'Songti TC',
     'Noto Serif TC',
     serif;
   letter-spacing: 0.07em;
@@ -193,23 +199,88 @@ nav button.on,
   font: 700 17px system-ui;
   color: var(--gold);
 }
+
 .harbor {
   position: relative;
   isolation: isolate;
-  background:
-    linear-gradient(90deg, #05182dc9, transparent 65%),
-    linear-gradient(transparent 64%, #071929),
-    url(port.webp) center 47% / cover;
-  min-height: clamp(350px, 52svh, 675px);
   display: flex;
+  min-height: clamp(405px, 36.8vw, 650px);
+}
+.berth {
+  position: absolute;
+  inset: 0;
+  background: #0c2c3c url(bay.webp) 50% 0 / cover;
+  overflow: hidden;
+}
+.berth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #071929 0%, #07192933 13%, transparent 33%),
+    radial-gradient(ellipse 48% 79% at 9% 60%, #04182ecf 0%, #05152b78 56%, transparent 87%);
+}
+.scenery {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pier {
+  position: absolute;
+  bottom: 2%;
+  right: 0;
+  width: clamp(160px, 20vw, 360px);
+  image-rendering: pixelated;
+}
+.berth-controls {
+  position: absolute;
+  display: flex;
+  z-index: 2;
+  left: 61.6%;
+  transform: translateX(-50%);
+  bottom: 8%;
+  align-items: center;
+  border-radius: 30px;
+  border: 1px solid #c7e8f951;
+  background: #06172dc9;
+  box-shadow:
+    0 4px 14px #02192a6b,
+    inset 0 1px 0 #ffffff17;
+  backdrop-filter: blur(14px);
+}
+.berth-controls button {
+  font-size: 14px;
+  min-width: 39px;
+  min-height: 39px;
+  border-radius: 25px;
+  white-space: nowrap;
+}
+.berth-controls button:hover {
+  background: #fff1;
+}
+#vessel {
+  color: var(--gold);
+  padding-inline: 9px;
 }
 .harbor .frame {
   margin: auto;
+  pointer-events: none;
+  position: relative;
 }
 .hero {
-  padding: 6% 0 7%;
-  text-shadow: 0 3px 16px #061628d9;
+  padding: 9% 0 5%;
+  text-shadow:
+    0 2px 4px #001325,
+    0 4px 22px #001324;
 }
+.hero .go {
+  pointer-events: auto;
+}
+
 .eyebrow {
   display: flex;
   align-items: center;
@@ -225,7 +296,12 @@ nav button.on,
   background: currentColor;
 }
 .hero h2 {
-  font-size: clamp(48px, 5vw, 82px);
+  font-size: clamp(45px, 4.95vw, 76px);
+  color: #fff3cd;
+  text-shadow:
+    0 0.07em 0 #8b582e,
+    0 0.12em 0 #142335,
+    0 0.14em 16px #0009;
   letter-spacing: 0.12em;
   margin: 12px 0;
 }
@@ -266,7 +342,7 @@ nav button.on,
   margin-left: 23px;
 }
 .dock {
-  margin-top: -24px;
+  margin-top: 4px;
   position: relative;
   z-index: 1;
 }
@@ -319,17 +395,26 @@ nav button.on,
 .slots button:hover {
   border-color: #ffd581be;
 }
-.shipcard img {
+
+.art canvas,
+.missions canvas,
+.duel canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.art canvas {
   width: 100%;
-  aspect-ratio: 2.18;
-  object-fit: cover;
-  transition: transform 0.45s;
+  transition: transform 0.4s ease;
+}
+.art::after {
+  opacity: 0.65;
 }
 @media (hover: hover) {
-  .shipcard:hover img {
-    transform: scale(1.055);
+  .shipcard:hover canvas {
+    transform: scale(1.06);
   }
 }
+
 .art,
 .portrait {
   position: relative;
@@ -401,7 +486,7 @@ nav button.on,
   color: #b3cfe5;
   font-weight: 500;
 }
-.unowned img {
+.unowned canvas {
   filter: grayscale(0.67) brightness(0.72);
 }
 footer {
@@ -452,15 +537,16 @@ footer a {
   border: 1px solid #efcc8a;
   color: var(--gold);
 }
-.missions img {
+.missions canvas {
   width: 33%;
-  object-fit: cover;
-  min-height: 103px;
-  align-self: stretch;
+  object-fit: contain;
+  margin: 7px 0 7px 7px;
+  border-radius: 9px;
 }
 .missions span {
   display: grid;
   gap: 3px;
+  padding-block: 8px;
   font-size: 18px;
   margin: 0 auto 0 8px;
 }
@@ -593,15 +679,15 @@ dialog.wide {
 #toast:empty {
   display: none;
 }
+
 .board {
   position: relative;
   overflow: hidden;
   border: var(--rule);
   border-radius: 22px;
-  background:
-    linear-gradient(#03122a95, transparent 39%, #00183188),
-    url(../defense/art/ocean.webp) center/cover;
+  background: var(--glass);
 }
+
 .meters,
 .orders {
   display: grid;
@@ -627,50 +713,91 @@ dialog.wide {
 .meters > div + div i {
   background: #ff9874;
 }
+
 .duel {
   position: relative;
-  height: clamp(290px, 41svh, 570px);
+  overflow: hidden;
+  height: clamp(306px, 42svh, 570px);
+  isolation: isolate;
+  container-type: size;
 }
 .unit,
 .rival {
   position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  text-shadow: 0 2px 6px #00132b;
-  background: linear-gradient(90deg, #041b31bd, #041b3188);
-  border: var(--rule);
-  border-radius: 12px;
+  width: min(22%, 41cqh);
+  transform: translate(-50%, -66%);
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px #06153255);
 }
-.unit {
-  left: calc(3% + var(--i) * 2%);
-  top: calc(var(--i) * 24%);
-  height: 21%;
-  padding-right: 14px;
+.unit canvas,
+.rival canvas,
+.reinforce canvas {
+  width: 100%;
+  animation: float 3s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -1.4s);
 }
-.unit img,
-.rival img {
-  height: 100%;
-  width: auto;
-  aspect-ratio: 1.95;
-  object-fit: cover;
-  border-radius: 11px;
+@keyframes float {
+  0% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: translateY(2px);
+  }
 }
-.unit small {
-  color: #d7e9fa;
+.vessel-0 {
+  left: 37%;
+  top: 43%;
+}
+.vessel-1 {
+  left: 14%;
+  top: 49%;
+}
+.vessel-2 {
+  left: 41%;
+  top: 78%;
+}
+.vessel-3 {
+  left: 18%;
+  top: 85%;
 }
 .rival {
-  right: 6%;
-  top: 27%;
-  flex-direction: column;
-  width: 21%;
-  padding-bottom: 8px;
+  top: 60%;
+  left: 80%;
+  width: min(32%, 61cqh);
 }
-.rival img {
-  width: 100%;
-  height: auto;
+.unit span,
+.rival span {
+  position: absolute;
+  left: 50%;
+  top: 81%;
+  transform: translateX(-50%);
+  border: 1px solid #a7e0ff55;
+  padding: 1px 12px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 3px #0007;
+  white-space: nowrap;
+  background: #102939d9;
+  border-radius: 18px;
 }
+.unit small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rival span {
+  background: #621f2ec7;
+  border-color: #ffcb9966;
+}
+.vessel-0 span {
+  color: #ffe1a0;
+  border-color: #efc97699;
+}
+
 .broadcast {
   text-align: center;
   padding: 12px;
@@ -705,10 +832,7 @@ dialog.wide {
   opacity: 0;
   pointer-events: none;
 }
-.wing {
-  width: clamp(28px, 4vw, 62px);
-  filter: drop-shadow(0 8px 4px #001528a1);
-}
+
 .shell {
   height: 3px;
   width: 25px;
@@ -723,8 +847,7 @@ dialog.wide {
   nav button {
     padding: 9px;
   }
-  nav svg,
-  .unit small {
+  nav svg {
     display: none;
   }
   .logo img {
@@ -774,34 +897,83 @@ dialog.wide {
   .tools b {
     font-size: 14px;
   }
+
   .harbor {
-    min-height: 320px;
-    background-position: 57% center;
+    display: block;
+    min-height: 0;
+    background: #071929;
+  }
+  .berth {
+    position: relative;
+    height: clamp(250px, 59vw, 360px);
+    background-position: 64% 0;
+  }
+  .berth::after {
+    background: linear-gradient(transparent 84%, #071929 100%);
+  }
+  .berth-controls {
+    bottom: 6%;
+    left: 5%;
+    transform: none;
+  }
+  .berth-controls button {
+    min-width: 34px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  #vessel {
+    padding-inline: 3px;
+  }
+  .pier {
+    width: clamp(105px, 33vw, 170px);
+    bottom: 3%;
+  }
+  .harbor .frame {
+    width: 100%;
+    padding-inline: 3%;
   }
   .hero {
-    padding-top: 110px;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    padding: 7px 0 20px;
   }
   .hero h2 {
     font-size: 36px;
+    letter-spacing: 0.055em;
+    margin: 5px 0 9px;
   }
   .hero p {
     font-size: 13px;
+    grid-column: 1/-1;
   }
   .eyebrow {
     font-size: 11px;
+    gap: 7px;
+  }
+  .eyebrow i {
+    width: 15px;
   }
   .hero .go {
-    padding: 10px 15px;
-    font-size: 16px;
-    margin-top: 14px;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    justify-self: end;
+    padding: 11px 13px;
+    font-size: 15px;
+    margin: 0;
+    gap: 6px;
     border-radius: 12px;
   }
+  .hero .go svg:first-child {
+    width: 20px;
+  }
   .hero .go svg:last-child {
-    margin-left: 12px;
+    display: none;
   }
   .dock {
-    margin-top: 0;
+    margin-top: 4px;
   }
+
   .row h2 {
     font-size: 21px;
   }
@@ -889,19 +1061,40 @@ dialog.wide {
     font-size: 12px;
     gap: 8%;
   }
-  .unit {
-    font-size: 13px;
-    gap: 5px;
-    padding-right: 6px;
-    height: 16%;
-  }
-  .unit img {
-    width: 17vw;
-  }
+
+  .unit,
   .rival {
-    width: 26%;
     font-size: 12px;
   }
+  .unit {
+    width: 35%;
+  }
+  .vessel-0 {
+    left: 46%;
+    top: 38%;
+  }
+  .vessel-1 {
+    left: 19%;
+    top: 53%;
+  }
+  .vessel-2 {
+    left: 47%;
+    top: 70%;
+  }
+  .vessel-3 {
+    left: 20%;
+    top: 85%;
+  }
+  .rival {
+    width: 34%;
+    left: 82%;
+    top: 53%;
+  }
+  .rival span,
+  .unit span {
+    padding: 1px 7px;
+  }
+
   .broadcast {
     font-size: 13px;
   }
@@ -920,7 +1113,7 @@ dialog.wide {
     font-size: 13px;
   }
   .duel {
-    height: clamp(225px, 37svh, 420px);
+    height: clamp(273px, 37svh, 420px);
   }
   .row {
     gap: 5px;
@@ -929,6 +1122,7 @@ dialog.wide {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 .support {
@@ -950,23 +1144,21 @@ dialog.wide {
 .support .muted {
   margin-left: auto;
 }
+
 .reinforce {
   position: absolute;
-  bottom: 8%;
-  right: 19%;
-  width: 19%;
-  border-radius: 9px;
-  border: 1px solid var(--gold);
+  bottom: 2%;
+  right: 20%;
+  width: min(21%, 40cqh);
   opacity: 0;
-  box-shadow: 0 0 14px #ffcc6677;
+  filter: drop-shadow(0 0 9px #ffca6faa);
 }
+
 .hostile {
   background: linear-gradient(90deg, transparent, #ff9966);
   box-shadow: 0 0 10px #ff6043;
 }
-.wing {
-  filter: brightness(1.65) drop-shadow(0 1px 3px #9ce3ffc2) drop-shadow(0 6px 3px #001528a1);
-}
+
 @media (max-width: 450px) {
   .line,
   .caption {
@@ -987,5 +1179,203 @@ dialog.wide {
   }
   .support .muted {
     font-size: 12px;
+  }
+}
+
+@media (max-width: 500px) {
+  .hero h2 {
+    font-size: clamp(29px, 8.8vw, 36px);
+  }
+  .hero .go {
+    letter-spacing: 0.035em;
+  }
+  .legend svg {
+    width: 23px;
+    height: 14px;
+  }
+  .art em {
+    font-size: 10px;
+    left: 7px;
+    top: 5px;
+    padding: 2px 7px;
+  }
+}
+@media (max-width: 375px) {
+  .filters {
+    gap: 2px;
+  }
+  .filters button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .hero p {
+    font-size: 12px;
+  }
+}
+.impact {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  width: clamp(40px, 7cqw, 94px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fffef0 7%, #ffed96 19%, #ffa431 31%, #f5662480 53%, transparent 71%);
+  clip-path: polygon(
+    50% 0,
+    56% 24%,
+    71% 9%,
+    67% 35%,
+    96% 28%,
+    76% 46%,
+    100% 53%,
+    72% 60%,
+    91% 86%,
+    61% 71%,
+    59% 100%,
+    45% 72%,
+    26% 94%,
+    30% 73%,
+    0 79%,
+    24% 56%,
+    1% 47%,
+    27% 40%,
+    11% 13%,
+    44% 28%
+  );
+  mix-blend-mode: screen;
+}
+.duel .wing {
+  width: clamp(25px, 4cqw, 51px);
+  filter: drop-shadow(0 1px 2px #e5c081aa) drop-shadow(0 7px 2px #00142290);
+}
+.logo h1,
+.logo small {
+  white-space: nowrap;
+}
+@media (min-width: 731px) and (max-width: 940px) {
+  .hero p {
+    font-size: 14px;
+    max-width: 32%;
+    line-height: 1.75;
+    text-wrap: balance;
+  }
+  .hero p span {
+    display: none;
+  }
+
+  .hero .go {
+    margin-top: 18px;
+  }
+  .line strong {
+    font-size: 20px;
+  }
+  .caption {
+    font-size: 11px;
+  }
+}
+@media (max-width: 410px) {
+  .missions button {
+    gap: 5px;
+    padding-right: 6px;
+  }
+  .missions span {
+    margin-left: 3px;
+    font-size: 14px;
+  }
+  .missions small {
+    font-size: 12px;
+  }
+  .logo {
+    gap: 4px;
+  }
+  .logo img {
+    width: 35px;
+  }
+  .logo h1 {
+    font-size: 18px;
+  }
+  .logo small {
+    font-size: 7px;
+  }
+  .tools,
+  .tools > span {
+    gap: 5px;
+  }
+  .tools > span {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .tools button {
+    width: 33px;
+    height: 33px;
+  }
+  .row h2 {
+    font-size: 18px;
+  }
+  .row .tally {
+    white-space: nowrap;
+  }
+  .line b {
+    font-size: 11px;
+  }
+}
+@media (max-width: 730px) and (max-height: 740px) {
+  .frame.exercise {
+    margin-block: 10px;
+  }
+  .exercise .row {
+    margin-block: 6px;
+  }
+  .exercise h2 {
+    font-size: clamp(14px, 4.1vw, 20px);
+    letter-spacing: 0;
+  }
+  .exercise .muted,
+  .exercise .tally {
+    font-size: 11px;
+  }
+  .exercise .meters,
+  .broadcast {
+    padding: 9px;
+  }
+  .exercise .duel {
+    height: clamp(210px, 37svh, 264px);
+  }
+  .exercise .orders button {
+    padding-block: 9px;
+  }
+  .exercise .unit span,
+  .exercise .rival span {
+    font-size: 11px;
+  }
+  .exercise .vessel-3 {
+    top: 82%;
+  }
+}
+@media (max-width: 355px) {
+  .tools .ingot {
+    display: none;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters button {
+    padding-inline: 4px;
+  }
+  .cards .caption {
+    font-size: 10px;
+    white-space: normal;
+  }
+  .caption svg {
+    display: none;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .line strong {
+    font-size: 18px;
+  }
+  .line b {
+    gap: 2px;
   }
 }
