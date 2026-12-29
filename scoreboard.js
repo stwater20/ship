@@ -1,3 +1,4 @@
+import { escortHUD, escortSummary } from './escort-hud.js';
 import { SKILLS } from './duel.js';
 import { trials } from './battle-records.js';
 import { icon } from './icons.js';
@@ -35,6 +36,10 @@ function reload(id, left, total, done) {
 }
 const threats = Object.fromEntries(Object.values(SKILLS).map((s) => [s.id, s.name]));
 export function updateDuelHUD(m, touch, boat) {
+  if (m.escort) {
+    escortHUD(m, boat);
+    if ($('rivalSide').querySelector('span').dataset.ship !== m.opponentSpec.id) showPoints(m);
+  }
   const sec = Math.ceil(m.timeLeft);
   label($('battleTime').querySelector('b'), Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
   const attack = m.incomingShot;
@@ -99,9 +104,12 @@ export function updateDuelHUD(m, touch, boat) {
   reload('skill', m.skillCooldown, m.skillMax, m.result);
 }
 export function stageSummary({ stage, ship, opponent, stageIndex }, match) {
+  if (match.escort) return escortSummary(match);
   return `${stage.name} · ${stage.date}\n${stage.intro}\n\n本關目標　${trials[stageIndex].goal}\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n${match.skill.name}（E）　${match.skill.desc}\n${ship.type === 'CV' ? '加速至約 16 節可提高機隊傷害。' : '約 16 節可加 3 點傷害，敵艦在左右舷 60° 至 120° 可再加 2 點。'}\n命中前 0.2 秒閃避，接著 4 秒內反擊可加 3 點傷害。\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
 }
 export function battleGuide(auto, touch, match) {
+  if (match?.escort)
+    return touch ? '點敵艦標記鎖定 · 僚艦可切換防守' : '兩艦存活 75 秒　·　R 切換目標　·　V 集火或防守';
   const attack = match?.playerSpec?.type === 'CV' ? '派機' : '開砲';
   if (auto) return touch ? '自動戰鬥中 · 拖曳船舵接手' : '自動戰鬥中　·　按 G 或 WASD 接手';
   return touch
@@ -110,6 +118,18 @@ export function battleGuide(auto, touch, match) {
 }
 const banners = new WeakMap();
 export function hitNotice(e, toast, match) {
+  if (match?.escort) {
+    if (e.lost) return;
+    if (e.sunk && e.targetId?.startsWith('enemy')) {
+      const lost = match.enemies[Number(e.targetId.slice(-1))];
+      return toast('擊沉 ' + lost.spec.name, '', 'cyan', 1350);
+    }
+    if (e.sourceId === 'ally') return;
+    if (e.targetId === 'ally') {
+      if (e.type === 'hit') toast(match.ally.spec.name + '  −' + e.damage, '', 'hot', 780);
+      return;
+    }
+  }
   const mine = e.side === 'player';
   if (e.type === 'fire' && e.special && mine && banners.get(match) !== match.stats.skills) {
     banners.set(match, match.stats.skills);

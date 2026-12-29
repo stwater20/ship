@@ -1,4 +1,7 @@
 const shapes = {
+  formation: '<path d="M12 2l4 12-4-2-4 2 4-12ZM5 10l3 11-3-2-4 2 4-11Zm14 0 4 11-4-2-3 2 3-11Z"/>',
+  shield: '<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/>',
+  reticle: '<circle cx="12" cy="12" r="8"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/><circle cx="12" cy="12" r="1"/>',
   torpedo: '<path d="M12 2l2 4v8l1 3-3-1-3 1 1-3V6zM12 19v3M6 8 3 5l-1 4 4 8m0 2 1 2M18 8l3-3 1 4-4 8m0 2-1 2"/>',
   rapid: '<path d="M3 6h11l-2-2m2 2-2 2M6 12h15l-2-2m2 2-2 2M3 18h11l-2-2m2 2-2 2"/>',
   heavy: '<path d="M2 21v-5l3-3h9l4 4v4H2zm4-8L16 3l2 2-8 8m3 0 7-7 2 2-7 7M5 17h7"/>',

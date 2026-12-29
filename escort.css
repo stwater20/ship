@@ -1,0 +1,741 @@
+/* Formation planning in the harbour */
+#port #playModes button {
+  padding-inline: 3px;
+  white-space: nowrap;
+  gap: 4px;
+}
+#port #playModes [data-mode='escort']:not([aria-pressed='true']) {
+  color: #90431f;
+}
+@media (max-width: 1220px) and (min-width: 781px), (max-width: 385px) {
+  #port #playModes button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  #port #playModes .icon {
+    width: 15px;
+  }
+}
+@media (max-width: 360px) {
+  #port #playModes .icon {
+    display: none;
+  }
+}
+dialog.opDialog {
+  width: min(770px, 95vw);
+}
+#window.opDialog #panel {
+  padding: 20px 24px 22px;
+  color: #102e48;
+}
+.opLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.opTabs,
+.opFooter,
+.opHeading,
+.opHeading b,
+.opRole,
+.opRoster,
+.opRoster span,
+.opScore,
+.opScore section div {
+  display: flex;
+  align-items: center;
+}
+.opTabs {
+  background: #bacdd768;
+  box-shadow: inset 0 1px 3px #163d5e23;
+  border: 1px solid #fff8;
+  border-radius: 100px;
+  padding: 4px;
+  gap: 3px;
+}
+.opTabs button {
+  flex: 1;
+  border-radius: 99px;
+  min-height: 37px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #46637d;
+}
+.opTabs button[aria-pressed='true'] {
+  background: white;
+  color: #11476c;
+  box-shadow: 0 2px 8px #0e34402b;
+}
+.opTabs button:hover {
+  color: #0a6fab;
+}
+.opPanorama {
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  color: white;
+  background: #1c3950;
+  aspect-ratio: 4.55;
+}
+.opPanorama:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #091d34e8, #11233980 30%, transparent 56%),
+    url('art/escort.webp') 50% var(--op-y) / 100% auto no-repeat;
+}
+.opPanorama.op0 {
+  --op-y: 3%;
+}
+.opPanorama.op1 {
+  --op-y: 36%;
+}
+.opPanorama.op2 {
+  --op-y: 66.3%;
+}
+.opPanorama.op3 {
+  --op-y: 98%;
+}
+.opPanorama > div {
+  display: grid;
+  gap: 4px;
+  text-shadow: 0 1px 7px #0a2949;
+}
+#panel .opPanorama small {
+  color: #ffdf9a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.opPanorama strong {
+  font:
+    800 35px/1.4 'Songti TC',
+    'Noto Serif TC',
+    serif;
+  letter-spacing: 0.075em;
+}
+.opPanorama div span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.opPanorama .trialStars {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+#panel .opStory,
+#panel .opRole,
+.opRules {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #37526a;
+  margin: 0;
+}
+.opHeading,
+.opFooter {
+  justify-content: space-between;
+  gap: 8px;
+}
+.opHeading b {
+  gap: 8px;
+  font-size: 18px;
+}
+.opHeading span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #335b7b;
+}
+.opRoster {
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 4px 4px 6px;
+  margin: -4px;
+}
+.opRoster button {
+  display: block;
+  flex: 0 0 calc((100% - 40px) / 5);
+  overflow: hidden;
+  position: relative;
+  min-width: 105px;
+  border-radius: 14px;
+  border: 1px solid white;
+  background: #fffb;
+  box-shadow: 0 2px 4px #12293e15;
+}
+.opRoster button:hover {
+  box-shadow: 0 0 0 2px #68abc6;
+}
+.opRoster img {
+  width: 100%;
+  aspect-ratio: 1.9;
+  object-fit: cover;
+  display: block;
+}
+.opRoster button .icon {
+  display: none;
+}
+.opRoster button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #1d87c0;
+  background: white;
+}
+.opRoster button[aria-pressed='true'] .icon {
+  position: absolute;
+  display: block;
+  background: #006da6;
+  border-radius: 100px;
+  width: 21px;
+  height: 21px;
+  top: 5px;
+  right: 5px;
+  color: white;
+  border: 1px solid #fff9;
+  padding: 2px;
+}
+.opRoster span {
+  justify-content: space-between;
+  font-size: 16px;
+  padding: 7px 9px;
+}
+#panel .opRoster small {
+  font: 500 12px var(--ui);
+  color: #465b73;
+}
+#panel .opRole {
+  gap: 6px;
+  color: #175882;
+  font-weight: 550;
+}
+.opRules {
+  padding: 10px 15px;
+  border-radius: 14px;
+  border: 1px solid #fffc;
+  background: #d6e5f160;
+}
+.opFooter {
+  padding-top: 2px;
+}
+.opFooter .auto {
+  gap: 9px;
+  font-size: 15px;
+}
+.opFooter .primary {
+  height: 48px;
+  padding-inline: 24px;
+}
+.opScore {
+  gap: 24px;
+}
+.opScore section {
+  flex: 1;
+  min-width: 0;
+}
+.opScore section strong {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #506b80;
+}
+.opScore section div {
+  gap: 12px;
+  margin-top: 7px;
+  font-size: 15px;
+}
+.opScore i {
+  height: 6px;
+  flex: 1;
+  border-radius: 5px;
+  background: #d7e3ed;
+  overflow: hidden;
+}
+.opScore em {
+  display: block;
+  height: 100%;
+  background: #159c9e;
+}
+.opScore section + section em {
+  background: #d4534c;
+}
+.opScore span {
+  min-width: 2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#panel .opLayout.report :is(.goals, .bonus, .dialogActions) {
+  margin-block: 0;
+}
+@media (max-width: 620px) {
+  #window.opDialog #panel {
+    padding: 14px;
+  }
+  .opTabs button {
+    font-size: 13px;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .opLayout {
+    gap: 10px;
+  }
+  .opPanorama {
+    padding: 0 12px;
+    aspect-ratio: 2.85;
+  }
+  .opPanorama:before {
+    background-size:
+      auto,
+      auto 455%;
+    background-position:
+      0,
+      50% var(--op-y);
+  }
+  .opPanorama.op0 {
+    --op-y: 2.9%;
+  }
+  .opPanorama.op1 {
+    --op-y: 35.9%;
+  }
+  .opPanorama.op2 {
+    --op-y: 66.4%;
+  }
+  .opPanorama.op3 {
+    --op-y: 98%;
+  }
+  .opPanorama .trialStars {
+    top: 8px;
+    right: 8px;
+  }
+  .opPanorama strong {
+    font-size: 24px;
+  }
+  #panel .opPanorama small,
+  .opPanorama div span {
+    font-size: 12px;
+  }
+  #panel .opRole,
+  #panel .opStory,
+  .opRules,
+  .opHeading span {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .opHeading b {
+    font-size: 16px;
+  }
+  .opRoster {
+    gap: 8px;
+  }
+  .opRoster button {
+    min-width: 98px;
+  }
+  .opRoster span {
+    font-size: 14px;
+    padding: 5px;
+  }
+  .opFooter {
+    position: sticky;
+    bottom: -14px;
+    z-index: 2;
+    margin: 0 -14px;
+    padding: 10px 14px;
+    background: #eff6ffef;
+    border-top: 1px solid white;
+  }
+  .opFooter .primary {
+    height: 44px;
+    padding-inline: 14px;
+    font-size: 15px;
+  }
+  .opScore {
+    gap: 14px;
+  }
+  .opScore section div {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .opRules {
+    padding: 8px 11px;
+  }
+}
+/* Fleet orders and projected vessel tags */
+#hud:not(.escort) .escortOnly,
+#hud.escort #opponentMark {
+  display: none;
+}
+#escortStrip,
+#escortCommands {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#escortStrip,
+#escortCommands button,
+#escortMarks > * {
+  color: white;
+  background: var(--glassSea);
+  border: 1px solid #e6fcff60;
+  box-shadow:
+    0 4px 18px #001c323b,
+    inset 0 1px 1px #fff3;
+  backdrop-filter: blur(18px) saturate(142%);
+  -webkit-backdrop-filter: blur(18px) saturate(142%);
+}
+#escortStrip {
+  top: calc(var(--edge) + 76px);
+  padding: 6px 15px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#escortStrip b,
+#escortStrip .icon {
+  color: var(--aqua);
+}
+#escortStrip.warning {
+  background: linear-gradient(125deg, #aa4534e5, #581c27ef);
+  border-color: #ffb789;
+}
+#escortStrip.warning b,
+#escortStrip.warning .icon {
+  color: #ffdda1;
+}
+#escortStrip span {
+  padding-left: 10px;
+  border-left: 1px solid #fff4;
+}
+#hud.escort #toast,
+#hud.escort #guide {
+  top: calc(var(--edge) + 117px);
+  z-index: 1;
+}
+#hud.escort #maneuver {
+  bottom: calc(var(--edge) + 85px);
+}
+#hud.escort:has(#incoming:not([hidden])) #maneuver {
+  display: none;
+}
+#escortCommands {
+  bottom: calc(var(--edge) + 4px);
+  z-index: 2;
+}
+#escortCommands button {
+  border-radius: 19px;
+  height: 55px;
+  gap: 7px;
+  padding: 0 11px;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 132px;
+}
+#escortCommands button:hover {
+  border-color: white;
+  color: white;
+}
+#escortCommands button:disabled {
+  color: #b3c0ce;
+  cursor: default;
+}
+#escortCommands .icon {
+  color: var(--rose);
+  width: 20px;
+  height: 20px;
+}
+#escortOrder .icon {
+  color: var(--aqua);
+}
+#escortCommands #escortOrder[aria-pressed='true'] {
+  background: linear-gradient(120deg, #0c777bdc, #164164e8);
+  border-color: var(--aqua);
+}
+#escortCommands kbd {
+  border: 1px solid #fff6;
+  background: #fff1;
+  border-radius: 5px;
+  color: white;
+  padding: 1px 5px;
+  font: 600 12px var(--ui);
+}
+#escortMarks > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  line-height: 1.3;
+  padding: 5px 9px 6px;
+  border-radius: 10px;
+  --tag: #ff9b8e;
+  background: linear-gradient(150deg, #612b35d4, #452032e8);
+  border-color: #ffc8b288;
+  box-shadow: 0 2px 8px #0f182e4d;
+}
+#escortMarks > *.locked {
+  background: linear-gradient(155deg, #ca483eed, #943021ec);
+  border-color: #ffe7cb;
+  box-shadow: 0 1px 9px #ee7d4f80;
+}
+#escortMarks .icon {
+  width: 14px;
+  height: 14px;
+}
+#escortMarks button:not(.locked) .icon {
+  display: none;
+}
+#escortMarks > *:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--tag) var(--hp), #fff2 var(--hp));
+}
+#escortMarks > *:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: var(--tag);
+}
+#escortMarks #allyTag {
+  background: linear-gradient(150deg, #147878e3, #123d50e8);
+  border-color: #8cffe0b0;
+  --tag: #80fce2;
+}
+#escortMarks small {
+  font-size: 11px;
+  font-weight: 600;
+}
+@media (max-width: 1300px) {
+  #escortCommands button {
+    min-width: 107px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  #escortCommands kbd {
+    display: none;
+  }
+}
+@media (max-width: 1210px) {
+  #hud.escort #armament button {
+    min-width: 87px;
+    flex-direction: column;
+    font-size: 14px;
+    gap: 3px;
+    height: 75px;
+    padding: 0 10px;
+  }
+  #hud.escort #armament kbd {
+    display: none;
+  }
+  #hud.escort #armament button:after {
+    position: static;
+    font-size: 12px;
+  }
+  #hud.escort #armament button:not(.ready) .icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 1000px) {
+  #escortCommands {
+    bottom: calc(var(--edge) + 86px);
+  }
+  #escortCommands button {
+    height: 40px;
+    font-size: 13px;
+    border-radius: 13px;
+  }
+  #hud.escort #maneuver,
+  #hud.escort #incoming {
+    bottom: calc(var(--edge) + 136px);
+  }
+}
+@media (max-width: 740px) and (min-height: 541px) {
+  #escortStrip {
+    top: 116px;
+    left: 10px;
+    transform: none;
+    font-size: 12px;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  #hud.escort #toast {
+    top: 155px;
+    z-index: 0;
+  }
+  #hud.escort #guide {
+    display: none;
+  }
+  #hud.escort #armament button,
+  #hud.escort #armament #fire {
+    min-width: 56px;
+    font-size: 13px;
+    height: 68px;
+    padding: 0 7px;
+  }
+  #escortCommands {
+    right: 10px;
+    bottom: 147px;
+    transform: none;
+    left: auto;
+    gap: 6px;
+  }
+  #escortCommands button {
+    height: 39px;
+    min-width: 92px;
+    padding: 0 7px;
+    gap: 5px;
+  }
+  #hud.escort #maneuver,
+  #hud.escort #incoming {
+    bottom: 196px;
+  }
+  #hud.escort #maneuver {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  #hud.escort #skillBanner {
+    top: 23%;
+  }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #escortMarks > * {
+    font-size: 11px;
+    padding: 4px 6px 5px;
+    gap: 4px;
+  }
+  #escortMarks .icon {
+    width: 12px;
+    height: 12px;
+  }
+  #escortMarks small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 740px) and (max-height: 710px) and (orientation: portrait) {
+  #hud.escort #toast {
+    top: 115px;
+    left: auto;
+    right: 10px;
+    max-width: 124px;
+    white-space: normal;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  #hud.escort #maneuver {
+    display: none;
+  }
+  #hud.escort #incoming {
+    bottom: 152px;
+    left: 10px;
+    transform: none;
+    flex-direction: column;
+    gap: 0;
+    padding: 3px 7px;
+    font-size: 11px;
+    border-radius: 12px;
+  }
+  #hud.escort #skillBanner {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud.escort #armament button,
+  #hud.escort #armament #fire {
+    min-width: 54px;
+    padding: 0 6px;
+    height: 56px;
+    font-size: 13px;
+  }
+  #escortStrip {
+    top: 56px;
+    font-size: 11px;
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  #hud.escort #maneuver {
+    display: none;
+  }
+  #hud.escort #incoming {
+    bottom: 74px;
+    font-size: 11px;
+  }
+  #hud.escort #toast {
+    top: 56px;
+    left: 10px;
+    transform: none;
+    font-size: 11px;
+    max-width: 22vw;
+    white-space: normal;
+  }
+  #escortCommands {
+    bottom: 74px;
+    left: auto;
+    right: 10px;
+    transform: none;
+    gap: 4px;
+  }
+  #escortCommands button {
+    min-width: 62px;
+    height: 34px;
+    padding: 0 6px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  #escortCommands .icon {
+    display: none;
+  }
+  #hud.escort #skillBanner {
+    display: none;
+  }
+}
+#hud.escort #escortCommands kbd {
+  min-width: 20px;
+  width: 20px;
+  margin: 0;
+  font-size: 12px;
+}
+#hud.escort #escortCommands {
+  left: calc(50% - 38px);
+}
+@media (min-width: 1001px) and (max-width: 1210px) {
+  #hud.escort #escortCommands {
+    left: calc(50% + 34px);
+  }
+}
+@media (max-width: 1000px) {
+  #hud.escort #escortCommands {
+    left: 50%;
+  }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #hud.escort #escortCommands {
+    left: auto;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #hud.escort #escortStrip {
+    left: 10px;
+    transform: none;
+    top: 62px;
+  }
+  #hud.escort #toast {
+    top: 89px;
+  }
+}
+.opRoster button {
+  flex-grow: 1;
+}

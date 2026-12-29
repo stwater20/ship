@@ -488,3 +488,6 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
 
   return duel;
 }
+
+// Shared navigation and combat rules for the escort scenario.
+export { attackFlags, distance, dodger, helm, isBroadside, landfall, mainWeapons, position, tick, world };

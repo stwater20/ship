@@ -50,9 +50,9 @@ function turbulence(T) {
 // One dynamic draw for billboards, tapered segments and surface rings.
 // Emissive cores use premultiplied colour with reduced occlusion, so light
 // adds across the darker smoke while retaining its colour in daylight.
-function layer(T, scene) {
+export function createDuelLayer(T, scene, capacity = 2304) {
   const stride = 14;
-  const data = new T.InstancedInterleavedBuffer(new Float32Array(2304 * stride), stride).setUsage(
+  const data = new T.InstancedInterleavedBuffer(new Float32Array(capacity * stride), stride).setUsage(
     T.DynamicDrawUsage,
   );
   const geo = new T.InstancedBufferGeometry();
@@ -100,7 +100,7 @@ function layer(T, scene) {
         } else {
           float s = sin(shape.z), c = cos(shape.z);
           vec2 offset = mat2(c,s,-s,c) * (p * shape.xy);
-          if (kind == 3.) view += modelViewMatrix * vec4(offset.x,0.,-offset.y,0.);
+          if (kind == 3. || kind == 6.) view += modelViewMatrix * vec4(offset.x,0.,-offset.y,0.);
           else {
             color.a *= smoothstep(0.,max(.5,shape.x*1.4),-view.z);
             view.xy += offset;
@@ -120,7 +120,7 @@ function layer(T, scene) {
         if(kind > 1.5 && kind < 2.5){
           a *= (1.-smoothstep(.09,1.,abs(p.y))) * (.76+.24*p.x);
           cover = .8;
-        } else if(kind > 4.5) {
+        } else if(kind > 4.5 && kind < 5.5) {
           float f = texture2D(noiseMap,uvNoise).r;
           a *= (1.-smoothstep(.06,.95,abs(p.y)+.28-f*.58)) * (1.-smoothstep(.59,1.,p.x));
           rgb *= .77+.42*f+.06*p.x;
@@ -141,6 +141,9 @@ function layer(T, scene) {
             } else if(kind < 3.5) {
               float crest = abs(r-.86+(.5-f)*.085);
               a *= (1.-smoothstep(.008,.08,crest))*(.37+f);
+            } else if(kind > 5.5) {
+              // Flecks in an expanding patch of propeller wash.
+              a *= (1.-smoothstep(.18,.98,edge))*smoothstep(.29,.64,f);
             } else {
               rgb = mix(rgb,vec3(1.,.95,.65),1.-smoothstep(.02,.58,edge));
               a *= 1.-smoothstep(.39,.83,edge);
@@ -189,7 +192,13 @@ function layer(T, scene) {
     }
     count = 0;
   }
-  return { put, streak, flush };
+  function dispose() {
+    mesh.removeFromParent();
+    geo.dispose();
+    material.uniforms.noiseMap.value.dispose();
+    material.dispose();
+  }
+  return { put, streak, flush, dispose };
 }
 
 // Resolve bearing separately at each mounting. The aft pair trains about the
@@ -255,7 +264,7 @@ function battery(shot, spec, boat, level, model, time) {
 }
 
 export function createDuelFX(THREE, scene, sea = () => 0) {
-  const { put, streak, flush } = layer(THREE, scene);
+  const { put, streak, flush } = createDuelLayer(THREE, scene);
   const light = new THREE.PointLight(0xffaa34, 0, 54, 1.4);
   light.visible = false;
   scene.add(light);
@@ -406,7 +415,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
   function salvo(shot, launch, camera) {
     const { to, from, age, duration } = shot;
     const { dx, dz, barrels, guns, size, kind } = launch;
-    const tint = shot.counter ? foam : colorFor(shot.side);
+    const tint = shot.counter || shot.sourceId === 'ally' ? foam : colorFor(shot.side);
     const distance = Math.hypot(to.x - from.x, to.z - from.z);
     const count = guns.length * barrels.length;
     const arc = Math.min(0.21 * distance, kind === 'DD' ? 17 : kind === 'BB' ? 29 : 22);
@@ -645,7 +654,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
   }
 
   function damage(boat, hp, carrier, hull) {
-    if (!boat || !(hp < 60)) return;
+    if (!boat || !(hp < 60) || hull?.visible === false) return;
     const severity = clip(1 - hp / 60);
     const x = boat.x - 10 * Math.sin(boat.yaw),
       y = (hp === 0 && hull ? hull.position.y : sea(boat.x, boat.z)) + (carrier ? 7.8 : 4.7),
@@ -694,45 +703,66 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     boat,
     model,
     rivalModel,
+    escorts,
   ) {
     time += dt;
     light.visible = true;
     light.intensity = 0;
-    train(model, boat, match?.rival, dt, time);
-    train(rivalModel, match?.rival, boat, dt, time);
+    // The selected opponent is a camera/helm choice. Each gun mount,
+    // launch and impact still belongs to its own persistent hull.
+    const fleet = match?.escort
+      ? { ally: match.ally, enemy0: match.enemies[0], enemy1: match.enemies[1] }
+      : null;
     damage(boat, match?.playerHP, match?.playerSpec?.type === 'CV', model?.parent);
-    damage(match?.rival, match?.rivalHP, match?.opponentSpec?.type === 'CV', rivalModel);
+    if (fleet) {
+      // Rapid salvos already ordered stay on their original target through
+      // the entire burst, even if the captain changes focus between shots.
+      const aim = (id, fallback) => {
+        const burst = shots.find((s) => s.sourceId === id && s.special === 'rapid' && s.age < 0.37);
+        const target = burst?.targetId ?? fallback;
+        return target === 'player' ? boat : fleet[target]?.boat;
+      };
+      train(model, boat, aim('player', 'enemy' + match.targetIndex), dt, time);
+      for (const id in fleet) {
+        const actor = fleet[id],
+          hull = escorts?.[id];
+        const target = aim(id, actor.targetId) ?? (id === 'ally' ? match.rival : boat);
+        if (actor.hp > 0) train(hull, actor.boat, target, dt, time);
+        damage(actor.boat, (100 * actor.hp) / actor.maxHP, false, hull);
+      }
+    } else {
+      train(model, boat, match?.rival, dt, time);
+      train(rivalModel, match?.rival, boat, dt, time);
+      damage(match?.rival, match?.rivalHP, match?.opponentSpec?.type === 'CV', rivalModel);
+    }
     const add = (e) => {
       if (pulses.length >= 16) pulses.shift();
       pulses.push(e);
     };
     for (const shot of shots) {
       if (shot.air || shot.special === 'torpedo' || launches.has(shot)) continue;
+      const actor = fleet?.[shot.sourceId];
       const mine = shot.side === 'player';
-      const spec = mine ? match?.playerSpec : match?.opponentSpec;
-      const hull = mine ? boat : match?.rival;
-      const launch = battery(
-        shot,
-        spec,
-        hull,
-        sea(shot.from.x, shot.from.z),
-        mine ? model : rivalModel,
-        time,
-      );
+      const spec = actor?.spec ?? (mine ? match?.playerSpec : match?.opponentSpec);
+      const hull = actor?.boat ?? (mine ? boat : match?.rival);
+      const source = actor ? escorts?.[shot.sourceId] : mine ? model : rivalModel;
+      const launch = battery(shot, spec, hull, sea(shot.from.x, shot.from.z), source, time);
       launches.set(shot, launch);
       add({ type: 'fire', side: shot.side, age: shot.age, launch });
     }
     for (const e of events) {
       if (e.type !== 'hit' && e.type !== 'miss') continue;
       const mine = e.side === 'player';
-      const target = mine ? match?.rival : boat;
+      const actor = fleet?.[e.targetId];
+      const target = actor?.boat ?? (mine ? match?.rival : boat);
       const heading = target?.yaw ?? 0;
-      const fatal = e.type === 'hit' && (mine ? match?.rivalHP : match?.playerHP) === 0;
+      const hp = actor?.hp ?? (mine ? match?.rivalHP : match?.playerHP);
+      const fatal = e.type === 'hit' && (e.sunk ?? hp === 0);
       const size = fatal ? 1.5 : e.special === 'rapid' ? 0.72 : e.special ? 1.17 : 0.93;
       let { x, z } = e;
       // A stationary ship can still dodge. Send the water column clear of
       // its hull even when the stored contact point is directly amidships.
-      if (e.type === 'miss' && !e.cover && target) {
+      if (e.type === 'miss' && !e.cover && !e.lost && target) {
         const dx = Math.cos(heading),
           dz = -Math.sin(heading);
         const gap = (x - target.x) * dx + (z - target.z) * dz;

@@ -14,6 +14,9 @@ import { advanceBoat } from './physics.js';
 import { createFestival } from './festival.js';
 import { visibleWings } from './carrier-flight.js';
 import { createDuel } from './duel.js';
+import { createEscort } from './escort.js';
+import { createEscortView } from './escort-view.js';
+import { positionEscortMarks } from './escort-hud.js';
 import { createDuelFX } from './duel-fx.js';
 import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
 import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
@@ -1051,7 +1054,7 @@ scene.add(ship);
 const light = new THREE.SpotLight(0xffe1a3, 0, 240, 0.3, 0.4, 1.5);
 light.target.position.set(0, 0, 120);
 ship.add(light, light.target);
-let model, rivalModel, match;
+let model, rivalModel, match, escortView;
 function disposeVessel(group) {
   if (!group) return;
   group.removeFromParent();
@@ -1574,6 +1577,14 @@ const actions = {
   skill: () => {
     if (match) state.special = true;
   },
+  target: () => {
+    if (match?.escort && match.selectTarget()) sfx.tone(720, 0.15, 0.09, 'sine');
+  },
+  order: () => {
+    if (!match?.escort || match.result) return;
+    const guard = match.toggleOrder() === 'guard';
+    toast(guard ? '僚艦防守 · 承傷與火力減半' : '僚艦集火 · 同步攻擊目標', '', 'cyan', 1200);
+  },
   cam: cycleCam,
   weather: cycleWeather,
   time: skipTime,
@@ -1603,6 +1614,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (match && !e.repeat) {
     if (key === 'KeyE' || key === 'KeyQ') actions.skill();
+    if (key === 'KeyR') actions.target();
+    if (key === 'KeyV') actions.order();
     if (key === 'ShiftLeft' || key === 'ShiftRight') state.tapDodge = true;
   }
   if (!flight && key in gearKeys) {
@@ -2249,6 +2262,11 @@ function settleHull(group, boat, heel, elapsed) {
   group.position.y = waterHeight(boat.x, boat.z) - 0.4 - 6.5 * fall;
   group.rotation.set(-0.1 * fall, boat.yaw, heel * fall * (reducedMotion.matches ? 0.15 : 0.7), 'YXZ');
 }
+function projectEscort(boat) {
+  projected.set(boat.x, waterHeight(boat.x, boat.z) + 18, boat.z).project(camera);
+  if (projected.z > 1) return null;
+  return { x: ((projected.x + 1) * innerWidth) / 2, y: ((1 - projected.y) * gameHeight) / 2 - 6 };
+}
 function updateActions(dt) {
   const pressed = !!(state.fire || keys.Space || keys.KeyF);
   state.fire = false;
@@ -2262,10 +2280,14 @@ function updateActions(dt) {
       state.special,
     );
     state.tapDodge = state.special = false;
-    updateRival(dt);
+    if (escortView) {
+      escortView.update(dt, camera, B);
+      rivalModel = escortView.models['enemy' + match.targetIndex];
+      positionEscortMarks(match, projectEscort);
+    } else updateRival(dt);
     const r = match.rival;
     if (!match.playerHP) settleHull(ship, B, 1, 2.3 - state.finishDelay);
-    if (!match.rivalHP) settleHull(rivalModel, r, -1, 2.3 - state.finishDelay);
+    if (!escortView && !match.rivalHP) settleHull(rivalModel, r, -1, 2.3 - state.finishDelay);
     oceanUniforms.uShip.value.set(B.x, B.z, Math.sin(B.yaw), Math.cos(B.yaw));
     oceanUniforms.uRival.value.set(r.x, r.z, Math.sin(r.yaw), Math.cos(r.yaw));
     oceanUniforms.uBeamSpeed.value.set(
@@ -2286,11 +2308,12 @@ function updateActions(dt) {
       B,
       model,
       rivalModel,
+      escortView?.models,
     );
     for (const e of events) {
       if (e.type === 'fire') {
         hitNotice(e, toast, match);
-        const ours = e.side === 'player';
+        const ours = e.side === 'player' && e.sourceId !== 'ally';
         if (e.special === 'torpedo') {
           sfx.splash(ours ? 1 : 0.6);
           sfx.burst(0.83, 690, ours ? 0.32 : 0.15, 'bandpass');
@@ -2313,7 +2336,7 @@ function updateActions(dt) {
       } else {
         if (e.type === 'hit') {
           showPoints(match);
-          state.shake = e.side === 'player' ? 0.25 : 0.95;
+          state.shake = e.side === 'player' || e.targetId === 'ally' ? 0.25 : 0.95;
           sfx.burst(0.7, 300, 0.52);
           sfx.tone(80, 0.4, 0.35, 'sine', 0, 0.5);
         } else sfx.splash(0.8);
@@ -2556,6 +2579,29 @@ function desiredCam(out, look) {
     look.set(B.x + dx * 22, B.y + 1 + (B.pitch - tilt) * 18, B.z + dz * 22);
     return cockpit ? 38 : 8;
   }
+  if (escortView && mode === 0) {
+    // Pivot around a point between the selected target and the other hostile.
+    // On a phone, give the formation extra sea room on either beam.
+    const other = match.enemies[1 - match.targetIndex];
+    const spread = other.hp ? 0.35 : 0;
+    const targetX = lerp(match.rival.x, other.boat.x, spread);
+    const targetZ = lerp(match.rival.z, other.boat.z, spread);
+    const aim = Math.atan2(targetX - B.x, targetZ - B.z) + swing;
+    const dx = Math.sin(aim),
+      dz = Math.cos(aim);
+    const ally = match.ally.boat;
+    const offset = clamp((ally.x - B.x) * dz - (ally.z - B.z) * dx, -72, 72);
+    const side = offset * (portrait ? 0.32 : 0.18);
+    const dist = portrait ? clamp(74 / camera.aspect, 125, 195) : 108;
+    out.set(
+      B.x - dx * dist + dz * side,
+      B.y + (portrait ? 0.56 * dist : 56) + tilt * dist,
+      B.z - dz * dist - dx * side,
+    );
+    const pan = portrait ? side * 0.9 : 0;
+    look.set(B.x + dx * 65 + dz * pan, B.y + 2, B.z + dz * 65 - dx * pan);
+    return 3.8;
+  }
   if (match && mode === 0) {
     const aim = Math.atan2(match.rival.x - B.x, match.rival.z - B.z) + swing;
     const dx = Math.sin(aim),
@@ -2639,7 +2685,7 @@ function updateHUD(dt) {
   const W = 180,
     cx = 90,
     cy = 90,
-    S = 90 / (session.ship.type === 'CV' ? 660 : 440);
+    S = 90 / (escortView ? 355 : session.ship.type === 'CV' ? 660 : 440);
   mctx.setTransform(mm.width / W, 0, 0, mm.width / W, 0, 0);
   const sy = Math.sin(B.yaw),
     cyw = Math.cos(B.yaw);
@@ -2699,20 +2745,36 @@ function updateHUD(dt) {
   mctx.stroke();
   mctx.setLineDash([]);
   if (match) {
-    const scale = Math.min(1, 79 / (Math.hypot(tx - cx, ty - cy) || 1));
-    mctx.translate(cx + (tx - cx) * scale, cy + (ty - cy) * scale);
-    mctx.rotate(B.yaw - match.rival.yaw);
-    mctx.fillStyle = '#ff847e';
-    mctx.strokeStyle = '#fff1e4';
-    mctx.lineWidth = 1;
-    mctx.beginPath();
-    mctx.moveTo(0, -10);
-    mctx.lineTo(6, 7);
-    mctx.lineTo(0, 5);
-    mctx.lineTo(-6, 7);
-    mctx.closePath();
-    mctx.fill();
-    mctx.stroke();
+    function arrow(boat, fill, selected) {
+      const [x, y] = proj(boat.x, boat.z);
+      const scale = Math.min(1, 79 / (Math.hypot(x - cx, y - cy) || 1));
+      mctx.save();
+      mctx.translate(cx + (x - cx) * scale, cy + (y - cy) * scale);
+      mctx.rotate(B.yaw - boat.yaw);
+      mctx.fillStyle = fill;
+      mctx.strokeStyle = '#fff1e4';
+      mctx.lineWidth = 1;
+      if (selected) {
+        mctx.beginPath();
+        mctx.arc(0, 0, 13, 0, Math.PI * 2);
+        mctx.stroke();
+      }
+      mctx.beginPath();
+      mctx.moveTo(0, -10);
+      mctx.lineTo(6, 7);
+      mctx.lineTo(0, 5);
+      mctx.lineTo(-6, 7);
+      mctx.closePath();
+      mctx.fill();
+      mctx.stroke();
+      mctx.restore();
+    }
+    if (escortView) {
+      if (match.ally.hp) arrow(match.ally.boat, '#55f6d6', false);
+      match.enemies.forEach((enemy, i) => {
+        if (enemy.hp) arrow(enemy.boat, '#ff847e', i === match.targetIndex);
+      });
+    } else arrow(match.rival, '#ff847e', false);
   } else {
     mctx.fillStyle = '#ffd775';
     mctx.beginPath();
@@ -2751,7 +2813,10 @@ function endVoyage(finished) {
   $('hud').hidden = true;
   canvas.hidden = true;
   festival.clear();
-  disposeVessel(rivalModel);
+  if (escortView) {
+    escortView.clear();
+    escortView = null;
+  } else disposeVessel(rivalModel);
   rivalModel = null;
   $('opponentMark').hidden = true;
   const result = match || flight;
@@ -2819,7 +2884,11 @@ export function startGame(options) {
   }
   configureBridge(options, flight);
   skyUniforms.uBattle.value = voyage.battle ? 1 : 0;
-  if (voyage.battle) {
+  if (voyage.escort) {
+    match = createEscort(options.stageIndex, spec, options.ally, options.enemies);
+    escortView = createEscortView(THREE, scene, match, waterHeight);
+    rivalModel = escortView.models.enemy0;
+  } else if (voyage.battle) {
     const opponent = options.opponent;
     match = createDuel(options.stageIndex, spec, opponent);
     rivalModel = buildVessel(opponent.id, opponent.type, opponent.index, true);

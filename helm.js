@@ -55,6 +55,7 @@ export function configureBridge({ voyage, ship, stage }, flight) {
   const hud = $('hud');
   hud.classList.toggle('flight', !!flight);
   hud.classList.toggle('battle', battle);
+  hud.classList.toggle('escort', !!voyage.escort);
   hud.classList.toggle('story', !flight && !battle);
   $('telegraph').hidden = !!flight;
   $('altimeter').hidden = !flight;

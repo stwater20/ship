@@ -320,12 +320,13 @@ export function drawVessel(g, spec, b, tint, time, target, hp = 100, finale = 0)
   g.lineWidth = 1.8;
   g.stroke();
   if (hp < 45) {
+    const opacity = g.globalAlpha;
     for (let i = 0; i < 9; i++) {
       const u = (time * 0.82 + i / 9) % 1;
-      g.globalAlpha = (1 - u) * 0.7;
+      g.globalAlpha = opacity * (1 - u) * 0.7;
       circle(g, Math.sin(u * 7) * 3 + u * 8, 8 + u * 28, 2 + u * 9, '#192133');
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = opacity;
     glow(g, 0, 8, 10 + Math.sin(time * 23) * 2, coral);
     circle(g, 0, 8, 1.9, gold);
   }
@@ -367,7 +368,8 @@ export function drawSalvo(g, s, spec) {
     }
   } else {
     const bonus = special === 'heavy' || s.counter;
-    const tint = s.side === 'player' ? (s.counter ? '#46fbff' : gold) : coral;
+    const tint =
+      s.sourceId === 'ally' ? '#8fdfff' : s.side === 'player' ? (s.counter ? '#46fbff' : gold) : coral;
     const angle = yaw - bearing;
     const barrel = kind === 'BB' ? 10.5 : 7.95;
     const count = special === 'heavy' ? 3 : s.broadside || kind === 'DD' ? 2 : 1;
@@ -496,4 +498,184 @@ export function drawWarning(g, match, b) {
     line(g, r - 4, 0, r + 4, 0, 1.5, color);
   }
   g.restore();
+}
+
+// Use the bearing between formations, independent of the currently selected
+// enemy. Switching targets must not spin the chart or move a second tap.
+export function createEscortView(match, player) {
+  const { ally, enemies } = match;
+  const units = [ally, ...enemies];
+  const fleet = { player: { boat: player, spec: match.playerSpec } };
+  for (const unit of units) fleet[unit.id] = unit;
+  const lost = new Map();
+  let previous = 0,
+    heading,
+    camera;
+
+  function frame(width, top, bottom, zoom, time) {
+    const active = [player];
+    let dx = 0,
+      dz = 0,
+      enemiesLeft = 0;
+    for (const unit of units) {
+      if (!unit.hp) {
+        if (!lost.has(unit)) lost.set(unit, time);
+        // Ease a wreck out of the camera bounds after its sinking animation.
+        const weight = 1 - smooth(clamp01(time - lost.get(unit) - 2.3));
+        if (weight)
+          active.push({
+            x: player.x + (unit.boat.x - player.x) * weight,
+            z: player.z + (unit.boat.z - player.z) * weight,
+          });
+        continue;
+      }
+      active.push(unit.boat);
+      if (unit === ally) continue;
+      const origin = ally.hp ? 0.5 : 0;
+      dx += unit.boat.x - player.x - origin * (ally.boat.x - player.x);
+      dz += unit.boat.z - player.z - origin * (ally.boat.z - player.z);
+      enemiesLeft++;
+    }
+    const bearing = Math.atan2(dx, dz) - Math.PI;
+    if (heading == null) heading = bearing;
+    const dt = time - previous;
+    previous = time;
+    if (enemiesLeft && Math.hypot(dx, dz) > 25) {
+      const delta = bearing - heading;
+      heading += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.6 * dt));
+    }
+    // In letterbox views use the long axis for the longest separation.
+    const angle = heading + (width > 2.45 * (bottom - top) ? Math.PI / 2 : 0);
+    const co = Math.cos(angle),
+      si = Math.sin(angle);
+    let minX = 0,
+      maxX = 0,
+      minY = 0,
+      maxY = 0;
+    for (const boat of active) {
+      const x = (boat.x - player.x) * co - (boat.z - player.z) * si;
+      const y = (boat.x - player.x) * si + (boat.z - player.z) * co;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+    // Reserve a fixed number of CSS pixels for labels at every zoom.
+    const pad = [136, 108, 224][zoom];
+    const label = 32;
+    const scale = Math.min(
+      [2.1, 2.85, 1.25][zoom],
+      (width - 40) / (maxX - minX + pad),
+      Math.max(60, bottom - top - label) / (maxY - minY + pad),
+    );
+    camera = {
+      angle,
+      scale,
+      co,
+      si,
+      cx: (width - (minX + maxX) * scale) / 2,
+      cy: (top + bottom + label - (minY + maxY) * scale) / 2,
+    };
+    return camera;
+  }
+
+  function screen(boat) {
+    const { cx, cy, scale, co, si } = camera;
+    const x = boat.x - player.x,
+      z = boat.z - player.z;
+    return { x: cx + (x * co - z * si) * scale, y: cy + (x * si + z * co) * scale };
+  }
+
+  function marker(boat) {
+    const { x, y } = screen(boat);
+    const extent = 12 + 38 * Math.abs(Math.cos(boat.yaw - camera.angle));
+    return { x, y: y - extent * camera.scale - 6 };
+  }
+
+  // Distance to the projected keel, instead of an oversized circle, keeps
+  // two ships sailing abreast separately selectable even on a phone.
+  function pick(x, y) {
+    if (!camera) return -1;
+    let index = -1;
+    let nearest = Math.max(20, 15 * camera.scale);
+    for (let i = 0; i < enemies.length; i++) {
+      const { boat, hp } = enemies[i];
+      if (!hp) continue;
+      const center = screen(boat);
+      const dx = x - center.x,
+        dy = y - center.y;
+      const yaw = boat.yaw - camera.angle;
+      const side = dx * Math.cos(yaw) - dy * Math.sin(yaw);
+      const along = dx * Math.sin(yaw) + dy * Math.cos(yaw);
+      const d = Math.hypot(side, Math.max(0, Math.abs(along) - 29 * camera.scale));
+      if (d < nearest) {
+        nearest = d;
+        index = i;
+      }
+    }
+    return index;
+  }
+
+  function draw(g, time) {
+    const focus = match.order === 'focus';
+    const target = match.rival;
+    if (!match.result) {
+      g.save();
+      g.globalAlpha = 0.6;
+      g.setLineDash([2, 6]);
+      g.lineDashOffset = -time * 10;
+      if (ally.hp && focus) line(g, ally.boat.x, ally.boat.z, target.x, target.z, 1.25, '#68dbff');
+      const threat = match.shots.some((s) => s.targetId === 'ally' && !s.cover);
+      if (ally.hp && (!focus || threat)) {
+        g.setLineDash(focus ? [4, 4] : [16, 3]);
+        g.beginPath();
+        g.ellipse(ally.boat.x, ally.boat.z, 24, 46, Math.PI - ally.boat.yaw, 0, tau);
+        g.strokeStyle = focus ? coral : '#78f2ff';
+        g.lineWidth = threat ? 2.7 : 1.6;
+        g.stroke();
+      }
+      g.setLineDash([8, 10]);
+      line(
+        g,
+        player.x,
+        player.z,
+        target.x,
+        target.z,
+        1.1,
+        match.cover && match.playerSpec.type !== 'CV' ? coral : gold,
+      );
+      g.restore();
+      // Four short gilded arcs frame the active enemy. The player warning
+      // deliberately keeps its own red/white timing indicator.
+      g.save();
+      g.translate(target.x, target.z);
+      g.strokeStyle = gold;
+      g.lineWidth = 2.1;
+      const radius = 43 + 1.6 * Math.sin(time * 3.5);
+      for (let i = 0; i < 4; i++) {
+        g.rotate(Math.PI / 2);
+        g.beginPath();
+        g.arc(0, 0, radius, 0.48, 1.09);
+        g.stroke();
+      }
+      g.restore();
+    }
+    for (const unit of units) {
+      const age = unit.hp ? 0 : time - lost.get(unit);
+      if (age >= 2.3) continue;
+      const aim = fleet[unit.targetId]?.boat;
+      drawVessel(
+        g,
+        unit.spec,
+        unit.boat,
+        unit === ally ? '#70ceff' : '#ff7961',
+        time,
+        aim,
+        (unit.hp * 100) / unit.maxHP,
+        age,
+      );
+    }
+  }
+
+  return { frame, marker, pick, draw, spec: (id) => fleet[id].spec };
 }

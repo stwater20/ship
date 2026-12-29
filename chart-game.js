@@ -1,11 +1,20 @@
-import { drawBroadside, showPoints, updateDuelHUD, stageSummary, battleGuide, hitNotice } from './scoreboard.js';
+import {
+  drawBroadside,
+  showPoints,
+  updateDuelHUD,
+  stageSummary,
+  battleGuide,
+  hitNotice,
+} from './scoreboard.js';
 // Heading-up nautical chart for devices without a WebGL context.
 // The same helm, shorelines, scoring and route planner run in both renderers.
 import { createAutopilot, voyageStart } from './autopilot.js';
 import { advanceBoat } from './physics.js';
 import { aircraftPose, strikeFlash, visibleWings } from './carrier-flight.js';
 import { createDuel } from './duel.js';
-import { makeSea, drawVessel, drawSalvo, drawImpact, drawWarning } from './chart-art.js';
+import { createEscort } from './escort.js';
+import { positionEscortMarks } from './escort-hud.js';
+import { makeSea, drawVessel, drawSalvo, drawImpact, drawWarning, createEscortView } from './chart-art.js';
 import { createHelm, gearKeys, gearGuide, configureBridge } from './helm.js';
 import { createFlight, deck, flightGuide, flightHUD } from './flight.js';
 import { gameHeight } from './viewport.js';
@@ -46,6 +55,8 @@ const actions = {
   KeyH: 'horn',
   KeyE: 'skill',
   KeyQ: 'skill',
+  KeyR: 'target',
+  KeyV: 'order',
   KeyF: 'fire',
   Space: 'fire',
 };
@@ -345,7 +356,7 @@ function miniChart(g, chart, b, goal, match, spec) {
     g.arc(0, 0, r, 0, tau);
     g.stroke();
   }
-  const scale = (spec.type === 'CV' ? 0.053 : 0.08) * (match ? 2.6 : 1);
+  const scale = (spec.type === 'CV' ? 0.053 : 0.08) * (match?.escort ? 3.25 : match ? 2.6 : 1);
   g.save();
   g.scale(scale, scale);
   g.translate(-b.x, -b.z);
@@ -353,12 +364,13 @@ function miniChart(g, chart, b, goal, match, spec) {
   g.fill(chart.land);
   g.restore();
   if (match) drawBroadside(g, match, 0, 0, Math.PI - b.yaw);
-  if (goal) {
-    const k = Math.min(scale, 78 / Math.max(distance(goal, b), 1));
-    const x = (goal.x - b.x) * k,
-      y = (goal.z - b.z) * k;
-    if (match) {
-      g.save();
+  function mark(boat, color, selected = false) {
+    const k = Math.min(scale, 77 / Math.max(distance(boat, b), 1));
+    const x = (boat.x - b.x) * k,
+      y = (boat.z - b.z) * k;
+    if (!match) return disk(g, x, y, 5, color);
+    g.save();
+    if (selected) {
       g.beginPath();
       g.moveTo(0, 0);
       g.lineTo(x, y);
@@ -366,21 +378,32 @@ function miniChart(g, chart, b, goal, match, spec) {
       g.lineWidth = 1.6;
       g.setLineDash([3, 3]);
       g.stroke();
-      g.translate(x, y);
-      g.rotate(Math.PI - goal.yaw);
-      polygon(
-        g,
-        [
-          [0, -11],
-          [6, 7],
-          [0, 5],
-          [-6, 7],
-        ],
-        red,
-      );
-      g.restore();
-    } else disk(g, x, y, 5, gold);
+      if (match.escort) {
+        g.setLineDash([]);
+        g.beginPath();
+        g.arc(x, y, 13, 0, tau);
+        g.strokeStyle = gold;
+        g.stroke();
+      }
+    }
+    g.translate(x, y);
+    g.rotate(Math.PI - boat.yaw);
+    polygon(
+      g,
+      [
+        [0, -11],
+        [6, 7],
+        [0, 5],
+        [-6, 7],
+      ],
+      color,
+    );
+    g.restore();
   }
+  if (match?.escort) {
+    if (match.ally.hp) mark(match.ally.boat, '#70ceff');
+    for (const enemy of match.enemies) if (enemy.hp) mark(enemy.boat, red, enemy.boat === goal);
+  } else if (goal) mark(goal, match ? red : gold, !!match);
   label(g, 0, -69, '北');
   g.rotate(Math.PI - b.yaw);
   polygon(
@@ -400,7 +423,11 @@ let dispose, audio;
 export function startGame(options) {
   dispose?.();
   const { ship, voyage, stage, opponent } = options;
-  const match = voyage.battle ? createDuel(options.stageIndex, ship, opponent) : null;
+  const match = voyage.escort
+    ? createEscort(options.stageIndex, ship, options.ally, options.enemies)
+    : voyage.battle
+      ? createDuel(options.stageIndex, ship, opponent)
+      : null;
   const flight = voyage.flight ? createFlight(voyage.limited) : null;
   const engine = createHelm();
   const world = voyage.story || flight || match ? archipelago : taiwan;
@@ -425,6 +452,7 @@ export function startGame(options) {
           : START;
   const b = { ...first, vx: 0, vz: 0, vF: 0, speed: 0, yawRate: 0, throttle: 0, steer: 0, nitro: 1 };
   if (flight) flight.restart(b);
+  const escort = match?.escort ? createEscortView(match, b) : null;
   const chart = makeChart(world);
   let impacts = [];
   let canvas = $('c');
@@ -483,12 +511,20 @@ export function startGame(options) {
     canvas.height = Math.round(height * pixelRatio);
     canvas.style.width = canvas.style.height = '100%';
     if (match) {
-      // Frame both ships between the HUD and the action bar. Read the
+      // Frame the fleet between the HUD and the action bar. Read the
       // layout only on resize, never during a frame.
       const origin = canvas.getBoundingClientRect().top;
       const controls = $('toolbar').getBoundingClientRect();
       const bar = $('duelBar').getBoundingClientRect();
       const bottom = $('fire').getBoundingClientRect();
+      if (escort) {
+        const strip = $('escortStrip').getBoundingClientRect();
+        const commands = $('escortCommands').getBoundingClientRect();
+        const header = Math.max(controls.bottom, bar.bottom, strip.bottom);
+        battleTop = Math.min(header - origin + (height <= 700 ? 20 : 8), height * 0.32);
+        battleBottom = Math.max(Math.min(commands.top, bottom.top) - origin - 10, height * 0.6);
+        return;
+      }
       const room = height > 700 ? 76 : 12;
       battleTop = Math.min(Math.max(bar.bottom, controls.bottom) - origin + room, height * 0.29);
       battleBottom = Math.max(bottom.top - origin - 20, height * 0.68);
@@ -571,7 +607,7 @@ export function startGame(options) {
     toast('車鐘 · ' + engine.name);
     sound(865);
   }
-  function act(action) {
+  function act(action, targetIndex) {
     if (action === 'port') return finish(false);
     if (action === 'pause') {
       paused = !paused;
@@ -595,6 +631,11 @@ export function startGame(options) {
     if (action === 'auto') setAuto(!auto);
     if (action === 'fire') fire = true;
     if (match && action === 'skill') skill = true;
+    if (escort && action === 'target') {
+      match.selectTarget(targetIndex);
+      showPoints(match);
+    }
+    if (escort && action === 'order') match.toggleOrder();
     if (action === 'cam') {
       zoom = (zoom + 1) % 3;
       toast(['沿岸海圖', '近距海圖', '遠洋海圖'][zoom]);
@@ -628,6 +669,7 @@ export function startGame(options) {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     if (paused && actions[e.code] !== 'pause') return;
     if (!match && actions[e.code] === 'skill') return;
+    if (!escort && (actions[e.code] === 'target' || actions[e.code] === 'order')) return;
     if (match && !e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) dodge = true;
     if (!flight && e.code in gearKeys) {
       e.preventDefault();
@@ -649,7 +691,14 @@ export function startGame(options) {
   if (match) {
     for (const surface of [canvas, $('fire')]) {
       listen(surface, 'pointerdown', (event) => {
-        if (event.button !== 0 || paused) return;
+        if (event.button !== 0 || paused || match.result) return;
+        if (escort && surface === canvas) {
+          const index = escort.pick(event.offsetX, event.offsetY);
+          if (index >= 0 && index !== match.targetIndex) {
+            act('target', index);
+            return;
+          }
+        }
         firePointer = event.pointerId;
         surface.setPointerCapture(firePointer);
         act('fire');
@@ -776,16 +825,28 @@ export function startGame(options) {
     fire = false;
   }
 
-  // The large chart rotates with the ship, while the small one stays north-up.
+  // The large chart tracks the ship or formation. The small chart stays north-up.
   function render() {
     const target = goal(),
       d = distance(b, target);
-    const cx = width / 2;
-    const scale = match
-      ? Math.min([2.15, 3, 1.25][zoom], (battleBottom - battleTop) / (d + [145, 106, 250][zoom]), width / 170)
-      : (flight ? 0.7 : 1) * clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) * [1, 1.45, 0.68][zoom];
-    const cy = match ? (battleTop + battleBottom + d * scale) / 2 : height * (width < 600 ? 0.535 : 0.58);
-    const angle = (match ? Math.atan2(match.rival.x - b.x, match.rival.z - b.z) : b.yaw) - Math.PI,
+    const frame = escort?.frame(width, battleTop, battleBottom, zoom, elapsed);
+    const cx = frame?.cx ?? width / 2;
+    const scale =
+      frame?.scale ??
+      (match
+        ? Math.min(
+            [2.15, 3, 1.25][zoom],
+            (battleBottom - battleTop) / (d + [145, 106, 250][zoom]),
+            width / 170,
+          )
+        : (flight ? 0.7 : 1) *
+          clamp(Math.min(height, width * 1.55) / 615, 0.58, 1.65) *
+          [1, 1.45, 0.68][zoom]);
+    const cy =
+      frame?.cy ??
+      (match ? (battleTop + battleBottom + d * scale) / 2 : height * (width < 600 ? 0.535 : 0.58));
+    const angle =
+        frame?.angle ?? (match ? Math.atan2(match.rival.x - b.x, match.rival.z - b.z) : b.yaw) - Math.PI,
       co = Math.cos(angle),
       si = Math.sin(angle);
     const project = (p) => [
@@ -812,7 +873,7 @@ export function startGame(options) {
     coastline(g, chart, night, elapsed);
     for (const [p, kind] of symbols) {
       const [x, y] = project(p);
-      if (Math.abs(x) > cx + 50 || Math.abs(y) > height) continue;
+      if (x + cx < -50 || x + cx > width + 50 || Math.abs(y) > height) continue;
       g.save();
       g.translate(p.x, p.z);
       g.rotate(-angle);
@@ -845,6 +906,7 @@ export function startGame(options) {
       disk(g, target.x, target.z, 10, '#19384d');
       disk(g, target.x, target.z, 6, gold);
     }
+    escort?.draw(g, elapsed);
     if (flight) {
       drawVessel(g, ship, { ...deck, vF: 0, speed: 0 }, '#6ee8ff', elapsed);
       g.save();
@@ -874,9 +936,10 @@ export function startGame(options) {
       g.restore();
     } else drawVessel(g, ship, b, '#6de2ce', elapsed, match?.rival, match?.playerHP, finale);
     if (match) {
-      drawVessel(g, opponent, match.rival, red, elapsed, b, match.rivalHP, finale);
+      if (!escort) drawVessel(g, opponent, match.rival, red, elapsed, b, match.rivalHP, finale);
       drawWarning(g, match, b);
-      for (const s of match.shots) drawSalvo(g, s, s.side === 'player' ? ship : opponent);
+      for (const s of match.shots)
+        drawSalvo(g, s, escort ? escort.spec(s.sourceId) : s.side === 'player' ? ship : opponent);
       impacts = impacts.filter((e) => elapsed - e.at < 1.15);
       for (const e of impacts) drawImpact(g, e, elapsed - e.at);
       for (const s of visibleWings(match, b)) drawSortie(g, s);
@@ -922,7 +985,11 @@ export function startGame(options) {
       );
       g.restore();
     }
-    if (match) {
+    if (match) updateDuelHUD(match, touch, b);
+    if (escort) {
+      $('opponentMark').hidden = true;
+      positionEscortMarks(match, escort.marker);
+    } else if (match) {
       const marker = $('opponentMark');
       marker.hidden = !!match.result || (width <= 740 && !$('skillBanner').hidden);
       if (height > 700) {
@@ -933,7 +1000,6 @@ export function startGame(options) {
         const left = cx + Math.min(scale * 56 + 6, cx - 107);
         marker.style.transform = `translate(${left}px,${cy + dy}px) translateY(-50%)`;
       }
-      updateDuelHUD(match, touch, b);
     } else {
       const beacon = flight ? flight.goal.name : voyage.story ? '航點 0' + (index + 1) : stops[index].name;
       label(g, tx, ty + (dy > 0 ? 32 : -24), beacon, gold);

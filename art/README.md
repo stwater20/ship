@@ -47,3 +47,7 @@ Produce a perfectly square contact sheet of EIGHT original painted panoramic mar
 ## 海戰選關與戰報
 
 [sea-trials.webp](sea-trials.webp) 由 ImageGen 生成，四張橫向插畫依序為夕照中的戰艦、晴空下的航空母艦、風雨中的巡洋艦及月夜中的驅逐艦。選關與戰報共用這張 WebP 圖組，依關卡顯示其中一景。圖像僅為虛構演習的情境插畫。
+
+## 雙艦護航
+
+[escort.webp](escort.webp) 由 ImageGen 生成，依序為落日航道、珊瑚水道、風雨海峽與月下歸航。編隊和戰報畫面共用四幅演習情境插畫。

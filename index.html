@@ -6,7 +6,7 @@
     <title>蒼海艦誌｜免費 3D 海戰遊戲、航母試飛與台灣環島｜SecTools.tw</title>
     <meta
       name="description"
-      content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰電腦或自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
+      content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰單艦戰，或指揮僚艦參加 2 對 2 護航演習。支援自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
     />
     <meta name="theme-color" content="#101e2b" />
     <link rel="icon" href="crest.svg" />
@@ -38,7 +38,7 @@
         "gamePlatform": "Web browser",
         "playMode": "https://schema.org/SinglePlayer",
         "genre": ["海戰遊戲", "航海模擬"],
-        "description": "選擇日本艦艇與電腦對戰，從航空母艦試飛，或在臺灣海岸觀光。",
+        "description": "駕駛日本艦艇與電腦對戰，編組雙艦挑戰四場護航演習，從航空母艦試飛，或在臺灣海岸觀光。",
         "image": "https://ship.sectools.tw/art/DD.webp",
         "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
       }
@@ -48,7 +48,8 @@
     <link rel="stylesheet" href="glass.css?v=coast1" />
     <link rel="stylesheet" href="bridge.css?v=flight2" />
     <link rel="stylesheet" href="combat.css?v=salvo1" />
-    <script defer src="game.js?v=salvo1"></script>
+    <link rel="stylesheet" href="escort.css?v=formation1" />
+    <script defer src="game.js?v=formation1"></script>
   <style>
 /* SecTools.tw support */
 .st-support { display: flex; align-items: center; }
@@ -115,7 +116,8 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
           <div id="roman">SHIMAKAZE</div>
           <p id="intro">島風，意為吹過島嶼的風。服役不到兩個月，她就從吳港啟航，北上阿留申群島。</p>
           <div id="playModes" role="group" aria-label="遊戲模式">
-            <button data-mode="battle"><i data-icon="duel"></i>艦砲對戰</button>
+            <button data-mode="battle"><i data-icon="duel"></i>單艦戰</button>
+            <button data-mode="escort"><i data-icon="formation"></i>艦隊戰</button>
             <button data-mode="tour"><i data-icon="map"></i>臺灣觀光</button>
             <button data-mode="story"><i data-icon="book"></i>艦歷航程</button>
           </div>
@@ -156,6 +158,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         </div>
         <div>
           <h3>選擇你的航程</h3>
+          <a href="?mode=escort&amp;ship=akagi&amp;stage=1&amp;ally=takao&amp;auto=1&amp;play">赤城與高雄 · 雙艦護航演習</a>
           <a href="?mode=battle&amp;ship=shimakaze&amp;stage=1&amp;auto=1&amp;play">島風 · 中途島自動海戰</a>
           <a href="?mode=flight&amp;ship=akagi&amp;play">赤城 · 航母甲板試飛</a>
           <a href="?mode=tour&amp;route=6&amp;ship=kongo&amp;auto=1&amp;play">金剛 · 台灣環島 22 景點</a>
@@ -187,6 +190,18 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
         <div id="playerSide" class="team"><div><span></span><b></b></div><i></i></div>
         <div id="battleTime"><small></small><b></b></div>
         <div id="rivalSide" class="team"><div><span></span><b></b></div><i></i></div>
+      </div>
+      <div id="escortStrip" class="escortOnly">
+        <i data-icon="shield"></i><b id="escortPartner"></b><span id="escortThreat"></span>
+      </div>
+      <div id="escortCommands" class="escortOnly">
+        <button data-act="target" id="escortTarget" title="切換敵艦 (R)"><i data-icon="reticle"></i><span></span><kbd>R</kbd></button>
+        <button data-act="order" id="escortOrder"><i data-icon="formation"></i><span></span><kbd>V</kbd></button>
+      </div>
+      <div id="escortMarks" class="escortOnly">
+        <button id="enemyTag0" hidden><i data-icon="reticle"></i><b></b><small></small></button>
+        <button id="enemyTag1" hidden><i data-icon="reticle"></i><b></b><small></small></button>
+        <div id="allyTag" hidden><i data-icon="shield"></i><b></b><small></small></div>
       </div>
       <div id="maneuver" class="duelOnly"><span id="speedBonus"></span><span id="bearing"></span></div>
       <div id="incoming" class="duelOnly" hidden><span></span><b></b><i></i></div>
