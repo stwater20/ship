@@ -1,5 +1,6 @@
 import { clamp } from './geography.js';
 import { icon } from './icons.js';
+import { mountInstruments, updateInstruments } from './instruments.js';
 
 const orders = [
   ['全速後退', -1],
@@ -36,11 +37,15 @@ export function createHelm() {
       return orders[order][0];
     },
     render(b, auto, flight) {
-      $('spd').textContent = knots(b.speed).toFixed(1);
+      const speed = knots(b.speed);
+      $('spd').textContent = speed.toFixed(1);
+      updateInstruments(speed, b.yaw, flight);
       if (flight) {
         $('altitude').textContent = Math.round(b.y) + ' m';
       } else {
-        $('gear').textContent = auto ? orders[nearestOrder(b.throttle)][0] : this.name;
+        const active = auto ? nearestOrder(b.throttle) : order;
+        $('gear').textContent = orders[active][0];
+        $('order').style.setProperty('--step', active);
         $('thr').style.width = Math.abs(b.throttle) * 100 + '%';
         $('thr').parentElement.classList.toggle('rev', b.throttle < -0.02);
       }
@@ -57,6 +62,7 @@ export function configureBridge({ voyage, ship, stage }, flight) {
   hud.classList.toggle('battle', battle);
   hud.classList.toggle('escort', !!voyage.escort);
   hud.classList.toggle('story', !flight && !battle);
+  mountInstruments(flight, ship);
   $('telegraph').hidden = !!flight;
   $('altimeter').hidden = !flight;
   $('autoLabelSea').textContent = battle ? '自動戰鬥' : flight ? '自動飛行' : '自動航行';

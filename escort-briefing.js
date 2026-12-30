@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { TYPES } from './fleet.js';
+import { TYPES, modelArt } from './fleet.js';
 import { SKILLS } from './duel.js';
 import { operations } from './escort-missions.js';
 
@@ -27,7 +27,7 @@ export function briefing({ flagship, candidates, selected, index, marks, stars, 
     <div class="opRoster">${candidates
       .map(
         (s) => `<button data-partner="${s.id}" aria-pressed="${s === selected}">
-      <img src="${s.art}" alt=""><span><b>${s.name}</b><small>${TYPES[s.type].name}</small></span>${icon('check')}</button>`,
+      <img src="${modelArt(s)}" alt=""><span><b>${s.name}</b><small>${TYPES[s.type].name}</small></span>${icon('check')}</button>`,
       )
       .join('')}</div>
     <p class="opRole">${icon('shield')}<span>${partnerRole[selected.type]}</span></p>

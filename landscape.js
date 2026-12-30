@@ -1,9 +1,11 @@
-import { geo, islandR, TOUR_SPOTS } from './geography.js';
+import { coastalForest, coastMaterial, coastUVs } from './littoral.js';
+import { geo, islandR, TOUR_SPOTS, mulberry32 } from './geography.js';
 
 // A staggered triangle lattice gives the headlands irregular facets. The height
 // sampler below follows those same triangles so buildings sit on the visible land.
 export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, landSD, coastSD, rand, towns }) {
-  const palette = new Map();
+  const palette = new Map(), cliffs = coastMaterial(THREE);
+  const groveSeed = mulberry32(7381);
   function color(hex) {
     if (!palette.has(hex)) palette.set(hex, new THREE.Color(hex));
     return palette.get(hex);
@@ -43,7 +45,9 @@ export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, land
     }
     add(name, mat = material, cast = true) {
       if (!this.xyz.length) return;
-      const mesh = new THREE.Mesh(this.geometry(), mat);
+      const geometry = this.geometry();
+      if (mat === cliffs) coastUVs(THREE, geometry);
+      const mesh = new THREE.Mesh(geometry, mat);
       mesh.name = name;
       mesh.receiveShadow = true;
       mesh.castShadow = cast;
@@ -64,12 +68,12 @@ export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, land
       const slope = (Math.max(a[1], b[1], c[1]) - Math.min(a[1], b[1], c[1])) / step;
       const fold = Math.sin(a[0] * 0.024 + b[2] * 0.012) * Math.cos(a[2] * 0.03);
       // Dark forests separate the bands of limestone, mist and pale summits.
-      paint.copy(color('#a8b795')).lerp(color('#639486'), ramp(1, 19, h + fold * 6));
-      paint.lerp(color('#366975'), ramp(14, 68, h + fold * 11));
-      paint.lerp(color('#78929e'), ramp(50, 125, h));
-      paint.lerp(color('#99acb0'), ramp(0.6, 1.7, slope) * 0.86);
+      paint.copy(color('#aabc69')).lerp(color('#539251'), ramp(1, 19, h + fold * 6));
+      paint.lerp(color('#285f55'), ramp(14, 68, h + fold * 11));
+      paint.lerp(color('#497d78'), ramp(50, 125, h));
+      paint.lerp(color('#899184'), ramp(0.6, 1.7, slope) * 0.86);
       paint.lerp(color('#dbe5dd'), ramp(126, 170, h + fold * 9));
-      paint.lerp(color('#f1dfb9'), (1 - ramp(islet ? 2 : 6, islet ? 6 : 14, shore)) * (1 - ramp(2, 7, h)));
+      paint.lerp(color('#ffdf9b'), (1 - ramp(islet ? 2 : 6, islet ? 6 : 14, shore)) * (1 - ramp(2, 7, h)));
       paint.multiplyScalar(rand(0.95, 1.04));
       rock.tri(a, b, c, paint);
     }
@@ -89,6 +93,10 @@ export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, land
         if (rand(0, 1) < density) {
           p[4] = 0.63; // baked canopy shade extends beyond the camera's shadow map
           groves.push([x + rand(-0.32, 0.32) * step, z + rand(-0.32, 0.32) * step, islet]);
+        } else if (groveSeed() < (islet ? 0.1 : 0.33 + group * 0.24)) {
+          // Sample additional trees independently, keeping the same lattice and village layout.
+          p[4] = 0.72;
+          groves.push([x, z, islet]);
         }
       }
       rows.push(row);
@@ -100,7 +108,7 @@ export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, land
         else { face(a, c, d); face(a, d, b); }
       }
       if (j === nz || j % 45 === 0) {
-        rock.add('Coast', material, false);
+        rock.add('Coast', cliffs, false);
         rock = new Batch();
       }
     }
@@ -216,60 +224,16 @@ export function buildLandscape({ scene, THREE, contHeight, islands, TW_BOX, land
   }
   shingle.add('Shoreline stones');
 
-  // Two reusable silhouettes: wind-bent black pines near the sea, upright cedars on the ridges.
-  function pine(lean) {
-    const tree = new Batch();
-    function ring(x, y, radius, n) {
-      return Array.from({ length: n }, (_, i) => {
-        const a = i * Math.PI * 2 / n;
-        return [x + Math.cos(a) * radius, y, Math.sin(a) * radius];
-      });
-    }
-    const foot = ring(0, -1.1, 0.45, 4), trunk = ring(lean, 6.6, 0.25, 4);
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      tree.quad(foot[i], trunk[i], trunk[j], foot[j], '#564b3b');
-    }
-    for (let k = 0; k < 3; k++) {
-      const x = lean * [0.82, 0.35, 1.02][k], y = 3 + k * 1.72;
-      const branch = ring(x, y, (lean ? 4 : 2.9) - k * 0.44, 6);
-      const top = [x + lean * 0.2, y + (lean ? 3 : 4.18), 0];
-      branch.forEach((p, i) => { p[1] += 0.32 * Math.cos(k + i * 3); });
-      for (let i = 0; i < 6; i++) {
-        const a = branch[i], b = branch[(i + 1) % 6];
-        tree.tri(a, top, b, ['#245659', '#2e6762', '#478277'][k]);
-        tree.tri(a, b, [x, y - 0.62, 0], '#1e4a50');
-      }
-    }
-    return tree.geometry();
-  }
-  const pines = [pine(2.75), pine(0)];
-  const groups = new Map();
+  const canopy = coastalForest(THREE, scene);
   for (const [x, z, islet] of groves) {
     const y = terrainHeight(x, z);
     if (y < 1.4 || !free(x, z, 2.6)) continue;
     if (Math.abs(terrainHeight(x - 1, z) - terrainHeight(x + 1, z)) > 2.25 ||
         Math.abs(terrainHeight(x, z - 1) - terrainHeight(x, z + 1)) > 2.25) continue;
-    const kind = y > 39 || rand(0, 1) < 0.3 ? 1 : 0;
-    // Split the much longer north–south axis so offscreen forests can be culled.
-    const key = Math.floor(z / 490) * 2 + kind;
-    if (!groups.has(key)) groups.set(key, { kind, trees: [] });
-    groups.get(key).trees.push({ x, z, y, scale: rand(0.65, 1.3) * (islet ? 0.67 : 1) });
+    const kind = y > 49 && groveSeed() < 0.76 ? 2 : y < 8 && groveSeed() < 0.63 ? 0 : 1;
+    const size = (10 + groveSeed() * 8.6) * (islet ? 0.66 : 1);
+    canopy.plant(x, y, z, size, kind, 1 + 0.22 * Math.sin(x * 0.12 + z * 0.08));
   }
-  const pose = new THREE.Object3D(), tint = new THREE.Color();
-  groups.forEach(({ trees: group, kind }) => {
-    const trees = new THREE.InstancedMesh(pines[kind], material, group.length);
-    group.forEach(({ x, z, y, scale }, i) => {
-      pose.position.set(x, y, z);
-      pose.rotation.y = rand(-1, 1);
-      pose.scale.setScalar(scale);
-      pose.updateMatrix();
-      trees.setMatrixAt(i, pose.matrix);
-      trees.setColorAt(i, tint.setRGB(rand(0.75, 1.2), rand(0.78, 1.16), rand(0.75, 1.08)));
-    });
-    trees.name = kind ? 'Mountain cedars' : 'Maritime pines';
-    trees.castShadow = trees.receiveShadow = true;
-    scene.add(trees);
-  });
+  canopy.finish();
   return terrainHeight;
 }

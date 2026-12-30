@@ -1,0 +1,1762 @@
+/* The harbour is a scrolling page. The fixed play area starts only at launch. */
+#port.maritime {
+  --deep: #0b293e;
+  --sea: #087690;
+  --width: min(1260px, 90%);
+  --frost: linear-gradient(120deg, #fffffff5, #ffffffcc);
+  --edge: 1px solid #143f5d25;
+  --shadow: 0 2px 4px #0638520b, 0 5px 15px #0c405709, inset 0 1px #fff;
+  --slot: 12px;
+  --across: 8;
+  display: block;
+  min-height: 0;
+  height: auto;
+  background: #fff;
+  color: var(--deep);
+  overflow: visible;
+  font: 16px/1.5 var(--ui);
+}
+#port .quay {
+  width: var(--width);
+  margin-inline: auto;
+}
+#port a {
+  text-decoration: none;
+  color: inherit;
+}
+#port button:focus-visible,
+#port a:focus-visible {
+  outline: 3px solid #e5840a;
+  outline-offset: 2px;
+}
+.masthead {
+  background: #fbfdfe;
+  box-shadow:
+    0 1px 0 #082c421c,
+    0 3px 12px #12344d0b;
+  position: relative;
+  z-index: 3;
+}
+.masthead .quay,
+.wordmark,
+.navSettings,
+#harbourNav,
+#harbourNav a {
+  display: flex;
+  align-items: center;
+}
+.masthead .quay {
+  justify-content: space-between;
+  height: 76px;
+  gap: 12px;
+}
+.wordmark {
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.02em;
+}
+.wordmark small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  font-weight: 750;
+  margin-top: 5px;
+  -webkit-text-stroke: 0;
+}
+#harbourNav {
+  gap: clamp(16px, 2.2vw, 40px);
+  font-weight: 700;
+  white-space: nowrap;
+  height: 100%;
+}
+#harbourNav :is(a, button) {
+  position: relative;
+  height: 100%;
+  gap: 6px;
+}
+#harbourNav .icon {
+  width: 15px;
+  stroke-width: 2.2;
+}
+#port #harbourNav :is(a:hover, button:hover, [aria-current]) {
+  color: var(--sea);
+}
+#harbourNav [aria-current]:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  inset-inline: 0;
+  background: var(--sea);
+}
+.navSettings button {
+  height: 42px;
+  width: 43px;
+  color: var(--deep);
+  border-radius: 10px;
+  font-size: 18px;
+}
+.navSettings button:hover {
+  background: #def2fa;
+}
+#port #points {
+  all: unset;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 6px;
+  color: #825004;
+  background: #fff3d6;
+  border: 1px solid #f2d8a8;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: 11px;
+  white-space: nowrap;
+}
+#port #points:after {
+  content: none;
+}
+#port #points b {
+  font: 800 16px var(--ui);
+  color: #87520d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 7ch;
+}
+#port #points svg {
+  width: 17px;
+  height: 17px;
+  fill: #ffbf36;
+  color: #d58200;
+}
+#port #points:hover {
+  background: #ffe9af;
+}
+#openNav {
+  display: none;
+}
+
+/* Full-bleed illustration and its matching canvas share the same viewport. */
+#port #harbor {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(154deg, #eaf6fd 12%, #f9fdff 49%, #d9f1ff);
+  min-height: clamp(550px, 41.6vw, 695px);
+  padding-block: 23px;
+}
+#port #harbor::before,
+#port #harbor::after {
+  content: none;
+}
+#port #harbor #painting {
+  all: unset;
+  overflow: hidden;
+  display: block;
+  position: absolute;
+  z-index: -3;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 76%;
+  object-fit: cover;
+  object-position: 52% 45%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #0002 4%, #000e 23%, #000 31%);
+  mask-image: linear-gradient(90deg, transparent, #0002 4%, #000e 23%, #000 31%);
+}
+#port #harbor.alternate #painting {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%);
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
+}
+#port #harbor[data-hull='CV'] #painting {
+  width: 72%;
+}
+#port .glassActions {
+  display: flex;
+  gap: 10px;
+  position: absolute;
+  top: 20px;
+  right: max(22px, 2.3vw);
+}
+.glassActions button {
+  height: 40px;
+  min-width: 40px;
+  color: #fff;
+  border: 1px solid #fff9;
+  border-radius: 12px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: #04273fc4;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 0 15px;
+  box-shadow: 0 2px 9px #032a4826;
+}
+.glassActions button:hover {
+  background: #083651;
+}
+#motionToggle {
+  border-radius: 50%;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #motionToggle {
+    display: none;
+  }
+}
+.departure {
+  width: clamp(394px, 32vw, 446px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+}
+.registry,
+.shipName,
+.preferences,
+.launch,
+.berths,
+.pair {
+  display: flex;
+  align-items: center;
+}
+.registry {
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+#pennant {
+  background: #08738c;
+  color: white;
+  border-radius: 5px;
+  padding: 5px 10px;
+  font: 800 15px/1.1 var(--ui);
+  letter-spacing: 0.06em;
+}
+#kind {
+  padding-inline: 12px;
+  border-inline: 1px solid #163c5847;
+}
+.shipName {
+  gap: 22px;
+}
+#port #name {
+  all: unset;
+  display: block;
+  color: #0b263b;
+  font: 900 clamp(76px, 6.4vw, 96px) / 1.11 var(--ui);
+  letter-spacing: 0.045em;
+  -webkit-text-stroke: 0.037em;
+}
+#port #roman {
+  all: unset;
+  display: block;
+  font: 800 17px/1.3 var(--ui);
+  color: #25607b;
+  letter-spacing: 0.28em;
+  margin: 6px 0 0 3px;
+}
+.postal {
+  width: 118px;
+  color: #da8714;
+  transform: rotate(-13deg);
+  margin-top: -14px;
+  opacity: 0.92;
+}
+#port.maritime #intro {
+  all: unset;
+  display: block;
+  font: 550 15.5px/1.68 var(--ui);
+  color: #244358;
+  min-height: 3.36em;
+  text-wrap: pretty;
+  text-shadow: 0 1px 2px #fff;
+}
+#port #playModes,
+#port #routes,
+#port #tryFlight,
+#port #startBtn,
+#port #details,
+#port #auto {
+  all: unset;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+#port #playModes,
+#port #routes,
+#port #details {
+  background: var(--frost);
+  border: var(--edge);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+#port.maritime #playModes {
+  padding: 4px;
+  gap: 2px;
+  cursor: default;
+}
+#port.maritime #playModes button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 4px;
+  min-height: 58px;
+  white-space: nowrap;
+  font: 700 14px var(--ui);
+  color: #36546a;
+  border-radius: 8px;
+  position: relative;
+}
+#port.maritime #playModes button .icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  color: #086882;
+}
+#port.maritime #playModes button:hover {
+  background: #e7f2f9;
+}
+#port.maritime #playModes button[aria-pressed='true'] {
+  background: #096d85;
+  box-shadow:
+    inset 0 1px 0 #ffffff2b,
+    0 2px 3px #1443553d;
+  color: white;
+}
+#port.maritime #playModes button[aria-pressed='true'] .icon {
+  color: white;
+}
+#port #routes {
+  gap: 14px;
+  padding-right: 14px;
+  overflow: hidden;
+}
+#chartThumb {
+  width: 26%;
+  align-self: stretch;
+  flex: none;
+  min-height: 62px;
+}
+.chartTitle {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+#port #routeName {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+#chartNote {
+  font: 600 13px/1.4 var(--ui);
+  color: #51687c;
+}
+#chartChange {
+  font-size: 14px;
+  font-weight: 650;
+  border-left: 1px solid #aabbc7;
+  padding-left: 15px;
+}
+#port #routes .icon {
+  width: 16px;
+}
+.preferences {
+  justify-content: space-between;
+  margin: -6px 2px;
+}
+#port #signature,
+#port #auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #15354a;
+  font-weight: 700;
+  font-size: 15px;
+  min-height: 38px;
+}
+#port #signature .icon {
+  color: var(--sea);
+}
+.slider {
+  display: block;
+  width: 42px;
+  height: 24px;
+  border-radius: 20px;
+  background: #7992a4;
+  padding: 3px;
+  transition: background 0.15s;
+}
+.slider:after {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #102d4988;
+  transition: transform 0.15s;
+}
+#auto[aria-checked='true'] .slider {
+  background: #07837f;
+}
+#auto[aria-checked='true'] .slider:after {
+  transform: translateX(18px);
+}
+.launch {
+  gap: 12px;
+}
+#port #startBtn,
+#port #details {
+  height: 60px;
+  justify-content: center;
+  gap: 11px;
+  flex: 1;
+  font-size: 19px;
+  font-weight: 850;
+  white-space: nowrap;
+  border-radius: 13px;
+  transition:
+    transform 0.16s,
+    filter 0.16s;
+}
+#port #startBtn {
+  flex: 1.18;
+  font-size: 21px;
+  letter-spacing: 0.04em;
+  background: linear-gradient(#ffd770, #ffb02f);
+  box-shadow:
+    inset 0 1px 0 #ffeab1,
+    0 3px #c57408,
+    0 6px 14px #86530a30;
+  border: 1px solid #e99c1d;
+}
+#port #startBtn img {
+  width: 37px;
+}
+#port #details {
+  box-shadow:
+    inset 0 1px #fff,
+    0 3px #8ea8b5,
+    0 6px 14px #2540471f;
+}
+#port #details img {
+  width: 36px;
+}
+#port #startBtn:hover,
+#port #details:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+#port #startBtn:active,
+#port #details:active {
+  transform: translateY(2px);
+}
+#port #routes:hover,
+#port #details:hover {
+  background: white;
+  border-color: #85b1c6;
+}
+#port #tryFlight {
+  position: relative;
+  border-radius: 11px;
+  gap: 12px;
+  background: linear-gradient(110deg, #08334b, #0e5366);
+  color: #fff;
+  padding: 6px 14px;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 750;
+  margin-top: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#port #tryFlight:hover {
+  background: #076880;
+}
+#port #tryFlight img {
+  width: 26%;
+  filter: brightness(1.24);
+  transform: scale(1.12);
+}
+#port #tryFlight span {
+  color: #a3f4ee;
+  font-weight: 650;
+  font-size: 14px;
+  margin-left: auto;
+}
+#port #tryFlight .icon {
+  width: 15px;
+}
+/* Collection rail */
+#port #fleet {
+  all: unset;
+  display: block;
+  background: linear-gradient(#fbfdfe, #f1f6f9);
+  padding: 22px 0 24px;
+  border-block: var(--edge);
+}
+#port #fleet:before {
+  content: none;
+}
+.berths {
+  gap: 13px;
+  margin-bottom: 12px;
+}
+#port h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 850 22px/1.4 var(--ui);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+#port h2 .icon {
+  width: 26px;
+  height: 26px;
+  color: #086f87;
+}
+#port #owned {
+  font: 700 15px var(--ui);
+  color: #5b7388;
+  white-space: nowrap;
+}
+#port #owned b {
+  color: #096d85;
+}
+#port #filters {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 20px;
+}
+#port #filters button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 8px 14px;
+  white-space: nowrap;
+  font: 650 15px var(--ui);
+  color: #415b6f;
+  border-radius: 8px;
+}
+#port #filters button[aria-pressed='true'] {
+  background: #d6eef7;
+  color: #08647f;
+}
+#port #filters button:hover {
+  background: #e0eef5;
+}
+#port #filters .profile {
+  display: block;
+  width: 31px;
+  height: 17px;
+}
+.pair {
+  gap: 8px;
+  margin-left: auto;
+}
+.pair button {
+  width: 36px;
+  height: 36px;
+  background: white;
+  box-shadow: 0 1px 4px #04283f15;
+  border-radius: 10px;
+  border: var(--edge);
+}
+.pair button:not(:disabled):hover {
+  color: white;
+  background: var(--sea);
+}
+#port #cards {
+  all: unset;
+  display: flex;
+  overflow-x: auto;
+  position: relative;
+  scrollbar-width: none;
+  gap: var(--slot);
+  scroll-snap-type: x proximity;
+  padding: 4px;
+}
+#port #cards::-webkit-scrollbar {
+  display: none;
+}
+.berth {
+  flex: 0 0 calc((100% + var(--slot)) / var(--across) - var(--slot));
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 7px;
+  scroll-snap-align: start;
+  color: #53697a;
+  font-size: 12px;
+  font-weight: 600;
+  align-items: baseline;
+  justify-content: stretch;
+}
+.hull {
+  display: block;
+  position: relative;
+  grid-column: 1/-1;
+  background:
+    linear-gradient(#f6fbff80, #cde3f3b8), repeating-linear-gradient(-45deg, #f3faff 0 5px, #e7f4fd 5px 6px);
+  border: 1px solid #bfd3df;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 1.76;
+  width: 100%;
+}
+.hull img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  bottom: 8%;
+  transition: transform 0.2s;
+}
+.hull > span {
+  position: absolute;
+  left: 9px;
+  top: 6px;
+  font:
+    800 13px/1.2 Georgia,
+    serif;
+  color: #39657d;
+}
+.hull .icon {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  color: #4c6d81;
+  width: 15px;
+  height: 15px;
+}
+.berth strong {
+  font-size: 16px;
+  color: var(--deep);
+  justify-self: end;
+}
+.berth > span:last-child {
+  justify-self: start;
+}
+.berth:hover img {
+  transform: translateY(-3%) scale(1.03);
+}
+.berth[aria-pressed='true'] .hull {
+  border-color: #f4a323;
+  box-shadow: 0 0 0 2px #f4a323;
+  background: linear-gradient(#fff4d9, #ffdf9e);
+}
+.berth[aria-pressed='true'] strong {
+  color: #935800;
+}
+.berth[aria-pressed='true'] .hull:after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  background: #b66400;
+  width: 12px;
+  height: 7px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: rotate(-45deg);
+  box-shadow: 0 0 0 5px #b66400;
+  border-radius: 1px;
+  top: 8px;
+  right: 10px;
+}
+.berth[aria-pressed='true'] .hull .icon {
+  visibility: hidden;
+}
+.featureLinks {
+  padding-bottom: 46px;
+}
+.featureLinks section {
+  padding-top: 36px;
+}
+.outports {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 17px;
+}
+.outports a {
+  background: white;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  border-radius: 15px;
+  border: var(--edge);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.outports a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px #1836491a;
+}
+.outports img,
+.scenery {
+  display: block;
+  grid-column: 1/-1;
+  object-fit: cover;
+  aspect-ratio: 2.6;
+  width: 100%;
+}
+.scenery {
+  background: url('art/panorama/family.webp') center 0 / 100% auto;
+  aspect-ratio: 3.08;
+}
+.scenery.air {
+  background-position: 50% 50%;
+}
+.scenery.road {
+  background-position: 50% 100%;
+}
+.outports div {
+  padding: 15px 4px 18px 20px;
+}
+.outports strong {
+  display: block;
+  font-weight: 800;
+  font-size: 19px;
+}
+.outports div span {
+  display: block;
+  color: #506579;
+  font-size: 15px;
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+.outports .icon {
+  color: #106d87;
+  margin-inline: 10px 16px;
+}
+#discover section {
+  max-width: 1260px;
+}
+#discover {
+  background: #0a273a;
+}
+#port.maritime #playModes [data-mode]:not([aria-pressed='true']) {
+  color: #36546a;
+}
+#port.maritime #playModes button:focus-visible,
+#port #filters button:focus-visible {
+  outline: 3px solid #e5840a;
+  outline-offset: -2px;
+}
+#port #auto:focus-visible,
+#port #routes:focus-visible,
+#port #startBtn:focus-visible,
+#port #details:focus-visible,
+#port #points:focus-visible,
+#port #tryFlight:focus-visible {
+  outline: 3px solid #e5840a;
+  outline-offset: 2px;
+}
+
+/* Matching paper, brass and sea-glass in the log and the model viewer. */
+#window {
+  border: 1px solid #fff9;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #fffffff8, #edf7ffff);
+  box-shadow: 0 22px 80px #031b3194;
+}
+#window::backdrop {
+  background: #06233d77;
+  backdrop-filter: blur(12px);
+}
+#window .windowHead {
+  background: linear-gradient(120deg, #0a334a, #10617a);
+  font-family: var(--ui);
+}
+#window .windowXp .icon {
+  color: #ffca54;
+}
+#window #panel .primary {
+  background: linear-gradient(#ffdb7c, #ffb338);
+  color: #102b3b;
+  border: 1px solid #eba237;
+  border-radius: 11px;
+  box-shadow: 0 2px #c57b13;
+  font-weight: 800;
+}
+#window #panel .outline {
+  background: #fff;
+  border: 1px solid #b9d2de;
+  border-radius: 10px;
+  color: #0d4056;
+  box-shadow: 0 2px 6px #1136470e;
+}
+#window #panel :is(.primary, .outline):hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+#window #vessel img {
+  object-fit: cover;
+}
+#window .node img,
+#window .gallery .card img {
+  object-fit: contain;
+}
+#window .node {
+  background: #ffffffad;
+  border-radius: 11px;
+}
+#window .node.ready {
+  background: #e2f5fa;
+  border-color: #9ccee0;
+}
+#window .node:hover {
+  border-color: #0e88aa;
+  box-shadow: 0 2px 6px #12345129;
+}
+#window .gallery .card {
+  background: linear-gradient(#eef8ff, #c7deed);
+  border: 1px solid #adc8da;
+  border-radius: 12px;
+  aspect-ratio: 1.78;
+}
+#window .gallery .card img {
+  height: 68%;
+  top: 6%;
+  filter: none;
+  opacity: 1;
+}
+#window .gallery .card:after {
+  display: none;
+}
+#window .gallery .card .rank,
+#window .gallery .card > .icon {
+  color: #193e5d;
+  background: none;
+  text-shadow: none;
+}
+#window .gallery .card .caption {
+  background: #ffffffe0;
+  color: #0b293e;
+  text-shadow: none;
+  inset: auto 0 0;
+  padding: 6px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#window .gallery .card .caption span {
+  color: #36566a;
+}
+#window.survey {
+  width: min(1080px, 95vw);
+}
+#window.survey #panel {
+  padding: 0;
+}
+#inspection {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #091d32;
+  color: #fff;
+  width: 100%;
+  height: clamp(200px, 50dvh, 520px);
+}
+#inspection canvas {
+  position: absolute;
+  inset: 0;
+}
+.sightLines,
+.surveyNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 5%;
+  justify-content: center;
+}
+.sightLines {
+  background: #e1eff6;
+}
+.sightLines button {
+  padding: 8px 18px;
+  min-width: 42px;
+  color: #143d57;
+  border-radius: 8px;
+  border: 1px solid #b9d3dd;
+  background: white;
+  font-weight: 700;
+}
+.sightLines button:hover {
+  background: #0c7086;
+  color: white;
+}
+.surveyNote {
+  justify-content: space-between;
+}
+#panel .surveyNote p {
+  margin: 3px 0;
+  font-size: 14px;
+  color: #455f72;
+}
+
+@media (min-width: 1680px) {
+  #port #harbor #painting {
+    width: min(75%, calc(50% + 450px));
+    object-position: 48% 31%;
+  }
+  #port #harbor[data-hull='CV'] #painting {
+    width: calc(50% + 246px);
+  }
+}
+@media (max-width: 1340px) {
+  #port.maritime {
+    --width: 92%;
+    --across: 7;
+  }
+  #port #harbor #painting {
+    width: 74%;
+    object-position: 39% 42%;
+  }
+  #port #harbor[data-hull='CV'] #painting {
+    width: 71%;
+  }
+  .departure {
+    gap: 10px;
+  }
+  #port #name {
+    font-size: 76px;
+  }
+  #port #tryFlight {
+    height: 44px;
+  }
+  #port #startBtn,
+  #port #details {
+    height: 56px;
+  }
+  #port.maritime #intro {
+    font-size: 15px;
+  }
+}
+@media (max-width: 1170px) {
+  #harbourNav {
+    font-size: 15px;
+    gap: 16px;
+  }
+  #port #points span {
+    display: none;
+  }
+  #port #harbor #painting {
+    width: 71%;
+    object-position: 28% 45%;
+  }
+  #port #harbor[data-hull='CV'] #painting {
+    width: 67%;
+  }
+  .departure {
+    width: 374px;
+  }
+  #port #filters {
+    margin-left: 8px;
+  }
+  #port #filters button {
+    padding: 8px 10px;
+  }
+  #port.maritime {
+    --across: 6;
+  }
+}
+@media (max-width: 1040px) {
+  .masthead .quay {
+    height: 66px;
+  }
+  #openNav {
+    display: flex;
+  }
+  #harbourNav {
+    display: none;
+    position: absolute;
+    right: 3%;
+    top: calc(100% - 4px);
+    height: auto;
+    background: #fffffff7;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px #0c2a4230;
+    padding: 10px;
+    z-index: 2;
+  }
+  #harbourNav.expanded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  #harbourNav :is(a, button) {
+    justify-content: center;
+    border-radius: 9px;
+    height: 46px;
+    padding: 0 12px;
+  }
+  #harbourNav :is([aria-current], a:hover, button:hover) {
+    background: #e2f2fa;
+  }
+  #harbourNav [aria-current]:after {
+    display: none;
+  }
+  #port #points span {
+    display: inline;
+  }
+  #port #harbor #painting {
+    object-position: 20% 40%;
+    width: 71%;
+  }
+  #port #harbor[data-hull='CV'] #painting {
+    width: 66%;
+  }
+  #port #filters .profile {
+    display: none;
+  }
+  #port.maritime {
+    --across: 5;
+  }
+  .outports {
+    gap: 12px;
+  }
+}
+@media (max-width: 875px), (max-width: 1050px) and (max-aspect-ratio: 1/1) {
+  #port.maritime {
+    --across: 4;
+    --artH: min(57vw, 530px);
+    --width: 92%;
+  }
+  .masthead .quay {
+    height: 62px;
+  }
+  .wordmark {
+    gap: 6px;
+    font-size: 21px;
+  }
+  .wordmark small {
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    margin-top: 3px;
+  }
+  .wordmark img {
+    width: 43px;
+    height: 43px;
+  }
+  #port #harbor {
+    display: block;
+    min-height: 0;
+    background: linear-gradient(#d5edfb, #f7fcff 65%);
+    padding: var(--artH) 0 20px;
+  }
+  #port #harbor #painting,
+  #port #harbor.alternate #painting,
+  #port #harbor[data-hull='CV'] #painting {
+    height: var(--artH);
+    width: 100%;
+    object-fit: cover;
+    object-position: 53% 43%;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  #port #harbor.alternate #painting {
+    object-position: 32% 50%;
+  }
+  #port .glassActions {
+    top: 11px;
+    right: 4%;
+    gap: 7px;
+  }
+  .glassActions button {
+    font-size: 13px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .departure {
+    width: min(590px, 100%);
+    margin: auto;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px 0;
+  }
+  .departure > * {
+    grid-column: 1/-1;
+  }
+  .shipName {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 5px;
+    align-self: center;
+  }
+  #port #name {
+    font-size: 46px;
+    letter-spacing: 0.03em;
+  }
+  #port #roman {
+    font-size: 11px;
+    letter-spacing: 0.17em;
+    margin: 2px 0 0;
+  }
+  .postal {
+    width: 69px;
+    margin: 0;
+  }
+  .registry {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: end;
+    gap: 8px;
+    font-size: 14px;
+  }
+  #kind {
+    padding-inline: 8px;
+  }
+  #pennant {
+    font-size: 13px;
+    letter-spacing: 0;
+    padding: 4px 7px;
+  }
+  .shipName,
+  .registry {
+    margin-top: 14px;
+  }
+  #port.maritime #intro {
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 0;
+  }
+  #port #tryFlight img {
+    width: 94px;
+  }
+  #port #tryFlight {
+    height: 43px;
+  }
+  #port #startBtn,
+  #port #details {
+    height: 52px;
+    font-size: 18px;
+  }
+  #port #startBtn img,
+  #port #details img {
+    width: 31px;
+  }
+  #port #fleet {
+    padding: 17px 0;
+  }
+  .berths {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #port h2 {
+    font-size: 19px;
+    gap: 7px;
+  }
+  #port h2 .icon {
+    width: 23px;
+    height: 23px;
+  }
+  #port #filters {
+    order: 1;
+    margin-left: 0;
+    width: 100%;
+    gap: 2px;
+  }
+  #port #filters button {
+    flex: auto;
+    font-size: 14px;
+    padding: 9px 0;
+    justify-content: center;
+  }
+  #port #filters .profile {
+    display: block;
+  }
+  .outports div {
+    padding: 10px 0 14px 12px;
+  }
+  .outports strong {
+    font-size: 17px;
+  }
+  .outports div span {
+    font-size: 14px;
+  }
+  .outports .icon {
+    margin-inline: 4px 10px;
+  }
+  .featureLinks section {
+    padding-top: 24px;
+  }
+  .featureLinks {
+    padding-bottom: 30px;
+  }
+}
+@media (max-width: 640px) {
+  #port.maritime {
+    --across: 3;
+    --slot: 9px;
+  }
+  .masthead .quay {
+    height: 57px;
+    gap: 4px;
+  }
+  .wordmark img {
+    width: 38px;
+    height: 38px;
+  }
+  .wordmark {
+    font-size: 19px;
+  }
+  .wordmark small {
+    font-size: 7.5px;
+    letter-spacing: 0.15em;
+  }
+  .navSettings button {
+    width: 37px;
+    height: 40px;
+    font-size: 16px;
+  }
+  #port #points {
+    margin-right: 3px;
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  #port #points span {
+    display: none;
+  }
+  #port #points b {
+    font-size: 14px;
+  }
+  #port #filters .profile {
+    display: none;
+  }
+  #port #routes {
+    gap: 10px;
+    padding-right: 12px;
+  }
+  #port #routeName {
+    font-size: 16px;
+  }
+  #chartChange {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+  #chartThumb {
+    min-height: 54px;
+    width: 24%;
+  }
+  #port.maritime #playModes button {
+    font-size: 13px;
+    min-height: 51px;
+  }
+  #port.maritime #playModes button .icon {
+    width: 20px;
+    height: 20px;
+  }
+  .outports {
+    grid-template-columns: 1fr;
+    margin-top: 12px;
+  }
+  .outports a {
+    grid-template-columns: 1fr auto;
+  }
+  .outports div {
+    padding: 12px 0 15px 16px;
+  }
+  .outports .icon {
+    margin-inline: 8px 16px;
+  }
+  #window .gallery .card .caption {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  #window .gallery .card .caption strong {
+    font-size: 15px;
+  }
+  .sightLines {
+    gap: 4px;
+    padding: 12px 6px;
+  }
+  .sightLines button {
+    font-size: 14px;
+    padding: 9px 8px;
+    min-width: 34px;
+  }
+  .surveyNote {
+    flex-direction: column;
+    text-align: center;
+  }
+  #inspection {
+    height: min(62vw, 44dvh);
+  }
+}
+@media (max-width: 480px) {
+  .postal {
+    width: 54px;
+  }
+  #port #name {
+    font-size: 40px;
+  }
+  .registry {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #kind {
+    padding-inline: 6px;
+  }
+  #pennant {
+    font-size: 12px;
+  }
+  #port #tryFlight {
+    gap: 9px;
+    padding: 5px 10px;
+    font-size: 15px;
+  }
+  #port #tryFlight span {
+    font-size: 13px;
+  }
+  #port #tryFlight img {
+    width: 25%;
+  }
+  .berth > span:last-child {
+    font-size: 11px;
+  }
+  .hull > span,
+  .hull > .icon {
+    top: 4px;
+  }
+  .hull > span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 385px) {
+  .wordmark img {
+    width: 33px;
+  }
+  .postal {
+    display: none;
+  }
+  #port #startBtn,
+  #port #details {
+    gap: 6px;
+    font-size: 17px;
+  }
+  #port #playModes {
+    padding: 3px;
+  }
+  #port.maritime #playModes button {
+    font-size: 12px;
+  }
+  #chartChange {
+    display: none;
+  }
+  .berth > span:last-child {
+    display: none;
+  }
+  .berth strong {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  #port #tryFlight {
+    gap: 6px;
+  }
+  #port #filters button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .navSettings button {
+    width: 32px;
+  }
+  #port #points {
+    padding: 6px 5px;
+  }
+  .wordmark {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .wordmark small {
+    font-size: 6.5px;
+  }
+  #port #tryFlight img {
+    width: 22%;
+  }
+  #port.maritime #playModes button {
+    font-size: 11.5px;
+  }
+  .sightLines button {
+    padding-inline: 6px;
+    min-width: 30px;
+  }
+}
+@media (max-width: 875px), (max-width: 1050px) and (max-aspect-ratio: 1/1) {
+  #port.maritime .departure > :is(#intro, #routes, #playModes, #tryFlight) {
+    grid-column: 1/-1;
+  }
+}
+
+/* Keep the bow and the registry clear of each other on narrower horizons. */
+#port #harbor #painting {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+#port #points svg {
+  display: block;
+}
+#port #tryFlight {
+  padding-right: 14px;
+}
+#port #tryFlight .icon:last-child {
+  display: block;
+}
+#port .shipSwitch {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  bottom: 20px;
+  right: max(22px, 2.3vw);
+  gap: 2px;
+  z-index: 1;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 9px #032a4836;
+  background: #062e48c7;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 12px;
+  border: 1px solid #fffa;
+}
+.shipSwitch button {
+  height: 38px;
+  width: 42px;
+  border-radius: 11px;
+}
+.shipSwitch span {
+  min-width: 50px;
+  text-align: center;
+}
+.shipSwitch button:hover {
+  background: #ffffff29;
+}
+.shipSwitch .icon {
+  stroke-width: 2.4;
+}
+#port #intro {
+  text-shadow: 0 0 4px white;
+}
+#port #signature,
+#port #auto {
+  text-shadow:
+    0 0 5px white,
+    0 0 10px white;
+}
+#port .outports .defenceCover {
+  object-position: center bottom;
+}
+#panel .catalogueBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+#panel .catalogueBar .tabbar {
+  margin: 0;
+}
+#panel .catalogueBar a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: #08677d;
+  font-size: 15px;
+  font-weight: 700;
+}
+#panel .catalogueBar a:hover {
+  text-decoration: underline;
+}
+#panel .equipment .instrument {
+  width: 34px;
+  height: 34px;
+  display: block;
+  margin-bottom: 4px;
+}
+#port #cards {
+  scroll-padding-inline: 4px;
+}
+#port #cards .berth:focus-visible {
+  outline-offset: 0;
+}
+@media (min-width: 1051px), (min-width: 876px) and (min-aspect-ratio: 1.001/1) {
+  #port #harbor {
+    --reach: calc((100% - var(--width)) / 2 + clamp(394px, 32vw, 446px));
+  }
+  #port #harbor::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent calc(var(--reach) - 240px),
+      #f3faff73 calc(var(--reach) - 26px),
+      transparent calc(var(--reach) + 88px)
+    );
+  }
+  #port #harbor:is([data-hull='CL'], [data-hull='BB']):not(.alternate) #painting {
+    width: min(calc(50% + 290px), 70%);
+    object-position: 18% 34%;
+    mask-image: linear-gradient(90deg, transparent, #000 18%);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%);
+  }
+  #port #harbor.alternate {
+    background: linear-gradient(130deg, #fbf7ef 10%, #fffdf5 47%, #eff8ff);
+  }
+  #port #harbor.alternate #painting {
+    width: min(calc(50% + 192px), 65%);
+    object-position: 24% 42%;
+    object-fit: cover;
+  }
+  #port #harbor.alternate::after {
+    background: linear-gradient(
+      90deg,
+      #fbf7ef 0%,
+      #fbf7ef88 calc(var(--reach) - 24px),
+      transparent calc(var(--reach) + 56px)
+    );
+  }
+}
+@media (min-width: 876px) and (max-width: 1170px) and (min-aspect-ratio: 1.001/1) {
+  #port #harbor {
+    --reach: calc(4vw + 374px);
+  }
+  #port #harbor:is([data-hull='CL'], [data-hull='BB']):not(.alternate) #painting {
+    width: 65%;
+    object-position: 8% 34%;
+  }
+  #port #harbor.alternate #painting {
+    width: 62%;
+    object-position: 8% 42%;
+  }
+  #port #harbor[data-hull='CV']:not(.alternate) #painting {
+    width: 64%;
+    object-position: 12% 38%;
+  }
+}
+@media (max-width: 875px), (max-width: 1050px) and (max-aspect-ratio: 1/1) {
+  #port .shipSwitch {
+    top: calc(var(--artH) - 46px);
+    bottom: auto;
+    right: 4%;
+    height: 36px;
+    font-size: 12px;
+    gap: 0;
+  }
+  .shipSwitch span {
+    min-width: 42px;
+  }
+  .shipSwitch button {
+    height: 36px;
+    width: 34px;
+  }
+}
+@media (max-width: 385px) {
+  #port #tryFlight {
+    padding-right: 10px;
+  }
+  #port #tryFlight .icon:last-child {
+    display: none;
+  }
+  .registry {
+    font-size: 12px;
+  }
+  #port #name {
+    font-size: 35px;
+  }
+}
+@media (max-width: 355px) {
+  #port #points {
+    gap: 4px;
+  }
+  #port #points b {
+    font-size: 12px;
+    max-width: 5ch;
+  }
+  #port #points svg {
+    width: 14px;
+  }
+}
+
+#window :is(.hangar, .opRoster, .exHull, .exRoster) img {
+  object-fit: contain;
+  background: linear-gradient(#f7fbff, #cce6f6);
+}
+#window :is(.hangar, .opRoster, .exHull, .exRoster) [aria-pressed='true'] img {
+  background: linear-gradient(#fff7dc, #ffdfa5);
+}
+#window .exHull img {
+  padding-inline: 3px;
+}
+#window .hangar button {
+  border-radius: 12px;
+}
+#window .hangar button[aria-pressed='true'] {
+  border-color: #0c718a;
+  box-shadow: 0 0 0 1px #0c718a;
+}
+
+/* Keep the course controls alongside the art on a phone turned sideways. */
+@media (min-width: 650px) and (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) {
+  .masthead .quay {
+    height: 50px;
+  }
+  .wordmark img {
+    width: 36px;
+    height: 36px;
+  }
+  #port #harbor {
+    display: flex;
+    padding: 14px 0;
+    min-height: calc(100svh - 50px);
+    --reach: calc(4vw + 346px);
+  }
+  #port #harbor::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 30%, #f3faff88 calc(var(--reach) - 18px), transparent calc(var(--reach) + 45px));
+  }
+  #port #harbor #painting,
+  #port #harbor.alternate #painting,
+  #port #harbor[data-hull] #painting {
+    height: 100%;
+    width: calc(98% - 236px);
+    object-position: 38% 45%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #0003 12%, #000 39%);
+    mask-image: linear-gradient(90deg, transparent, #0003 12%, #000 39%);
+  }
+  #port .shipSwitch {
+    top: auto;
+    bottom: 12px;
+    right: 14px;
+  }
+  #port .glassActions {
+    top: 12px;
+    right: 14px;
+  }
+  .departure {
+    display: grid;
+    width: 346px;
+    margin: 0;
+    grid-template-columns: auto 1fr;
+    gap: 7px 0;
+  }
+  #port.maritime .departure > * {
+    grid-column: 1/-1;
+  }
+  #port.maritime .departure .shipName {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    gap: 0;
+  }
+  #port.maritime .departure .registry {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    gap: 6px;
+    justify-content: end;
+    font-size: 13px;
+  }
+  #kind {
+    padding-inline: 6px;
+  }
+  #pennant {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  #port #name {
+    font-size: 34px;
+  }
+  #port #roman {
+    font-size: 10px;
+    margin: 2px 0 0;
+  }
+  .postal {
+    width: 54px;
+    margin-top: 0;
+  }
+  #port.maritime #intro {
+    display: none;
+  }
+  #port.maritime #playModes button {
+    min-height: 44px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  #port.maritime #playModes button .icon {
+    width: 18px;
+    height: 18px;
+  }
+  #chartThumb {
+    min-height: 48px;
+  }
+  #port #routeName,
+  #port #auto,
+  #port #signature {
+    font-size: 14px;
+  }
+  #chartChange,
+  #chartNote {
+    font-size: 12px;
+  }
+  #port #startBtn,
+  #port #details {
+    height: 46px;
+    font-size: 17px;
+  }
+  #port #startBtn img,
+  #port #details img {
+    width: 28px;
+  }
+  #port #tryFlight {
+    height: 38px;
+    font-size: 14px;
+  }
+  #port #tryFlight span {
+    font-size: 13px;
+  }
+}

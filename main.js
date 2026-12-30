@@ -1,3 +1,4 @@
+import { cloudBanks, coastalGulls, forestLight } from './littoral.js';
 import {
   drawBroadside,
   showPoints,
@@ -280,6 +281,9 @@ float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*vnoise(p); p=p
 
 // ---------- sky dome ----------
 const skyUniforms = {
+  uBanks: { value: cloudBanks(THREE) },
+  uStorm: { value: 0 },
+  uDusk: { value: 0 },
   uBattle: { value: 0 },
   uTop: { value: new THREE.Color() },
   uHor: { value: new THREE.Color() },
@@ -302,47 +306,66 @@ const sky = new THREE.Mesh(
       varying vec3 vDir;
       void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
+      uniform sampler2D uBanks;
+      uniform float uStorm, uDusk;
       uniform vec3 uTop, uHor, uSunDir, uSunCol, uCloudCol; uniform float uTime, uNight, uCloud, uFlash, uBattle;
       varying vec3 vDir;
       ${NOISE_GLSL}
       void main(){
         vec3 d = normalize(vDir); float h = d.y;
-        vec3 col = mix(uHor, uTop, pow(smoothstep(0.0, 0.44, max(h, 0.0)), 0.43));
+        float el = pow(smoothstep(-0.005, 0.30, h), 0.22);
+        float sunset = uDusk;
+        vec3 col = mix(uHor, uTop, el*(1.0-sunset*0.27));
         float sd = max(dot(d, uSunDir), 0.0);
-        float above = smoothstep(-0.08, 0.02, uSunDir.y);
-        col += uSunCol * (pow(sd, 9.0)*0.09 + pow(sd, 75.0)*0.22) * above;
-        // round sun and moon
-        vec3 st = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.001))), sb = cross(st, uSunDir);
-        vec2 sq = abs(vec2(dot(d, st), dot(d, sb)));
-        float disc = smoothstep(0.074, 0.076, length(sq));
-        vec3 sunInk = mix(vec3(1.4,0.22,0.035), vec3(1.3,0.078,0.019), smoothstep(-0.06,0.05,h-uSunDir.y));
-        if (uBattle > 0.5) {
-          sunInk = mix(vec3(2.9,1.22,0.26), vec3(2.8,2.6,1.5), smoothstep(0.08,0.4,uSunDir.y));
-          col += vec3(1.0,0.39,0.12)*pow(sd,28.)*above*0.33;
-        }
-        col = mix(col, sunInk, step(0.0, dot(d, uSunDir))*(1.0-disc)*above);
+        float above = smoothstep(-0.06, 0.035, uSunDir.y)*(1.0-uStorm*0.88);
+        // The edge and aureole stay circular even when the camera pitches.
+        float radius = 0.034 + 0.016*sunset;
+        float angle = length(d - uSunDir);
+        float flare = pow(sd, 28.0)*0.17 + pow(sd, 184.0)*0.34 + pow(sd, 575.0)*0.44;
+        col += uSunCol * flare * above;
+        vec3 disc = mix(vec3(3.4,3.0,2.55), vec3(4.2,1.9,0.63), sunset);
+        col = mix(col, disc, (1.0-smoothstep(radius-0.0012,radius+0.0012,angle))*above);
         float md = max(dot(d, -uSunDir), 0.0);
-        float moonSq = step(0.0, -dot(d, uSunDir)) * step(length(sq), 0.026 + uBattle*0.024);
-        float crater = step(0.5, hash3(floor(vec3(sq*120.0, 1.0))));
-        col += vec3(0.85,0.9,1.0) * (moonSq*(1.6 - crater*0.4) + pow(md, 40.0)*0.08) * uNight;
-        if (h > 0.0) {
-          vec3 p = d*260.0; vec3 id = floor(p); float r = hash3(id);
-          if (r > 0.9965) { vec2 fq = abs(fract(p.xz)-0.5); float s = step(max(fq.x, fq.y), 0.2);
-            col += vec3(s) * uNight * (0.55 + 0.45*sin(uTime*2.5 + r*400.0)) * smoothstep(0.0, 0.2, h); }
-          // haze and drifting clouds
-          vec2 uv = d.xz/(h+0.12)*0.9 + vec2(uTime*0.006, 0.0);
-
-          float c = fbm(uv*1.4);
-          float cov = smoothstep(0.85-uCloud, 1.1-uCloud, c);
-          float shade = 0.8 + 0.2*c;
-          vec3 cc = uCloudCol*shade + uSunCol*pow(sd, 4.0)*0.35*above;
-          if (uBattle > 0.5) {
-            // Sunlit rims on the drifting banks of clouds.
-            float rim = (1.0 - smoothstep(0.22,0.85,cov)) * pow(sd, 3.0);
-            cc = mix(cc*0.57, cc, smoothstep(0.45,0.74,c)) + uSunCol*rim*above;
-            cc += vec3(0.03,0.07,0.09) * pow(md,8.0)*uNight;
+        if (uNight > 0.01) {
+          float size = 0.024 + uBattle*0.016;
+          float r = length(d+uSunDir)/size;
+          if (r < 1.04) {
+            vec3 east = normalize(cross(uSunDir, vec3(0.001,1.0,0.0)));
+            vec2 coord = vec2(dot(d,east),dot(d,cross(east,uSunDir)))/size;
+            float mare = smoothstep(0.38,0.69,fbm(coord*3.35));
+            vec3 moon = vec3(0.78,0.91,1.0)*(1.3 - 0.78*mare + r*r*0.48);
+            col = mix(col,moon,uNight * (1.0-smoothstep(0.96,1.02,r)));
           }
-          col = mix(col, cc, cov*smoothstep(0.0, 0.12, h)*0.92);
+          col += vec3(0.44,0.72,1.0)*(pow(md,37.)*0.09 + pow(md,424.)*0.27)*uNight;
+        }
+        if (h > 0.0) {
+          vec3 p = d*220.0;
+          float seed = hash3(floor(p));
+          if (seed>0.984) {
+            float sparkle = 1.0-smoothstep(0.035,0.38,length(fract(p)-0.5));
+            col += vec3(sparkle)*uNight*(0.66+0.34*sin(uTime*2.1 + seed*400.))*smoothstep(0.0,0.10,h);
+          }
+          // Wind moves a thin high veil and the painted cumulus at different speeds.
+          vec2 uv = d.xz/(h+0.12)*0.9 + vec2(uTime*0.006, 0.0);
+          float c = fbm(uv*1.4);
+          float cov = smoothstep(0.92-uCloud, 1.18-uCloud, c);
+          vec3 bright = uCloudCol*(1.65-uStorm*0.88) + uSunCol*pow(sd,5.)*0.42*above;
+          vec3 shade = mix(uTop,uCloudCol,0.22)*(0.66+0.34*c);
+          vec3 cc = mix(shade, bright, smoothstep(0.41, 0.76, c));
+          col = mix(col, cc, cov*smoothstep(0.0,0.13,h)*(0.37+uStorm*0.52));
+          if (h < 0.4) {
+            vec2 at = vec2(atan(d.z,d.x)*0.159155+0.5+0.00055*uTime,h*2.54);
+            at += (c-0.5)*vec2(0.003,0.031);
+            vec4 bank = texture2D(uBanks,at);
+            float light = smoothstep(0.12,0.97,bank.r);
+            vec3 cumulus = mix(shade, bright,light);
+            float rim = smoothstep(0.63,1.0,bank.r);
+            cumulus += uSunCol*above*(rim*0.37+0.25)*pow(sd,6.);
+            cumulus += vec3(0.11,0.22,0.37)*pow(md,12.)*uNight*(0.1+rim);
+            float opacity = bank.a*smoothstep(0.006,0.045,h)*(1.0-smoothstep(0.33,0.39,h));
+            float through = 1.0 - pow(max(sd,md),128.)*0.72;
+            col = mix(col,cumulus,opacity*through*(0.95-uStorm*0.26));
+          }
         }
         col += vec3(uFlash);
         gl_FragColor = vec4(col, 1.0);
@@ -351,7 +374,9 @@ const sky = new THREE.Mesh(
       }`,
   }),
 );
-sky.renderOrder = -10;
+// Let opaque land and hulls reject ocean and sky fragments before shading.
+// Transparent wakes, navigation lights and spray still draw over both.
+sky.renderOrder = 2;
 sky.frustumCulled = false;
 scene.add(sky);
 
@@ -405,6 +430,7 @@ const oceanUniforms = {
   uShallow: { value: new THREE.Color() },
   uFogCol: { value: new THREE.Color() },
   uFogDen: { value: 0.0007 },
+  uRippleLayers: { value: 5 },
   uIsl: { value: islUniform },
   uIslP: { value: islParam },
   uIslN: { value: Math.min(MAX_ISL, islands.length) },
@@ -442,6 +468,7 @@ const oceanMat = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */ `
     ${WAVE_GLSL}
     uniform float uBattle;
+    uniform int uRippleLayers;
     uniform vec4 uShip, uRival, uBeamSpeed;
     uniform vec3 uSunDir, uSpecCol, uTop, uHor, uDeep, uShallow, uFogCol, uHeadPos, uHeadDir;
     uniform sampler2D uLand; uniform vec4 uLandBox; uniform float uLandOn;
@@ -483,6 +510,7 @@ const oceanMat = new THREE.ShaderMaterial({
       mat2 M = mat2(1.0, 0.0, 0.0, 1.0);
       const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
       for (int i = 0; i < 5; i++) {
+        if (i >= uRippleLayers) break;
         float fi = float(i);
         vec2 drift = vec2(0.9, 0.3 - 0.25 * fi) * uTime * (0.9 + 0.35 * fi);
         vec2 qp = M * (vOrig + drift) * fr + vec2(fi * 17.3, fi * 5.1);
@@ -500,7 +528,7 @@ const oceanMat = new THREE.ShaderMaterial({
       vec3 skyc = mix(uHor, uTop, pow(clamp(r.y, 0.0, 1.0), 0.27)) * 0.84;
       fres = min(fres, 0.72);
 
-      float shallow = 0.0, shore = 0.0;
+      float shallow = 0.0, coast = 100.0;
       for (int i = 0; i < ${MAX_ISL}; i++) {
         if (i >= uIslN) break;
         vec4 is = uIsl[i]; vec4 ip = uIslP[i];
@@ -511,8 +539,7 @@ const oceanMat = new THREE.ShaderMaterial({
         float R = is.z * (1.0 + ip.w*(0.12*sin(3.0*a+ip.x) + 0.07*sin(5.0*a+ip.y) + 0.04*sin(9.0*a+ip.z)));
         float dd = l - R;
         shallow = max(shallow, 1.0 - smoothstep(-2.0, is.w, dd));
-        float nz = vnoise(vWorld.xz*0.25 + uTime*0.4);
-        shore = max(shore, (1.0 - smoothstep(0.0, 8.0, dd + nz*5.0 - 1.5 + 2.0*sin(uTime*1.3 + l*0.35))) * step(-6.0, dd));
+        coast = min(coast, dd);
       }
 
       if (uLandOn > 0.5) {
@@ -520,13 +547,15 @@ const oceanMat = new THREE.ShaderMaterial({
         if (luv.x > 0.0 && luv.x < 1.0 && luv.y > 0.0 && luv.y < 1.0) {
           float dd = -(texture2D(uLand, luv).r * 2.0 - 1.0) * 64.0;
           shallow = max(shallow, 1.0 - smoothstep(-2.0, 55.0, dd));
-          float nz = vnoise(vWorld.xz*0.25 + uTime*0.4);
-          shore = max(shore, (1.0 - smoothstep(0.0, 8.0, dd + nz*5.0 - 1.5 + 2.0*sin(uTime*1.3 + dd*0.35))) * step(-6.0, dd));
+          coast = min(coast, dd);
         }
       }
 
       float hgt = clamp(vH / max(uMaxH, 0.01) * 0.5 + 0.5, 0.0, 1.0);
-      vec3 body = mix(uDeep, uShallow, clamp(shallow*0.85 + hgt*0.12, 0.0, 1.0));
+      float shoal = clamp(shallow*0.93 + hgt*hgt*0.16, 0.0, 1.0);
+      vec3 body = mix(uDeep, uShallow, shoal);
+      body = mix(body,vec3(0.28,0.88,0.66),smoothstep(0.74,1.0,shoal)*0.65);
+      body *= 0.69 + hgt*0.5;
       // light through thin wave crests, seen against the sun
       float sss = pow(max(dot(v, -vec3(uSunDir.x, 0.0, uSunDir.z)), 0.0), 4.0) * smoothstep(0.55, 1.0, hgt);
       body += uShallow * sss * 0.45;
@@ -534,24 +563,33 @@ const oceanMat = new THREE.ShaderMaterial({
       vec3 col = mix(body, skyc, fres);
 
       vec3 hv = normalize(uSunDir + v);
-      float shin = mix(700.0, 160.0, smoothstep(50.0, 700.0, dist));
-      float spec = pow(max(dot(n, hv), 0.0), shin) * mix(4.0, 1.4, smoothstep(50.0, 700.0, dist)) + pow(max(dot(n, hv), 0.0), 60.0) * 0.12;
+      float shin = mix(720.0, 270.0, smoothstep(50.0, 700.0, dist));
+      float spec = pow(max(dot(n, hv), 0.0), shin) * mix(3.6, 0.78, smoothstep(50.0, 700.0, dist)) + pow(max(dot(n, hv), 0.0), 60.0) * 0.12;
       col += uSpecCol * spec * smoothstep(-0.05, 0.05, uSunDir.y + 0.1);
 
       vec2 wq = vec2(dot(vOrig, vec2(0.97, 0.24)), dot(vOrig, vec2(-0.24, 0.97)));
       float fn = vnoise(wq * vec2(0.22, 0.6) + vec2(uTime * 0.25, 0.0)) * 0.6 + vnoise(wq * vec2(0.7, 1.6) - vec2(uTime * 0.4, uTime * 0.1)) * 0.4;
-      float crest = smoothstep(0.9, 0.45, jac) * smoothstep(0.6, 0.95, hgt);
+      float crest = (1.0 - smoothstep(0.45, 0.9, jac)) * smoothstep(0.6, 0.95, hgt);
       float foam = crest * smoothstep(0.3, 0.8, fn) * 0.9;
       if (uBattle > 0.5) {
         vec2 churn = wash(uShip,uBeamSpeed.x,uBeamSpeed.y,fn) + wash(uRival,uBeamSpeed.z,uBeamSpeed.w,fn);
         col *= 1.0 - min(0.65, churn.x*0.58);
-        foam += churn.y + smoothstep(0.69,0.86,fn)*smoothstep(0.57,0.85,hgt)*0.55;
-        // A broken path of reflected light, using the painted solar arc.
-        float streak = pow(max(dot(r,uSunDir),0.0), 28.0);
-        col += uSpecCol * streak * (0.075 + 0.53*smoothstep(0.48,0.72,fn)) * (1.0-fres*0.62);
-        col += uShallow * smoothstep(0.54,0.88,hgt) * (0.08 + fn * 0.27) * uLight;
+        foam += churn.y;
       }
-      foam += shore * smoothstep(0.1, 0.55, fn + 0.25);
+      foam += smoothstep(0.68,0.87,fn)*smoothstep(0.57,0.85,hgt)*0.46;
+      // Rosy ripples along the solar arc and glints on the nearest crests.
+      float streak = pow(max(dot(r,uSunDir),0.0), 44.0);
+      col += uSpecCol * streak * (0.072 + 0.41*smoothstep(0.5,0.73,fn)) * (1.0-fres*0.62);
+      col += uShallow * smoothstep(0.51,0.88,hgt) * (0.04 + fn * 0.18) * uLight;
+      if (coast < 23.0) {
+        // Successive shore breaks are offset by the shoal noise, then dissolve into lace.
+        float ripple = coast + fn * 4.0 + 1.25 * sin(uTime*1.7 + coast*0.32);
+        float swash = 1.0 - smoothstep(1.0, 8.0, ripple);
+        float comb = smoothstep(0.58,1.0,cos(ripple*0.76 + uTime*1.74));
+        float edge = 1.0 - smoothstep(2.0,20.0,coast);
+        foam += (swash + comb*edge*0.72) * smoothstep(0.14,0.56,fn);
+        col += uShallow*edge*0.19*uLight;
+      }
       foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(400.0, 1100.0, dist));
       col = mix(col, vec3(0.92, 0.96, 1.0) * (uLight*0.9 + 0.1), foam * 0.85);
 
@@ -568,18 +606,21 @@ const oceanMat = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`,
 });
-const oceanGeo = (() => {
-  const SEG = 310,
-    R = 3200;
-  const g = new THREE.PlaneGeometry(2, 2, SEG, SEG);
+function oceanGrid(divisions) {
+  // Keep the same vertex spacing by the hull. Economy mode spends fewer
+  // vertices in the distance, where waveFade already suppresses short waves.
+  const R = 3200;
+  const near = 0.1 * (divisions / 310);
+  const g = new THREE.PlaneGeometry(2, 2, divisions, divisions);
   g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
-  const f = (u) => Math.sign(u) * (0.1 * Math.abs(u) + 0.9 * Math.abs(u) ** 3) * R;
+  const f = (u) => (near * u + (1 - near) * u ** 3) * R;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i)), 0, f(p.getZ(i)));
   g.computeBoundingSphere();
   return g;
-})();
-const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+}
+const ocean = new THREE.Mesh(undefined, oceanMat);
+ocean.renderOrder = 1;
 ocean.frustumCulled = false;
 scene.add(ocean);
 
@@ -1288,41 +1329,14 @@ for (let i = 0; i < 5; i++)
 let podTimer = 8;
 
 // ---------- gulls ----------
-const gulls = [];
-{
-  const wingGeo = new THREE.BufferGeometry();
-  wingGeo.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute([0, 0, 0.25, 1.3, 0, -0.1, 0, 0, -0.35], 3),
-  );
-  wingGeo.computeVertexNormals();
-  const wm = new ToonMat({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.9 });
-  for (let i = 0; i < 16; i++) {
-    const is = islands[i % islands.length];
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(VX.capsule(0.12, 0.5, 2, 6), wm);
-    body.rotation.x = Math.PI / 2;
-    g.add(body);
-    const l = new THREE.Mesh(wingGeo, wm),
-      r = new THREE.Mesh(wingGeo, wm);
-    r.scale.x = -1;
-    g.add(l, r);
-    g.scale.setScalar(1.5);
-    scene.add(g);
-    gulls.push({
-      g,
-      l,
-      r,
-      cx: is.x,
-      cz: is.z,
-      rad: is.r + rand(10, 50),
-      h: is.h + rand(8, 28),
-      sp: rand(0.12, 0.3) * (rng() < 0.5 ? -1 : 1),
-      a: rand(0, 6.28),
-      ph: rand(0, 6),
-    });
-  }
-}
+const gulls = Array.from({ length: 16 }, () => ({
+  reach: rand(17, 42),
+  rise: rand(7, 18),
+  speed: rand(7.8, 12.5) * (rng() < 0.5 ? -1 : 1),
+  a: rand(0, 6.28),
+  ph: rand(0, 6),
+}));
+const poseGull = coastalGulls(THREE, scene, gulls.length);
 
 // ---------- audio ----------
 const sfx = {
@@ -1470,7 +1484,7 @@ function selectWorld(session) {
   taiwan.group.visible = !story;
   storyWorld.group.visible = !!story;
   if (!world.terrainHeight) {
-    world.terrainHeight = story ? buildArchipelago(THREE, world.group) : loadTaiwan();
+    world.terrainHeight = story ? buildArchipelago(THREE, world.group, towns) : loadTaiwan();
   }
   if (session.voyage.story) {
     world.stops = chapterGates.map((sea, i) => ({
@@ -1481,8 +1495,13 @@ function selectWorld(session) {
     }));
   }
   for (const [i, bird] of gulls.entries()) {
-    const is = world.islands[i % world.islands.length];
-    Object.assign(bird, { cx: is.x, cz: is.z, rad: is.r + 20, h: Math.min(is.h + 10, 50) });
+    const islet = world.islands[i % world.islands.length];
+    // Small groups follow the coast and circle above the sightseeing channel.
+    const channel = i < 6 ? (story ? chapterGates[i % 2] : TOUR_SPOTS[i % 2].sea) : null;
+    const center = channel || islet;
+    const rad = (channel ? 0 : islet.r) + bird.reach;
+    const h = (channel ? 20 : Math.min(islet.h, 46)) + bird.rise;
+    Object.assign(bird, { cx: center.x, cz: center.z, rad, h });
   }
   setShallows(world);
   pilot = createAutopilot({ coastSD: world.coastSD, worldX: WORLD_X, worldZ: WORLD_Z });
@@ -1793,8 +1812,8 @@ function toast(text, sub = '', cls = '', ms = 1500) {
 // ---------- environment ----------
 const C = (h) => new THREE.Color(h);
 const PAL = {
-  dayTop: C('#3379ac'),
-  dayHor: C('#fae5c3'),
+  dayTop: C('#0064bb'),
+  dayHor: C('#a3eafa'),
   setTop: C('#2d3f78'),
   setHor: C('#ff9e5e'),
   nightTop: C('#02050d'),
@@ -1804,8 +1823,8 @@ const PAL = {
   sunDay: C('#fff3dc'),
   sunSet: C('#ff8a3d'),
   moon: C('#9fb8ff'),
-  deep: C('#083754'),
-  shallow: C('#218d99'),
+  deep: C('#04496b'),
+  shallow: C('#08beac'),
   stormDeep: C('#17262e'),
   stormShallow: C('#355e62'),
 };
@@ -1845,28 +1864,29 @@ function updateEnvironment(dt) {
   tmpC.copy(PAL.stormHor).multiplyScalar(0.12 + 0.88 * dayF);
   hor.lerp(tmpC, st * 0.9);
 
-  const dusk = match ? 1 - smooth(0.0, 0.54, Math.abs(e)) : 0;
+  const dusk = 1 - smooth(0.0, 0.54, Math.abs(e));
   if (match) {
-    top.lerp(tmpC.set('#1675b9'), dayF * (1 - st) * 0.85);
-    hor.lerp(tmpC.set('#b4efff'), dayF * (1 - st));
+    top.lerp(tmpC.set('#0060af'), dayF * (1 - st) * 0.85);
+    hor.lerp(tmpC.set('#9edff7'), dayF * (1 - st));
     top.lerp(tmpC.set('#483f82'), dusk * 0.95);
-    hor.lerp(tmpC.set('#ff8444'), Math.min(1, dusk * 1.32));
-    top.lerp(tmpC.set('#0b2847'), nightF);
-    hor.lerp(tmpC.set('#397e99'), nightF * 0.85);
-    top.lerp(tmpC.set('#332f5f'), st);
-    hor.lerp(tmpC.set('#b08382'), st * 0.7);
+    hor.lerp(tmpC.set('#ff893b'), Math.min(1, dusk * 1.32));
+    top.lerp(tmpC.set('#08183f'), nightF);
+    hor.lerp(tmpC.set('#3688a5'), nightF * 0.85);
+    top.lerp(tmpC.set('#192849'), st);
+    hor.lerp(tmpC.set('#98aebb'), st * 0.81);
   }
   const sunCol = skyUniforms.uSunCol.value.copy(PAL.sunDay).lerp(PAL.sunSet, smooth(0.35, 0.0, e));
   // The painted sky uses a low solar arc to frame the island silhouettes.
   if (match) {
     // Place the sun or moon in the opening vista, then leave it fixed in world space.
-    const az = match.openingBearing + 0.43 * Math.cos(a);
+    const yawOffset = (0.438 + 0.24 * Math.max(0, Math.cos(a))) * Math.cos(a);
+    const az = match.openingBearing + yawOffset + nightF * 0.787;
     const sign = e < -0.05 ? -1 : 1;
     skyUniforms.uSunDir.value
-      .set(sign * Math.sin(az), 0.078 * sign + 0.155 * Math.sin(a), sign * Math.cos(az))
+      .set(sign * Math.sin(az), 0.091 * sign + 0.038 * Math.sin(a), sign * Math.cos(az))
       .normalize();
   } else if (world === storyWorld)
-    skyUniforms.uSunDir.value.set(-0.21 * Math.cos(a), 0.217 * Math.sin(a), -1).normalize();
+    skyUniforms.uSunDir.value.set(-0.21 * Math.cos(a), 0.187 * Math.sin(a), -1).normalize();
   else skyUniforms.uSunDir.value.copy(sunDir);
   skyUniforms.uNight.value = nightF * (1 - st);
   skyUniforms.uCloud.value = state.cloud;
@@ -1878,19 +1898,22 @@ function updateEnvironment(dt) {
   if (match) {
     skyUniforms.uCloudCol.value.lerp(tmpC.set('#ff9163'), dusk * 0.91 * dayF);
     skyUniforms.uCloudCol.value.lerp(tmpC.set('#255478'), nightF);
-    skyUniforms.uCloudCol.value.lerp(tmpC.set('#635c85'), st * 0.84);
-    skyUniforms.uCloud.value = Math.min(0.58, state.cloud);
+    skyUniforms.uCloudCol.value.lerp(tmpC.set('#47576d'), st * 0.84);
+    skyUniforms.uCloud.value = Math.min(0.77, state.cloud);
   }
+  skyUniforms.uStorm.value = st;
+  skyUniforms.uDusk.value = dusk;
   skyUniforms.uTime.value = time;
+  forestLight(THREE, dayF, dusk, st, nightF);
 
   scene.fog.color.copy(hor);
-  scene.fog.density = lerp(world === taiwan ? 0.0008 : 0.00062, 0.0019, st);
+  scene.fog.density = lerp(world === taiwan ? 0.0008 : 0.00062, 0.00149, st);
   oceanUniforms.uFogCol.value.copy(hor);
   oceanUniforms.uFogDen.value = scene.fog.density;
 
   const useMoon = e < -0.05;
   const lightDir = useMoon ? tmpV.copy(sunDir).negate() : tmpV.copy(sunDir);
-  oceanUniforms.uSunDir.value.copy(match ? skyUniforms.uSunDir.value : sunDir);
+  oceanUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
   if (useMoon) oceanUniforms.uSunDir.value.negate();
   oceanUniforms.uSpecCol.value
     .copy(useMoon ? PAL.moon : sunCol)
@@ -1900,10 +1923,13 @@ function updateEnvironment(dt) {
   oceanUniforms.uLight.value = (0.07 + 0.93 * dayF) * (1 - st * 0.35) + state.flash * 2;
   if (match) {
     oceanUniforms.uLight.value += 0.18 * nightF;
-    oceanUniforms.uDeep.value.lerp(tmpC.set('#006486'), dayF * (1 - st) * (1 - dusk) * 0.78);
-    oceanUniforms.uShallow.value.lerp(tmpC.set('#22c5b9'), dayF * (1 - st) * (1 - dusk));
+    oceanUniforms.uDeep.value.lerp(tmpC.set('#005780'), dayF * (1 - st) * (1 - dusk) * 0.78);
+    oceanUniforms.uShallow.value.lerp(tmpC.set('#19d1bd'), dayF * (1 - st) * (1 - dusk));
     oceanUniforms.uSpecCol.value.lerp(tmpC.set('#ff9945'), dusk * dayF).lerp(PAL.moon, nightF * 0.5);
   }
+  const twilight = dusk * dayF * (1 - st);
+  oceanUniforms.uDeep.value.lerp(tmpC.set('#172e58'), twilight);
+  oceanUniforms.uShallow.value.lerp(tmpC.set('#21758d'), twilight);
   oceanUniforms.uMaxH.value = maxWaveHeight();
 
   sun.position.set(B.x + lightDir.x * 300, lightDir.y * 300, B.z + lightDir.z * 300);
@@ -2444,19 +2470,20 @@ function updateWorldObjects(dt) {
       pod.members.forEach((m) => (m.mesh.visible = false));
     }
   }
-  for (const gl of gulls) {
-    gl.a += gl.sp * dt;
-    gl.g.position.set(
+  for (let i = 0; i < gulls.length; i++) {
+    const gl = gulls[i];
+    gl.a += (gl.speed / gl.rad) * dt;
+    const bank = Math.sign(gl.speed) * (0.21 + Math.sin(time * 0.63 + gl.ph) * 0.12);
+    const beat = smooth(-0.2, 0.6, Math.sin(time * 1.5 + gl.ph));
+    poseGull(
+      i,
       gl.cx + Math.cos(gl.a) * gl.rad,
       gl.h + Math.sin(time * 0.7 + gl.ph) * 2,
       gl.cz + Math.sin(gl.a) * gl.rad,
+      -gl.a + (gl.speed < 0 ? Math.PI : 0),
+      -bank,
+      Math.sin(time * 10 + gl.ph) * 0.53 * beat,
     );
-    const tx = -Math.sin(gl.a) * Math.sign(gl.sp),
-      tz = Math.cos(gl.a) * Math.sign(gl.sp);
-    gl.g.rotation.set(0, Math.atan2(tx, tz), -0.25 * Math.sign(gl.sp));
-    const fl = Math.sin(time * 7 + gl.ph) * 0.55;
-    gl.l.rotation.z = fl;
-    gl.r.rotation.z = -fl;
   }
 }
 
@@ -2972,6 +2999,12 @@ export function startGame(options) {
   ship.rotation.set(0, B.yaw, 0);
   if (flight) flight.restart(B);
   const economy = quality === 'low';
+  const divisions = economy ? 224 : 310;
+  if (ocean.geometry.parameters?.widthSegments !== divisions) {
+    ocean.geometry.dispose();
+    ocean.geometry = oceanGrid(divisions);
+  }
+  oceanUniforms.uRippleLayers.value = economy ? 3 : 5;
   renderer.setPixelRatio(economy ? 0.8 : Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = !economy;
   resizeRender();

@@ -64,6 +64,9 @@ const branches = {
     ['shokaku', '翔鶴', 82, 63, 57, 90],
   ],
 };
+const covers = new Set(['shimakaze', 'takao', 'kongo', 'akagi']);
+export const panorama = (ship) => covers.has(ship.id) ? 'art/panorama/' + ship.id + '.webp' : ship.art;
+export const modelArt = (ship) => 'art/models/' + ship.id + '.webp';
 const featured = ['shimakaze', 'kongo', 'akagi', 'takao', 'yamato', 'yukikaze'];
 export const SHIPS = Object.entries(branches).flatMap(([type, list]) =>
   list.map(([id, name, speed, agility, armor, arms], index) => ({

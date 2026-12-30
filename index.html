@@ -9,7 +9,7 @@
       content="免費線上海戰遊戲，駕駛島風、金剛、赤城等 24 艘日本艦艇，挑戰單艦戰、雙艦護航與群島遠征，選擇航線、改裝和解鎖艦艇塗裝。支援自動戰鬥。從航母起飛、沿台灣海岸遊覽 22 個景點，查閱艦艇裝備與歷史圖鑑。"
     />
     <meta name="theme-color" content="#101e2b" />
-    <link rel="icon" href="crest.svg" />
+    <link rel="icon" href="art/marque.svg" />
     <link rel="stylesheet" href="defense/nav.css?v=7" />
     <link rel="canonical" href="https://ship.sectools.tw/" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
@@ -22,8 +22,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:url" content="https://ship.sectools.tw/" />
-    <meta property="og:image" content="https://ship.sectools.tw/art/DD.webp" />
-    <meta property="og:image:alt" content="島風航過富士山與浪花的遊戲插畫" />
+    <meta property="og:image" content="https://ship.sectools.tw/art/panorama/shimakaze.webp" />
+    <meta property="og:image:alt" content="驅逐艦島風在藍天下破浪前行的遊戲插畫" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
@@ -39,18 +39,20 @@
         "playMode": "https://schema.org/SinglePlayer",
         "genre": ["海戰遊戲", "航海模擬"],
         "description": "駕駛日本艦艇與電腦對戰，編組雙艦挑戰護航演習與群島遠征，從航空母艦試飛，或在臺灣海岸觀光。",
-        "image": "https://ship.sectools.tw/art/DD.webp",
+        "image": "https://ship.sectools.tw/art/panorama/shimakaze.webp",
         "publisher": { "@type": "Organization", "name": "SecTools.tw", "url": "https://sectools.tw/" }
       }
     </script>
-    <link rel="preload" href="art/DD.webp" as="image" />
+    <link rel="preload" href="art/panorama/shimakaze.webp" as="image" />
     <link rel="stylesheet" href="style.css?v=flight1" />
     <link rel="stylesheet" href="glass.css?v=coast1" />
     <link rel="stylesheet" href="bridge.css?v=flight2" />
     <link rel="stylesheet" href="combat.css?v=salvo1" />
     <link rel="stylesheet" href="escort.css?v=formation1" />
     <link rel="stylesheet" href="expedition.css?v=voyage1" />
-    <script defer src="game.js?v=voyage1"></script>
+    <link rel="stylesheet" href="harbour.css?v=summer1" />
+    <link rel="stylesheet" href="wheelhouse.css?v=summer1" />
+    <script defer src="game.js?v=summer1"></script>
   <style>
 /* SecTools.tw support */
 .st-support { display: flex; align-items: center; }
@@ -70,85 +72,118 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
 </style>
 </head>
   <body>
-    <main id="port">
-      <header>
-        <div class="brand">
-          <img src="crest.svg" alt="" />
-          <div>
-            蒼海艦誌<a class="publisher" href="https://sectools.tw/" target="_blank" rel="noopener"
-              >SecTools.tw</a
-            >
+    <main id="port" class="maritime">
+      <div class="masthead" role="banner">
+        <div class="quay">
+          <a href="./" class="wordmark" aria-label="蒼海艦誌首頁">
+            <img src="art/marque.svg" alt="" width="52" height="52" />
+            <span>蒼海艦誌<small>FLEET CHRONICLES</small></span>
+          </a>
+          <div role="navigation" id="harbourNav" aria-label="母港選單">
+            <button id="home" aria-current="page">母港</button>
+            <button id="research">科技樹</button>
+            <button id="archive">艦艇圖鑑</button>
+            <button id="history">歷史年表</button>
+            <a href="#moreGames">更多遊戲<i data-icon="down"></i></a>
+            <a href="#transport">陸海空系列<i data-icon="down"></i></a>
+          </div>
+          <div class="navSettings">
+            <button id="points" title="研發點與科技樹">
+              <i data-icon="star"></i><span>研發點</span><b id="xp">0</b>
+            </button>
+            <button id="sound" aria-label="音效"></button>
+            <button id="settings" title="設定與操作" aria-label="設定與操作"><i data-icon="gear"></i></button>
+            <button id="openNav" aria-label="母港選單" aria-expanded="false" aria-controls="harbourNav">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M2 5H20 M2 11H20 M2 17H20"/></svg>
+            </button>
           </div>
         </div>
-        <nav aria-label="母港選單">
-          <button id="home" class="on"><i data-icon="anchor"></i>母港</button>
-          <button id="research"><i data-icon="tree"></i>科技樹</button>
-          <button id="archive"><i data-icon="book"></i>艦艇圖鑑</button>
-          <button id="history"><i data-icon="history"></i>歷史年表</button>
-          <a href="fleet/">星潮艦隊</a>
-          <a href="defense/">掛機防衛</a>
-          <a href="coast/"><i data-icon="ship"></i>港灣看船</a>
-        </nav>
-        <div class="tools">
-          <button id="points" title="前往科技樹">
-            <i data-icon="star"></i><span>研發點</span><b id="xp">0</b>
-          </button>
-          <button id="sound"></button>
-          <button id="settings" title="設定與操作" aria-label="設定與操作"><i data-icon="gear"></i></button>
-        </div>
-      </header>
+      </div>
       <section id="harbor" aria-label="目前選擇">
-        <img id="painting" src="art/DD.webp" alt="驅逐艦島風航行插畫" fetchpriority="high" />
+        <img id="painting" src="art/panorama/shimakaze.webp" alt="驅逐艦島風航行插畫" fetchpriority="high" />
         <canvas id="seaBreeze" aria-hidden="true"></canvas>
-        <div class="paper"></div>
-        <button id="tryFlight" aria-label="航母試飛，免費體驗三分鐘">
-          <i data-icon="plane"></i><span>航母試飛<small>免費體驗 · 3 分鐘</small></span
-          ><i data-icon="right"></i>
-        </button>
-        <div id="feature">
-          <div class="meta">
-            <i class="flag"></i>日本<span></span><b id="kind"></b><span></span><b id="year"></b>
-            <b id="signature" hidden></b>
-          </div>
-          <div class="title">
-            <h1 id="name">島風</h1>
-            <span class="seal">艦誌</span>
-          </div>
-          <div id="roman">SHIMAKAZE</div>
-          <p id="intro">島風，意為吹過島嶼的風。服役不到兩個月，她就從吳港啟航，北上阿留申群島。</p>
-          <div id="playModes" role="group" aria-label="遊戲模式">
-            <button data-mode="battle"><i data-icon="duel"></i>單艦戰</button>
-            <button data-mode="escort"><i data-icon="formation"></i>艦隊戰</button>
-            <button data-mode="expedition"><i data-icon="compass"></i>遠征</button>
-            <button data-mode="tour"><i data-icon="map"></i>臺灣觀光</button>
-            <button data-mode="story"><i data-icon="book"></i>艦歷航程</button>
-          </div>
-          <div class="modes">
+        <div class="glassActions">
+          <button id="inspect"><i data-icon="camera"></i>3D 賞艦</button>
+          <button id="motionToggle" aria-label="暫停母港動畫"><i data-icon="pause"></i></button>
+        </div>
+        <div class="shipSwitch" role="group" aria-label="切換艦艇">
+          <button id="prevShip" aria-label="上一艘"><i data-icon="left"></i></button>
+          <span id="shipCounter"></span>
+          <button id="nextShip" aria-label="下一艘"><i data-icon="right"></i></button>
+        </div>
+        <div class="quay">
+          <div class="departure">
+            <div class="registry"><b id="pennant">DD　VI</b><span>日本</span><b id="kind">驅逐艦</b><span><b id="year">1943</b> 年</span></div>
+            <div class="shipName">
+              <div><h1 id="name" aria-live="polite">島風</h1><div id="roman">SHIMAKAZE</div></div>
+              <svg class="postal" viewBox="0 0 144 104" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1">
+                <defs><path id="arc" d="M13 52a39 39 0 0 1 78 0"/><path id="frank" d="M97 46q12-8 23-1t23 0"/></defs>
+                <use href="#frank"/><use href="#frank" y="8"/><use href="#frank" y="16"/>
+                <circle cx="52" cy="52" r="49" stroke-width="3"/><circle cx="52" cy="52" r="45" stroke-dasharray="1 3"/><circle cx="52" cy="52" r="33"/>
+                <path d="M52 40v27M41 46h22M33 54q4 11 19 13 15-2 19-13m-38 0-1 8m1-8 7 2m31-2 1 8m-1-8-7 2" stroke-width="3.5"/>
+                <circle cx="52" cy="35" r="5" stroke-width="3.5"/><path d="M30 72q6-4 11-1t11 0 11 0 10 0"/>
+                <g fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial" font-weight="bold"><text font-size="10" letter-spacing="1.4"><textPath href="#arc" startOffset="50%">FLEET LOG</textPath></text><text id="stampYear" x="52" y="96" font-size="11" letter-spacing="2">1943</text></g>
+              </svg>
+            </div>
+            <p id="intro">島風，意為吹過島嶼的風。服役不到兩個月，她就從吳港啟航，北上阿留申群島。</p>
+            <div id="playModes" role="group" aria-label="遊戲模式">
+              <button data-mode="battle"><i data-icon="duel"></i>單艦戰</button>
+              <button data-mode="escort"><i data-icon="formation"></i>艦隊戰</button>
+              <button data-mode="expedition"><i data-icon="compass"></i>群島遠征</button>
+              <button data-mode="tour"><i data-icon="map"></i>臺灣觀光</button>
+              <button data-mode="story"><i data-icon="book"></i>艦歷航程</button>
+            </div>
             <button id="routes" title="選擇航線">
-              <i data-icon="compass"></i><span id="routeName"></span><i data-icon="down"></i>
+              <span id="chartThumb"></span><span class="chartTitle"><strong id="routeName"></strong><small id="chartNote"></small></span><span id="chartChange">選擇關卡</span><i data-icon="down"></i>
             </button>
-            <button class="auto" id="auto" role="switch" aria-checked="true">
-              <span class="switch"></span><span id="autoLabel">自動航行</span>
+            <div class="preferences">
+              <span id="signature"></span>
+              <button id="auto" role="switch" aria-checked="true">
+                <span id="autoLabel">自動戰鬥</span><span class="slider"></span>
+              </button>
+            </div>
+            <div class="launch">
+              <button id="startBtn">開始對戰</button>
+              <button id="details"><img src="art/logbook.svg" alt=""/>艦艇詳情</button>
+            </div>
+            <button id="tryFlight" aria-label="航母試飛，免費體驗三分鐘">
+              <img src="art/models/akagi.webp" alt="" />航母試飛<span>免費體驗 3 分鐘</span><i data-icon="right"></i>
             </button>
-          </div>
-          <div class="actions">
-            <button id="startBtn" class="primary">開始對戰</button>
-            <button id="details" class="outline"><i data-icon="book"></i>艦艇詳情</button>
           </div>
         </div>
       </section>
       <section id="fleet" aria-labelledby="fleetTitle">
-        <div class="fleetTop">
-          <h2 id="fleetTitle"><i data-icon="ship"></i>我的艦隊</h2>
-          <div id="owned"></div>
-          <div id="filters"></div>
-          <div class="pageArrows">
-            <button id="prev" aria-label="上一組艦艇"><i data-icon="left"></i></button>
-            <button id="next" aria-label="下一組艦艇"><i data-icon="right"></i></button>
+        <div class="quay">
+          <div class="berths">
+            <h2 id="fleetTitle"><i data-icon="anchor"></i>我的艦隊</h2>
+            <div id="owned"></div>
+            <div id="filters" role="group" aria-label="篩選艦種"></div>
+            <div class="pair">
+              <button id="prev" aria-label="上一組艦艇"><i data-icon="left"></i></button>
+              <button id="next" aria-label="下一組艦艇"><i data-icon="right"></i></button>
+            </div>
           </div>
+          <div id="cards" role="group" aria-label="選擇出航艦艇"></div>
         </div>
-        <div id="cards"></div>
       </section>
+      <div class="quay featureLinks">
+        <section id="moreGames" aria-labelledby="exploreTitle">
+          <h2 id="exploreTitle"><i data-icon="compass"></i>探索海上世界</h2>
+          <div class="outports">
+            <a href="coast/"><img loading="lazy" src="coast/scenes/keelung-shore.webp" alt="基隆港" /><div><strong>港灣看船</strong><span>走訪基隆、高雄與小琉球，沿著航跡認識船舶。</span></div><i data-icon="right"></i></a>
+            <a href="fleet/"><img loading="lazy" src="fleet/town.webp" alt="星潮艦隊的像素母港" /><div><strong>星潮艦隊</strong><span>造船、開發裝備，帶著資源從遠方港口返航。</span></div><i data-icon="right"></i></a>
+            <a href="defense/"><img loading="lazy" class="defenceCover" src="defense/art/cover.jpg" alt="蒼海防線的防衛艦" /><div><strong>蒼海防線</strong><span>指揮防衛艦攔截無人機，掛機升級艦上裝備。</span></div><i data-icon="right"></i></a>
+          </div>
+        </section>
+        <section id="transport" aria-labelledby="seriesTitle">
+          <h2 id="seriesTitle"><i data-icon="map"></i>陸海空系列</h2>
+          <div class="outports">
+            <a href="https://train.sectools.tw/"><span class="scenery rail"></span><div><strong>列車駕駛模擬器</strong><span>沿著鐵路看臺灣</span></div><i data-icon="right"></i></a>
+            <a href="https://airplane.sectools.tw/"><span class="scenery air"></span><div><strong>飛向日本</strong><span>從駕駛艙欣賞雲海</span></div><i data-icon="right"></i></a>
+            <a href="https://car.sectools.tw/"><span class="scenery road"></span><div><strong>停好停滿</strong><span>挑戰開車與停車技巧</span></div><i data-icon="right"></i></a>
+          </div>
+        </section>
+      </div>
     </main>
     <footer id="discover">
       <section>
@@ -190,7 +225,7 @@ a.st-coffee:focus-visible { outline: 2px solid currentColor; outline-offset: 4px
       </div>
       <div id="panel"></div>
     </dialog>
-    <div id="loading" hidden><img src="crest.svg" alt="" />準備出航</div>
+    <div id="loading" hidden><img src="art/marque.svg" alt="" />準備出航</div>
     <canvas id="c" hidden></canvas>
     <div id="hud" hidden>
       <div id="markers"></div>

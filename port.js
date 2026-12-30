@@ -1,5 +1,7 @@
 import {
   SHIPS,
+  panorama,
+  modelArt,
   ROSTER,
   BY_ID,
   TYPES,
@@ -29,9 +31,12 @@ import { trials, evaluateTrial, readMedals } from './battle-records.js';
 import { TOUR_SPOTS } from './geography.js';
 import { observeViewport } from './viewport.js';
 
+import { equipmentIcon } from './ships/equipment-icons.mjs';
 import { equipmentFor } from './equipment.js';
 import { createHarborMotion } from './harbor-motion.js';
+import { wireNavigation, chartPreview, berth, wireShipSwitch } from './harbour.js';
 observeViewport();
+wireNavigation();
 const motion = createHarborMotion();
 const crosslink =
   '<a class="moreGames" href="https://sectools.tw/tools?utm_source=ship&amp;utm_medium=referral&amp;utm_campaign=voyage_complete" target="_blank" rel="noopener">探索 SecTools.tw 的其他小遊戲</a>';
@@ -155,17 +160,27 @@ function soundIcon() {
 function updateFeature() {
   const s = current,
     data = HISTORY[s.id];
-  const special = ROSTER.indexOf(s) < 4;
-  $('painting').src = special ? `art/${s.type}.webp` : s.art;
-  $('harbor').classList.toggle('alternate', !special);
+  const image = panorama(s);
+  if ($('painting').getAttribute('src') !== image) $('painting').src = image;
+  $('harbor').classList.toggle('alternate', image === s.art);
+  $('harbor').dataset.hull = s.type;
+  $('pennant').textContent = s.type + '　' + s.tier;
+  $('stampYear').textContent = data.year;
+  $('motionToggle').innerHTML = icon(animateHarbor ? 'pause' : 'play');
+  $('motionToggle').setAttribute('aria-label', animateHarbor ? '暫停母港動畫' : '播放母港動畫');
   $('painting').alt = TYPES[s.type].name + s.name + '航行插畫';
   motion(s, mode === 'escort' || mode === 'expedition' ? 'battle' : mode, animateHarbor);
   $('name').textContent = s.name;
   $('roman').textContent = s.id.toUpperCase();
   $('intro').textContent = data.intro;
-  $('kind').innerHTML = icon(s.type) + TYPES[s.type].name;
+  $('kind').textContent = TYPES[s.type].name;
   $('year').textContent = data.year;
   $('xp').textContent = xp.toLocaleString();
+  $('points').setAttribute('aria-label', xp.toLocaleString() + ' 研發點，前往科技樹');
+  const selected = $('cards').querySelector('[data-id="' + s.id + '"]');
+  const index = Array.from($('cards').children).indexOf(selected);
+  $('shipCounter').textContent = index + 1 + ' / ' + $('cards').childElementCount;
+  $('shipCounter').parentElement.hidden = index < 0;
   $('owned').innerHTML = `<b>${owned.size}</b> / ${SHIPS.length}`;
   $('auto').setAttribute('aria-checked', auto);
   const escort = mode === 'escort';
@@ -188,8 +203,11 @@ function updateFeature() {
         : '選擇雙艦航線，經歷四場演習。戰間維修、改裝，通關獲得專屬塗裝。';
   }
   const cv = s.type === 'CV';
-  $('signature').hidden = !battle;
-  if (battle) {
+  if (!battle) {
+    $('signature').innerHTML = icon('festival') + '海上煙火';
+    $('signature').title = '按 F 或煙火按鈕施放煙火';
+    if (mode === 'tour') $('intro').textContent = routesList[route].desc;
+  } else {
     const skill = SKILLS[s.type];
     $('signature').innerHTML = icon(skill.id) + skill.name;
     $('signature').title = skill.desc;
@@ -198,15 +216,15 @@ function updateFeature() {
   document
     .querySelectorAll('[data-mode]')
     .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
-  $('routeName').textContent = expedition
-    ? '群島遠征 · 海圖'
-    : escort
-      ? operations[operation].name + ' · 編隊'
-      : battle
-        ? `0${stageIndex + 1}　${STAGES[stageIndex].short} · ${trials[stageIndex].sky}`
-        : mode === 'story'
-          ? s.name + ' · 四章'
-          : routesList[route].name;
+  chartPreview({
+    mode,
+    stage: stageIndex,
+    operation,
+    route,
+    ship: s,
+    ally: choosePartner(s, owned, partnerId),
+    run: book.run,
+  });
   $('routes').title = expedition
     ? '檢視海圖與編隊'
     : escort
@@ -218,27 +236,35 @@ function updateFeature() {
           : '選擇臺灣航線';
   $('autoLabel').textContent = $('autoLabelSea').textContent = battle ? '自動戰鬥' : '自動航行';
   $('auto').title = battle ? (cv ? '自動操艦、閃避與派機' : '自動操艦、閃避與開砲') : '自動前往每一個航點';
-  $('startBtn').innerHTML = expedition
-    ? icon('compass') +
-      '<span>' +
-      (book.run ? (book.run.phase === 'won' ? '遠征戰果' : '繼續遠征') : '規劃遠征') +
-      '</span>' +
-      icon('right')
+  const launch = expedition
+    ? book.run
+      ? book.run.phase === 'won'
+        ? '遠征戰果'
+        : '繼續遠征'
+      : '規劃遠征'
     : unlocked(s)
-      ? icon(escort ? 'formation' : battle ? (cv ? 'plane' : 'duel') : 'wheel') +
-        `<span>${escort ? '編隊出擊' : battle ? (cv ? '航母出擊' : '開始對戰') : '出航'}</span>` +
-        icon('right')
-      : s.type === 'CV'
-        ? icon('plane') + (battle ? '免費體驗' : '免費試飛')
-        : icon('tree') + '研發艦艇';
+      ? escort
+        ? '編隊出擊'
+        : battle
+          ? cv
+            ? '航母出擊'
+            : '開始對戰'
+          : '開始航行'
+      : cv
+        ? battle
+          ? '免費體驗'
+          : '免費試飛'
+        : '研發艦艇';
+  $('startBtn').innerHTML = '<img src="art/helm.svg" alt="">' + launch;
   document
     .querySelectorAll('#cards button')
     .forEach((el) => el.setAttribute('aria-pressed', el.dataset.id === s.id));
   soundIcon();
 }
 function card(s, action = 'select') {
+  if (action === 'select') return berth(s, unlocked(s), complete.has(s.id));
   return `<button class="card ${unlocked(s) ? '' : 'locked'}" data-id="${s.id}" data-do="${action}" aria-label="${s.name} ${TYPES[s.type].name}${unlocked(s) ? '' : ' 未研發'}">
-    <img src="${s.art}" alt="" draggable="false" loading="lazy">
+    <img src="${modelArt(s)}" alt="" draggable="false" loading="lazy">
     <span class="rank">${s.tier} ${icon(s.type)}</span>${!unlocked(s) ? icon('lock') : complete.has(s.id) ? icon('medal') : ''}
     <span class="caption"><strong>${s.name}</strong><span>${TYPES[s.type].name}</span></span>
   </button>`;
@@ -280,18 +306,42 @@ $('filters').onclick = (e) => {
 $('cards').onclick = (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
+  selectBerth(btn);
+  if (
+    matchMedia('(max-width:875px), (max-width:1050px) and (max-aspect-ratio:1/1)').matches &&
+    $('harbor').getBoundingClientRect().top < -60
+  )
+    $('harbor').scrollIntoView({ behavior: motionPreference(), block: 'start' });
+};
+const motionPreference = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+function selectBerth(btn) {
   current = BY_ID[btn.dataset.id];
   updateFeature();
-  btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  const rail = $('cards');
+  const left = btn.offsetLeft - rail.scrollLeft;
+  const excess = left + btn.offsetWidth - rail.clientWidth;
+  if (left < 4 || excess > -4)
+    rail.scrollBy({ left: left < 4 ? left - 4 : excess + 4, behavior: motionPreference() });
   save();
-};
+}
+wireShipSwitch((step) => {
+  const rail = $('cards');
+  const selected = rail.querySelector('[aria-pressed=true]');
+  selectBerth(
+    step > 0
+      ? selected?.nextElementSibling || rail.firstElementChild
+      : selected?.previousElementSibling || rail.lastElementChild,
+  );
+});
 $('cards').onscroll = scrollArrows;
 window.addEventListener('resize', scrollArrows);
 for (const [id, sign] of [
   ['prev', -1],
   ['next', 1],
 ]) {
-  $(id).onclick = () => $('cards').scrollBy({ left: sign * $('cards').clientWidth, behavior: 'smooth' });
+  $(id).onclick = () =>
+    $('cards').scrollBy({ left: sign * $('cards').clientWidth, behavior: motionPreference() });
 }
 $('sound').onclick = () => {
   muted = !muted;
@@ -357,7 +407,7 @@ function tree() {
             .map(
               (s) =>
                 `<button class="node ${unlocked(s) ? 'ready' : ''}" data-id="${s.id}">
-         <img src="${s.art}" alt=""><b>${s.tier}　${s.name}</b>
+         <img src="${modelArt(s)}" alt=""><b>${s.tier}　${s.name}</b>
          <span>${unlocked(s) ? icon('check') + ' 已入列' : icon('star') + ' ' + s.cost}</span>
         </button>`,
             )
@@ -375,7 +425,8 @@ function tree() {
 function gallery(type = 'all') {
   open(
     '艦艇圖鑑',
-    `<div class="tabbar">${filters(type)}</div>
+    `<div class="catalogueBar"><div class="tabbar">${filters(type)}</div>
+    <a href="ships/">${icon('book')} 搜尋艦名、年份與裝備 ${icon('right')}</a></div>
     <div class="gallery">${SHIPS.filter((s) => type === 'all' || s.type === type)
       .map((s) => card(s, 'read'))
       .join('')}</div>`,
@@ -429,7 +480,7 @@ function detail(s, back = null) {
     s.name + '　/　艦艇詳情',
     `<div class="dossier">
     <div>
-      <div id="vessel"><img src="${s.art}" alt="${s.name}插畫"><button id="view">${icon('compass')} 3D 賞艦</button></div>
+      <div id="vessel"><img src="${panorama(s)}" alt="${s.name}插畫"><button id="view">${icon('compass')} 3D 賞艦</button></div>
       <button id="openPaint" class="exOpenPaint">${icon('medal')} 艦艇塗裝 · ${paints[book.paint].name} ${icon('right')}</button>
       <h3>${s.tier}　${s.name} <small>${s.id.toUpperCase()}</small></h3>
       <b>日本　·　${t.name}　·　${h.year} 年</b><p>${h.intro}</p>
@@ -450,7 +501,7 @@ function detail(s, back = null) {
       <div class="equipment">
       <h3>艦上裝備</h3><small>依艦歷選讀船舶常識，實際配備隨年代而異。</small>
       ${equipmentFor(s)
-        .map(({ name, text }) => `<div><b>${name}</b><span>${text}</span></div>`)
+        .map(({ name, text }) => `<div><b>${equipmentIcon(name)}${name}</b><span>${text}</span></div>`)
         .join('')}
       <a href="ships/${s.id}.html" target="_blank" rel="noopener">閱讀${s.name}完整圖鑑與裝備出處</a></div>
       ${chronicle(h)}
@@ -460,6 +511,7 @@ function detail(s, back = null) {
       <button id="select" class="primary" ${!unlocked(s) && !needPrev && xp < s.cost ? 'disabled' : ''}>${action}</button>
     </div>`,
     'detail',
+    back,
   );
   panel.onclick = null;
   $('select').onclick = () => {
@@ -720,15 +772,54 @@ function settings() {
     save();
   };
   $('ambient').onclick = (e) => {
-    animateHarbor = !animateHarbor;
-    motion(current, mode === 'escort' || mode === 'expedition' ? 'battle' : mode, animateHarbor);
+    toggleMotion();
     e.currentTarget.textContent = animateHarbor ? '已開啟' : '已關閉';
-    save();
   };
   $('audio').onclick = (e) => {
     $('sound').click();
     e.currentTarget.textContent = muted ? '已關閉' : '已開啟';
   };
+}
+function toggleMotion() {
+  animateHarbor = !animateHarbor;
+  updateFeature();
+  save();
+}
+$('motionToggle').onclick = toggleMotion;
+$('inspect').onclick = () => inspect(current);
+async function inspect(s) {
+  const h = HISTORY[s.id];
+  open(
+    s.name + '　/　3D 賞艦',
+    `<div id="inspection">載入模型中…</div>
+    <div class="sightLines" role="group" aria-label="模型視角">
+      <button data-view="home">斜前方</button><button data-view="side">側舷</button>
+      <button data-view="bow">艦艏</button><button data-view="deck">甲板</button>
+      <button data-view="out" aria-label="縮小">−</button><button data-view="in" aria-label="放大">＋</button>
+    </div>
+    <div class="surveyNote">
+      <div><b>${TYPES[s.type].name}　·　${h.year} 年</b>
+      <p>拖曳旋轉，捲動或雙指縮放，雙擊復位。</p></div>
+      <button id="surveyDetail" class="outline">${icon('book')}裝備與艦歷</button>
+    </div>`,
+    'survey',
+  );
+  const box = $('inspection');
+  panel.onclick = (e) => {
+    const view = e.target.closest('[data-view]')?.dataset.view;
+    if (view) disposeViewer?.view?.(view);
+  };
+  $('surveyDetail').onclick = () => detail(s, () => inspect(s));
+  try {
+    const { openViewer } = await import('./vessel-viewer.js');
+    if (!box.isConnected || !dialog.open) return;
+    box.textContent = '';
+    disposeViewer = openViewer(box, s, book.paint);
+    if (!disposeViewer.view) panel.querySelector('.sightLines').hidden = true;
+  } catch (e) {
+    console.error(e);
+    box.textContent = '無法載入模型，請檢查瀏覽器的 WebGL 設定。';
+  }
 }
 $('research').onclick = tree;
 $('points').onclick = tree;
@@ -810,7 +901,7 @@ function chooseCarrier(preferred) {
   open(
     '航母體驗',
     `<p class="lead">選一艘航空母艦，從甲板起飛，穿越群島上空的光環。未研發也能試飛 3 分鐘，或試玩一場航母對戰。對戰時操控母艦，按 F 或點「派機」讓三架艦載機起飛、攻擊並返航。</p>
- <div class="hangar">${ships.map((s) => `<button data-cv="${s.id}" aria-pressed="${s === selected}"><img src="${s.art}" alt=""><strong>${s.name}</strong><small>${unlocked(s) ? '已入列' : '免費試飛'}</small></button>`).join('')}</div>
+ <div class="hangar">${ships.map((s) => `<button data-cv="${s.id}" aria-pressed="${s === selected}"><img src="${modelArt(s)}" alt=""><strong>${s.name}</strong><small>${unlocked(s) ? '已入列' : '免費試飛'}</small></button>`).join('')}</div>
  <div class="flyHelp">${icon('plane')} 自動滑跑起飛 · W / S 升降 · A / D 轉向 · G 自動飛行</div>
  <div class="dialogActions">
  <button id="unlimited" class="outline">${unlocked(selected) ? '自由飛行' : '試玩航母對戰'}</button>

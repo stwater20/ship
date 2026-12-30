@@ -2,10 +2,10 @@
 // resampled or displaced. Coordinates follow the composition of each print.
 // [bow foam x/y, aft waterline y, deck glint x/y, smoke sources x/y ...]
 const hero = {
-  DD: [708, 738, 600, 1004, 385, 1512, 366, 1615, 408],
-  BB: [720, 733, 598, 954, 400, 1573, 351, 1647, 388],
-  CL: [707, 727, 570, 982, 432, 1547, 321, 1626, 347],
-  CV: [712, 747, 474, 1075, 430, 1558, 363],
+  DD: [470, 724, 524, 724, 378, 1208, 320, 1314, 350],
+  BB: [326, 764, 561, 520, 422, 1220, 308, 1291, 336],
+  CL: [242, 797, 486, 561, 446, 1217, 290, 1309, 310],
+  CV: [320, 818, 470, 972, 431],
 };
 const cards = {
   mutsuki: [64, 269, 234, 171, 169, 352, 117],
@@ -30,18 +30,17 @@ const cards = {
   shokaku: [63, 255, 220, 142, 148, 305, 117],
 };
 const tau = Math.PI * 2;
-const ivory = '#fff5d6';
+const ivory = '#f5fcff';
 
 // Curls of foam sweeping across the front wave and the following swells.
 const swells = [
-  [287, 816, 418, 754, 532, 630, 674, 683],
-  [410, 848, 603, 768, 600, 711, 683, 712],
-  [667, 789, 841, 746, 886, 618, 1076, 660],
-  [819, 844, 867, 782, 1069, 693, 1220, 751],
-  [952, 820, 1113, 669, 1227, 720, 1319, 772],
-  [1270, 835, 1458, 767, 1583, 643, 1765, 686],
-  [1504, 841, 1663, 779, 1748, 612, 1914, 763],
-  [1728, 796, 1833, 699, 1891, 754, 1962, 779],
+  [85, 834, 214, 809, 282, 749, 390, 789],
+  [219, 926, 363, 855, 532, 830, 653, 863],
+  [516, 962, 764, 866, 812, 885, 998, 789],
+  [723, 947, 1028, 910, 1110, 769, 1201, 808],
+  [977, 916, 1190, 854, 1430, 769, 1546, 775],
+  [1159, 961, 1417, 837, 1548, 868, 1682, 793],
+  [1290, 737, 1442, 638, 1595, 670, 1670, 608],
 ];
 function curve(a, b, c, d, t) {
   const v = 1 - t;
@@ -280,7 +279,7 @@ export function createHarborMotion() {
     vapor();
     currents();
     spray();
-    if (mode === 'battle') deckLight();
+    if (mode === 'battle' && ship.type !== 'CV') deckLight();
   }
 
   function sync() {
@@ -323,16 +322,16 @@ export function createHarborMotion() {
     ship = next;
     mode = nextMode;
     big = !harbor.classList.contains('alternate');
-    width = big ? 1921 : 620;
-    height = big ? 819 : 304;
-    unit = height / 819;
+    width = big ? 1672 : 620;
+    height = big ? 941 : 304;
+    unit = big ? 0.72 : height / 819;
     anchors = big ? hero[ship.type] : cards[ship.id];
     const [x, y, end] = anchors;
     lines = big
       ? [
           ...swells,
-          [x, y, x + 135, y - 107, x + 239, y - 192, x + 399, y - 160],
-          [x + 334, y - 83, x + 575, y - 74, 1624, end + 24, 1912, end + 9],
+          [x, y, x + 135, y - 77, x + 239, y - 17, x + 399, y - 80],
+          [x + 334, y - 50, x + 575, y - 60, 1500, end + 34, 1672, end + 9],
         ]
       : [
           [x, y, x + 58, y - 61, 139, y - 26, 204, y + 2],

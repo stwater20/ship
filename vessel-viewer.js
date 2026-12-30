@@ -188,7 +188,9 @@ export function openViewer(container, ship, livery) {
     e.stopPropagation();
     e.preventDefault();
   });
-  return function dispose() {
+  // Keep the existing disposer API for small embeds. The full viewer also
+  // exposes the same camera controls to touch and keyboard users.
+  function dispose() {
     observer.disconnect();
     events.abort();
     cancelAnimationFrame(frame);
@@ -202,5 +204,13 @@ export function openViewer(container, ship, livery) {
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
+  }
+  dispose.view = (angle) => {
+    if (angle === 'in' || angle === 'out') return change(0,0,angle === 'in' ? 1.2 : 1/1.2);
+    home();
+    if (angle === 'deck') { azimuth = Math.PI/2; elevation = Math.PI/2-.001; }
+    if (angle === 'side') { azimuth = Math.PI/2; elevation = .045; }
+    if (angle === 'bow') { azimuth = 0; elevation = .14; zoom = Math.min(1.7,1/aspect+.7); }
   };
+  return dispose;
 }

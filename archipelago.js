@@ -1,3 +1,4 @@
+import { coastalForest, coastMaterial, coastUVs } from './littoral.js';
 import { islandR, mulberry32 } from './geography.js';
 
 // A fictional, compressed passage through a Japanese island chain.
@@ -72,7 +73,8 @@ function heightAt(x, z) {
   return y;
 }
 
-export function buildArchipelago(THREE, group) {
+export function buildArchipelago(THREE, group, towns = []) {
+  const canopy = coastalForest(THREE, group), slope = coastMaterial(THREE);
   const random = mulberry32(31045);
   const rng = (a, b) => a + random() * (b - a);
   const palette = new Map();
@@ -83,20 +85,22 @@ export function buildArchipelago(THREE, group) {
     const { r, g, b: blue } = palette.get(tone);
     for (const p of [a, b, c]) {
       pos.push(p[0], p[1], p[2]);
-      rgb.push(r * gain, g * gain, blue * gain);
+      const col = p[3];
+      rgb.push((col?.r ?? r) * gain, (col?.g ?? g) * gain, (col?.b ?? blue) * gain);
     }
   }
   function quad(a, b, c, d, color, gain) {
     tri(a, b, c, color, gain);
     tri(a, c, d, color, gain);
   }
-  function batch(name, cast = false) {
+  function batch(name, cast = false, mat = material) {
     if (!pos.length) return;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, material);
+    if (mat === slope) coastUVs(THREE, geo);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.name = name;
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
@@ -105,6 +109,18 @@ export function buildArchipelago(THREE, group) {
   }
 
   // A summit with broken snow fingers following the radial folds of the cone.
+  const sand = new THREE.Color('#ffe09f'), slate = new THREE.Color('#596256');
+  const lichen = new THREE.Color('#91a949'), umber = new THREE.Color('#31403d');
+  const grove = new THREE.Color('#376d3e'), highPine = new THREE.Color('#245956');
+  function coastTone(island, u, a, y) {
+    const drape = Math.sin(a*5 + 3*u)*0.09 + Math.cos(a*13 + u*6)*0.044;
+    const ledge = 0.80 + drape + Math.sin(a*6 + island.s1)*0.08;
+    const col = grove.clone().lerp(highPine, smooth(27,77,y));
+    col.lerp(lichen, 1 - smooth(5,32,y));
+    col.lerp(umber, 0.47 * smooth(0.06,0.15,drape));
+    if (!flat.has(island)) col.lerp(slate, smooth(ledge-0.14,ledge+0.01,u));
+    return col.lerp(sand, 1 - smooth(0,6.4,y));
+  }
   function surface(island) {
     const { x, z, r } = island;
     const mountain = island === fuji;
@@ -121,20 +137,17 @@ export function buildArchipelago(THREE, group) {
         const radial = mountain ? r + (R - r) * smooth(0.15, 1, u) : R;
         const d = j > rings ? R + 1.3 : u * radial;
         const y = j > rings ? -5 : elevation(island, u, a);
-        row.push([x + Math.cos(a) * d, y, z + Math.sin(a) * d]);
+        const tint = mountain ? undefined : coastTone(island, u, a, y);
+        row.push([x + Math.cos(a) * d, y, z + Math.sin(a) * d, tint]);
       }
       if (last) for (let k = 0; k < n; k++) {
         const i = (k + 1) % n, a = k * tau / n;
-        const h = row[k][1], f = Math.sin(a * 5 + u * 3) * 0.04;
-        let tint;
+        let tint = '#ffffff';
         if (mountain) {
+          const f = Math.sin(a * 5 + u * 3) * 0.04;
           const line = 0.316 + 0.041 * Math.cos(a * 13) + 0.044 * Math.sin(a * 23) + 0.029 * Math.sin(a * 33);
           tint = u < line ? '#fff9e8' : u < line + 0.065 ? '#b9d3dc' :
             u < 0.62 + f ? '#345784' : u < 0.85 + f ? '#426d83' : '#527f7c';
-        } else {
-          const treeLine = 0.76 + 0.095 * Math.sin(a * 6 + island.s1) + f;
-          tint = u > 0.99 && last[k][1] < 7 ? '#e9d6ae' : u > 0.91 + f ? '#718183' : u > treeLine && !flat.has(island) ?
-            '#577077' : h > 100 ? '#6f909c' : h > 50 ? '#386c79' : h > 23 ? '#41776a' : '#77966e';
         }
         const gain = rng(0.92, 1.06);
         tri(last[k], row[i], row[k], tint, gain);
@@ -174,46 +187,105 @@ export function buildArchipelago(THREE, group) {
     quad(...top, tint);
     quad(...base.reverse(), tint);
   }
-  function crown(x, y, z, size, tint, height = size * 0.6) {
-    const points = [];
-    for (let k = 0; k < 7; k++) {
-      const a = k * tau / 7, d = size * rng(0.83, 1.19);
-      points.push([x + Math.sin(a) * d, y + height * rng(-0.14, 0.24), z + Math.cos(a) * d]);
+  // Cleaved shelves of stone, with a darker wet band at the waterline.
+  function outcrop(x, z, radius) {
+    const h = radius * rng(0.34, 0.93), base = [], ridge = [], top = [];
+    for (let i = 0; i < 6; i++) {
+      const a = i * tau / 6, d = radius * rng(0.72, 1.12);
+      const u = Math.cos(a) * d, v = Math.sin(a) * d * 0.74;
+      base.push([x + u, -2.5, z + v]);
+      ridge.push([x + u, h * rng(0.24, 0.51), z + v]);
+      top.push([x + u*0.68, h + u*0.19, z + v*0.56]);
     }
-    for (let k = 0; k < 7; k++) {
-      const p = points[k], q = points[(k + 1) % 7];
-      tri(p, q, [x + size * 0.18, y + height, z], tint);
-      tri(q, p, [x, y - height * 0.48, z], tint, 0.67);
-    }
-  }
-  function pine(x, z, scale, cherry = false) {
-    const y = heightAt(x, z);
-    if (y < 0) return;
-    const bend = scale * rng(1.4, 3.7);
-    beam([x,y - scale,z],[x + bend,y + 7 * scale,z],0.47 * scale,'#463d34',0.24 * scale,4);
-    const canopy = cherry ? ['#d68a93','#f3b1b8','#f9ceca'] : ['#174859','#206055','#347567'];
-    for (let tier = 0; tier < 3; tier++) {
-      const cx = x + bend * [0.95, 0.2, 1.15][tier], cy = y + (3.6 + 1.81 * tier) * scale;
-      crown(cx, cy, z, (4.3 - tier * 0.44) * scale, canopy[tier], (cherry ? 3.7 : 2.55) * scale);
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6;
+      quad(base[i], ridge[i], ridge[j], base[j], '#364447');
+      quad(ridge[i], top[i], top[j], ridge[j], '#7b796e');
+      tri(top[j], top[i], [x, h + 0.13, z], '#ccb991');
     }
   }
+  // Tile-roof houses cluster on sheltered terrain. All corners need land
+  // under them, and no building extends beyond the navigable shoreline.
+  const terraces = [], panes = [];
+  function village(id, bearing) {
+    const island = islets[id];
+    for (let i = -6; i <= 6; i++) {
+      const a = bearing + i * 15.5 / island.r;
+      const u = Math.cos(a), v = Math.sin(a);
+      const w = rng(4.5,6.4), d = rng(2.8,4), h = rng(5.2,7.3);
+      for (const inset of [8,15,20,26]) {
+        const l = islandR(island,a) - inset;
+        const x = island.x + u*l, z = island.z + v*l;
+        if (terraces.some(p => Math.hypot(p.x-x,p.z-z) < 14)) continue;
+        const floor = (s,t) => heightAt(x + s*v + t*u, z - s*u + t*v);
+        const corners = [floor(-w,d),floor(w,d),floor(-w,-d),floor(w,-d)];
+        const y = Math.max(...corners), lo = Math.min(...corners);
+        if (lo < 0 || y > 24 || y-lo > 8) continue;
+        terraces.push({x,z});
+        const at = (s,r,t) => [x + s*v + t*u, y + r, z - s*u + t*v];
+        const wall = ['#fff0d3','#e6c59d','#dde5de'][Math.floor(random()*3)];
+        const tile = random() > 0.29 ? '#274355' : '#c44927';
+        for (const side of [-1,1]) {
+          const b = side*d, f = side*w;
+          quad(at(-f,-12,b),at(f,-12,b),at(f,0,b),at(-f,0,b),'#596568');
+          quad(at(f,-12,b),at(f,-12,-b),at(f,0,-b),at(f,0,b),'#596568');
+          quad(at(-f,0,b),at(f,0,b),at(f,h,b),at(-f,h,b),wall);
+          quad(at(f,0,b),at(f,0,-b),at(f,h,-b),at(f,h,b),wall);
+          tri(at(f,h,b),at(f,h,-b),at(f,h+2.9,0),wall);
+          quad(at(-f*1.14,h-0.3,b*1.24),at(f*1.14,h-0.3,b*1.24),
+            at(f*1.14,h+3.1,0),at(-f*1.14,h+3.1,0),tile);
+          quad(at(-f,0.7,b*1.03),at(f,0.7,b*1.03),at(f,1.4,b*1.03),at(-f,1.4,b*1.03),'#906441');
+          for (const s of [-0.62,0,0.62]) {
+            const m = s*w, t = b*1.02;
+            panes.push([at(m-1.2,1.7,t),at(m+1.2,1.7,t),at(m+1.2,4.2,t),at(m-1.2,4.2,t)]);
+          }
+        }
+        break;
+      }
+    }
+  }
+  village(24,4.31);
+  village(7,1.04);
+  village(24,5.35);
+  village(21,2.51);
+  village(20,2.17);
+  village(22,1.79);
+  batch('Hillside fishing villages');
+  const glass = new THREE.MeshLambertMaterial({
+    color:'#2a4351', emissive:new THREE.Color('#ffbd5a').multiplyScalar(23),
+    emissiveIntensity:0, side:THREE.DoubleSide,
+  });
+  towns.push(glass);
+  for (const pane of panes) quad(...pane,'#ffffff');
+  batch('Village lights',false,glass);
+
   for (const island of islets) {
     surface(island);
-    if (island === fuji) { batch('Fuji'); continue; }
-    for (let i = 0; i < island.r * 0.57; i++) {
-      const a = random() * tau;
-      const u = flat.has(island) ? rng(0.46,0.83) : rng(0.1,0.82);
+    const { r, s1 } = island, shrine = flat.has(island);
+    // Leave a path clear in front of temples and preserve the open volcanic cone.
+    const density = island === fuji ? 0.009 : 0.029;
+    for (let i = 0; i < r*r*density; i++) {
+      const a = random() * tau, u = Math.sqrt(rng(0.0001, 0.84));
+      if ((shrine && u < 0.46) || (island === fuji && u < 0.74)) continue;
       const d = u * islandR(island, a);
       const x = island.x + Math.cos(a) * d, z = island.z + Math.sin(a) * d;
-      if (flat.has(island) && z > island.z && Math.abs(x - island.x) < 20) continue;
-      pine(x, z, rng(0.72,1.66), flat.has(island) && i % 3 === 0);
+      if (shrine && z > island.z && Math.abs(x - island.x) < 11) continue;
+      const y = heightAt(x, z);
+      if (y < 1.75 || (y < 36 && terraces.some(p => (p.x-x)**2+(p.z-z)**2 < 100))) continue;
+      const grove = Math.cos(a * 8 + u * 5 + s1) * Math.sin(x * 0.12 - z * 0.06);
+      if (grove < -0.68 || (u > 0.77 && grove < -0.14 && !shrine)) continue;
+      const kind = shrine && grove > 0.13 ? 3 : u > 0.71 ? 0 : y > 61 && random() > 0.32 ? 2 : 1;
+      const size = rng(9, 18) * (u > 0.8 ? 0.65 : 1) * (r < 55 ? 0.75 : 1) * (kind === 2 ? 1.26 : 1);
+      const shade = 0.94 + grove * 0.22 - Math.sin(a - 0.42) * 0.22;
+      canopy.plant(x, y, z, size, kind, shade);
     }
-    for (let i = 0; i < island.r * 0.16; i++) {
+    for (let i = 0; i < r * 0.17; i++) {
       const a = random() * tau, d = islandR(island, a) * 0.98;
-      crown(island.x + Math.cos(a) * d, 0.4, island.z + Math.sin(a) * d, rng(2,7), '#64747a');
+      outcrop(island.x + Math.cos(a) * d, island.z + Math.sin(a) * d, rng(2, 7.2));
     }
-    batch('Headland');
+    batch(island === fuji ? 'Fuji' : 'Headland', false, slope);
   }
+  canopy.finish();
 
   const red = '#d53c1c', gold = '#f5b34c', ink = '#162c3c', white = '#fff3d9';
   // Tide gate, projecting from the rocky shore.
@@ -292,6 +364,16 @@ export function buildArchipelago(THREE, group) {
       beam([x,h,z],[x,h+0.6*w,z],(2.2-i*0.17)*w,gold);
     }
   }
+  // Stairway down to the beach, framed by vermilion posts.
+  for (let i = 0; i < 23; i++) {
+    const z = 474+i*1.95, y = Math.max(0,heightAt(155,z));
+    box(155,y-1.8,z,11.2,5.9,2,i%2 ? '#989589' : '#b8b3a3');
+    for (const x of [149,161]) {
+      if (i%3 === 0) box(x,y+1.1,z,0.82,6,0.82,red);
+      const h = Math.max(0,heightAt(155,z+1.95));
+      beam([x,y+3.5,z],[x,h+3.5,z+1.95],0.39,red,0.39,5);
+    }
+  }
   pagoda(155,459,5);
   pagoda(-113,456,1);
   batch('Shrines',true);
@@ -333,12 +415,28 @@ export function buildArchipelago(THREE, group) {
       beam([x,y+3.4,a],[u,v+3.4,a],0.52,red);
     }
   }
-  const [x,z] = [805,-443], y = heightAt(x,z);
-  beam([x,y-1,z],[x,y+33,z],6.4,white,3.7,14);
-  for (let i = 0; i < 3; i++) beam([x,y+6+i*10,z],[x,y+10+i*10,z],6.1-i*0.8,red,5.8-i*0.8,14);
-  beam([x,y+33,z],[x,y+35,z],6.2,ink);
-  beam([x,y+35,z],[x,y+40,z],3.6,gold);
-  beam([x,y+40,z],[x,y+45,z],5,red,0.1,12);
-  batch('Bridge and lighthouse',true);
+  // Painted navigation marks and tiny lantern rooms on the outer headlands.
+  function lighthouse(x, z, height, stripe) {
+    const y = heightAt(x, z);
+    const at = (h, u = 0, v = 0) => [x + u, y + h * height, z + v];
+    beam(at(-0.18),at(0.055),8.5,'#575456',7.9,10);
+    beam(at(0.055),at(0.74),6.2,white,3.6,14);
+    for (const t of [0.16,0.41]) beam(at(t),at(t+0.11),6.52-t*3.77,stripe,6.1-t*3.77,14);
+    beam(at(0.74),at(0.78),5.7,ink,5.7,14);
+    beam(at(0.88),at(0.97),4.8,stripe,0.55,14);
+    beam(at(0.97),at(1.04),0.27,ink);
+    for (let i = 0; i < 8; i++) {
+      const a = i * tau/8, u = 3.45*Math.cos(a), v = 3.45*Math.sin(a);
+      beam(at(0.78,u,v),at(0.88,u,v),0.22,ink,0.22,4);
+    }
+    batch('Coastal beacon',true);
+    beam(at(0.78),at(0.88),3.45,gold,3.45,12);
+  }
+  batch('Mountain bridge',true);
+
+  for (const tower of [[805,-443,46,red],[251,623,39,red],[-702,534,42,ink]]) {
+    lighthouse(...tower);
+    batch('Lantern',false,glass);
+  }
   return heightAt;
 }

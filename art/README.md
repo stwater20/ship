@@ -55,3 +55,9 @@ Produce a perfectly square contact sheet of EIGHT original painted panoramic mar
 ## 群島遠征
 
 [expedition.webp](expedition.webp) 是由 ImageGen 生成的原創虛構群島插畫。海圖的分支航線、圖標、可操作的海域標記和進度由遊戲另行繪製。該圖不供實際導航使用。
+
+## 夏日母港
+
+[panorama](panorama/) 的島風、金剛、高雄、赤城採用 ImageGen 新繪的晴空航海插畫，原圖 1672 × 941。這些是遊戲美術，艦體細節不作為考證依據。其餘艦艇沿用各艦的版畫。請同步更新 `fleet.js` 的 `panorama` 對照及 `harbor-motion.js` 裡的船首水花、煙囪與砲口位置。系列入口的 `family.webp` 為同一張三聯畫，由上到下為列車、客機、汽車。
+
+[models](models/) 收錄全艦隊的透明船模，母港、裝備與圖鑑共用。以專案的 `buildVessel` 離線渲染，成品為 780 × 260 WebP。需要重繪時，使用已安裝 Playwright 和 Chromium 的環境執行 `node scripts/render-models.mjs`，或在指令後加艦名代碼，例如 `node scripts/render-models.mjs akagi takao`。如需指定 Playwright 的路徑，設定 `PLAYWRIGHT_MODULE` 為其 index.mjs 絕對路徑。可設定 `MODEL_BROWSER=chrome` 使用本機 Chrome。

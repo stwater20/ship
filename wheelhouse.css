@@ -1,0 +1,629 @@
+/* Shared bridge finish. Combat, escort and voyage layouts keep their own control positions. */
+#hud {
+  --rail: #b5deed50;
+  --bevel: inset 0 1px #edfdff24, inset 0 -1px #001219c4, 0 5px 16px #000f1a38;
+  --key: linear-gradient(165deg, #c2e5e32b, #7e9ca21a);
+  --digits: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #eff9fa;
+}
+#hud.battle,
+#hud.story,
+#hud.flight {
+  --brass: #ffc566;
+  --aqua: #73edda;
+  --rose: #ff9282;
+  --glassSea: linear-gradient(165deg, #172e37e8, #06171fed 85%);
+}
+#hud:is(.story, .battle, .flight)
+  :is(
+    #dashboard,
+    #instruments button,
+    #toolbar,
+    #voyage,
+    #duelBar,
+    #maneuver,
+    #guide,
+    #toast,
+    #escortCommands button,
+    #escortStrip:not(.warning),
+    #armament button
+  ) {
+  background: var(--glassSea);
+  border-color: var(--rail);
+  border-radius: 14px;
+  box-shadow: var(--bevel);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+#hud:is(.battle, .story, .flight)
+  :is(#instruments button, #toolbar button, #telegraph button:not(:where(#order)), #escortCommands button) {
+  border-radius: 10px;
+  color: #edf5f6;
+}
+#hud #toolbar button,
+#hud #telegraph button:not(#order) {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+#hud #toolbar button:before,
+#hud #telegraph button:not(#order):before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: var(--key);
+  border: 1px solid #acd5df38;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px #fff1,
+    0 2px 2px #05131d91;
+}
+#hud #telegraph button:not(#order):before {
+  inset: 0;
+}
+#hud #toolbar #weatherLabel,
+#hud #tourDist,
+#hud #tourCount,
+#hud #altitude {
+  color: var(--brass);
+  font-weight: 650;
+}
+#hud:is(.battle, .flight, .story) #instruments [data-act='pause'] {
+  color: var(--brass);
+}
+#hud #weatherLabel {
+  border-right: 1px solid var(--rail);
+  margin-right: 4px;
+}
+#hud button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  #hud button:not(:disabled):hover {
+    filter: brightness(1.18);
+  }
+}
+#hud button:not(:disabled):active {
+  filter: brightness(0.86);
+}
+#hud :is(#guide, #toast, #maneuver, #escortStrip) {
+  border-radius: 10px;
+}
+#hud #tourTarget {
+  color: #fcfbf2;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+#hud #voyage :is(#mission, #tourRegion, #chapter) {
+  color: #c0d9de;
+}
+#hud #voyage #progress {
+  background: linear-gradient(to right, var(--brass) var(--at), #63869555 var(--at));
+  height: 4px;
+  border-radius: 3px;
+}
+
+/* A gyrocompass ribbon leaves the horizon and ship in view. */
+@media (min-width: 1000px) and (min-height: 620px) {
+  html:not(.short-page) #hud:not(.battle):not(:has(#toast.show)) #gyro {
+    --show-gyro: block;
+    position: absolute;
+    left: 50%;
+    top: var(--edge);
+    transform: translateX(-50%);
+    width: clamp(330px, 35vw, 470px);
+    background: var(--glassSea);
+    border: 1px solid var(--rail);
+    border-radius: 14px;
+    box-shadow: var(--bevel);
+    backdrop-filter: blur(12px);
+  }
+  #gyro > div {
+    height: 48px;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
+  }
+  #gyroTape {
+    position: relative;
+    left: 50%;
+    color: #bfd5dc;
+    font: 600 11px/1 var(--digits);
+  }
+  #gyroTape span {
+    position: absolute;
+    width: 45px;
+    margin-left: -22.5px;
+    top: 9px;
+    text-align: center;
+  }
+  #gyroTape b {
+    color: var(--brass);
+    font-size: 13px;
+  }
+  #gyroTape span:after {
+    content: '';
+    position: absolute;
+    width: 1px;
+    height: 10px;
+    left: 22px;
+    top: 16px;
+    background: #effaff;
+    box-shadow:
+      15px 2px 0 -0.15px #b1cad7,
+      -15px 2px 0 -0.15px #b1cad7;
+  }
+  #gyro:after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: calc(50% - 7px);
+    width: 14px;
+    height: 23px;
+    clip-path: polygon(45% 0, 55% 0, 55% 60%, 100% 100%, 0 100%, 45% 60%);
+    background: var(--brass);
+  }
+}
+
+/* Chart bezel and bearing readout. */
+#hud:is(.battle, .flight, .story) #minimap {
+  border: 1px solid #e3fafc87;
+  opacity: 0.98;
+  box-shadow:
+    0 0 0 5px #0c212be6,
+    0 0 0 6px #c7dee288,
+    0 5px 17px 3px #06121c61;
+}
+#hud #mapWrap:before {
+  position: absolute;
+  content: '';
+  inset: -5px -5px auto;
+  aspect-ratio: 1;
+  z-index: 1;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(#ffd58d 0deg 1.4deg, transparent 1.4deg 30deg),
+    repeating-conic-gradient(#e4f2ff87 0deg 0.8deg, transparent 0.8deg 5deg);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 4px), black calc(100% - 3px));
+}
+#hud #heading {
+  display: inline-block;
+  position: relative;
+  padding: 3px 10px;
+  margin-top: 9px;
+  background: #071b24e6;
+  border-radius: 7px;
+  box-shadow: var(--bevel);
+  color: var(--brass);
+  font-family: var(--digits);
+  font-size: 13px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+#hud #stick {
+  background:
+    radial-gradient(closest-side, #061924bd 66%, #b6e5ec77 68%, #0b242dae 70% 85%, transparent 87%),
+    repeating-conic-gradient(#d6eef782 0deg 1deg, #04141d8a 1deg 15deg);
+  box-shadow: var(--bevel);
+  border-color: #b4dbe590;
+}
+#hud #knob {
+  background: radial-gradient(circle at 40% 25%, #ffeecc, #d7993d 63%, #86572b 88%);
+  border: 2px solid #ede7dacc;
+  box-shadow: 0 4px 10px #010f19b3;
+}
+
+/* The log is digital on small screens. Its needle and tick ring are added where space allows. */
+#hud #speed {
+  position: relative;
+  text-align: center;
+  color: #e3eff1;
+}
+#hud #spd {
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+#hud #speed:after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 5%;
+  width: 90%;
+  height: 4px;
+  background: linear-gradient(to right, var(--brass) var(--way), #5c737d var(--way));
+  mask-image: repeating-linear-gradient(to right, black 0 calc(10% - 1px), transparent calc(10% - 1px) 10%);
+}
+#hud #order small {
+  color: #c1d4db;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#hud #order small:after {
+  content: '';
+  width: 32px;
+  height: 7px;
+  background:
+    linear-gradient(#ffcb66, #ffcb66) calc(var(--step) * 4px) center / 3px 100% no-repeat,
+    linear-gradient(90deg, #e58f82aa 37.5%, #f5eecc80 37.5% 50%, #63d9ca9c 50%) center / 100% 4px no-repeat;
+  mask-image: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 4px);
+}
+#hud #order span {
+  background: #445965;
+}
+#hud #gear {
+  font-weight: 620;
+}
+#hud #nit {
+  background: #6fc3d9;
+}
+#hud #autoSea {
+  border-left-color: var(--rail);
+}
+#hud #autoSea .switch {
+  background: #51636e;
+  box-shadow: inset 0 1px 4px #0009;
+}
+#hud #autoSea[aria-checked='true'] .switch {
+  background: #189b79;
+  box-shadow:
+    inset 0 0 0 1px #7affd44d,
+    0 0 10px #61ffd326;
+}
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 620px) {
+  html:not(.short-page) #hud #speed {
+    --dial: clamp(82px, 7.5vw, 102px);
+    width: calc(var(--dial) - 7px);
+    height: 40px;
+    display: grid;
+    align-items: end;
+  }
+  html:not(.short-page) #hud #speed:after {
+    display: none;
+  }
+  html:not(.short-page) #logDial {
+    --show-dial: block;
+    position: absolute;
+    width: var(--dial);
+    height: var(--dial);
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: -6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 47% 42%, #fffcf0, #ded8bf 64%, #ae9e77);
+    box-shadow:
+      inset 0 1px 5px 1px #564d38b3,
+      0 0 0 2px #061921,
+      0 0 0 3px #a9b5ad,
+      0 0 0 5px #253d44,
+      0 2px 5px 5px #04111769;
+    font: 700 10px var(--ui);
+    text-anchor: middle;
+    fill: #182d36;
+  }
+  #logNeedle {
+    transform-origin: 50% 50%;
+    transform-box: view-box;
+  }
+  html:not(.short-page) .logReading {
+    position: relative;
+    justify-self: center;
+    font-size: 10px;
+    color: #e5ece8;
+    padding: 2px 5px;
+    background: #12262d;
+    border-radius: 6px;
+    box-shadow:
+      0 1px 1px #edf9ee80,
+      inset 0 1px 5px #0008;
+  }
+  html:not(.short-page) #hud #spd {
+    font-size: calc(var(--dial) * 0.185);
+    line-height: 1;
+  }
+  html:not(.short-page) #hud #boostBar {
+    left: clamp(94px, 9vw, 124px);
+  }
+}
+
+/* Tactical panel, segmented integrity gauges and the illuminated action keys. */
+#hud.battle #duelBar {
+  background: radial-gradient(ellipse at 50% -85%, #a3cdc92b, transparent 74%), var(--glassSea);
+}
+#hud .team i {
+  border-radius: 1px;
+  background: #3a525b;
+  mask-image: repeating-linear-gradient(to right, black 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+}
+#hud .team i:before {
+  box-shadow: inset 0 1px #fff6;
+}
+#hud .team b {
+  font-weight: 750;
+}
+#hud #battleTime {
+  border-color: var(--rail);
+}
+#hud #battleTime small {
+  color: #cce1e6;
+}
+#hud #battleTime b {
+  font-family: var(--digits);
+  color: var(--brass);
+  letter-spacing: 0;
+}
+#hud.battle #armament button:not(.ready) {
+  color: #bfd0d5;
+  background: linear-gradient(140deg, #162e39ed, #061621e8);
+}
+#hud.battle #armament button:not(.ready) .icon {
+  opacity: 0.78;
+}
+#hud.battle #armament button:before {
+  height: 3px;
+  box-shadow: 0 0 9px var(--hue);
+}
+#hud #armament :is(#fire, #skill, #tBoost):after {
+  font-family: var(--digits);
+  letter-spacing: -0.04em;
+}
+#hud #armament kbd,
+#hud #escortCommands kbd {
+  background: #08121855;
+  border: 1px solid #f1faff47;
+  color: #eff8fb;
+  box-shadow: inset 0 -2px #fff1;
+  border-radius: 5px;
+}
+#hud.battle #armament #skill.ready,
+#hud #escortCommands #escortOrder[aria-pressed='true'] {
+  background: linear-gradient(150deg, #146966f5, #0c363de8);
+  border-color: #74dcc8b0;
+  --hue: #95ffeb;
+}
+#hud.battle #armament #fire.ready,
+#hud:not(.battle) #armament #fire:not(.cooling),
+#hud #pause #resume {
+  background: linear-gradient(155deg, #ffdc8b, #ffc265 60%, #fcb347);
+  color: #312006;
+  box-shadow:
+    inset 0 1px #fffbc2,
+    inset 0 -3px #b76d0f,
+    0 4px 9px #0a172b59;
+  border: 1px solid #ffdf9f;
+  text-shadow: none;
+  font-weight: 780;
+  --hue: #36230a;
+}
+#hud #armament #fire.ready:before {
+  display: none;
+}
+#hud #armament #fire.ready kbd,
+#hud:not(.battle) #armament #fire:not(.cooling) kbd {
+  visibility: visible;
+  color: #392100;
+  border-color: #9f652b55;
+  background: #8e50022b;
+}
+#hud.battle #armament #fire.ready .icon {
+  color: #36230a;
+}
+#hud #armament #fire.ready:hover {
+  filter: brightness(1.06);
+}
+#hud #touch #tBoost:not(.on) {
+  background: var(--glassSea);
+  border-color: #ffc66dba;
+  color: var(--brass);
+}
+#hud.battle #incoming {
+  border-radius: 11px;
+  background: linear-gradient(120deg, #572d2aee, #25191af0);
+  box-shadow: var(--bevel);
+  border-color: #feaf779e;
+}
+#hud.battle #incoming i {
+  background: #ff9b53;
+  box-shadow: 0 0 8px #ff6b3d;
+}
+#hud.battle.danger #incoming,
+#hud.battle.danger #armament #tBoost {
+  background: linear-gradient(120deg, #cb4a2d, #a22b23);
+  box-shadow:
+    var(--bevel),
+    0 0 18px #ff603f88;
+  border-color: #ffb287;
+}
+
+/* Pause keeps both actions pinned. Long mission notes scroll independently. */
+#hud #pause {
+  background: radial-gradient(ellipse, #071c25a1, #040f18d6);
+  backdrop-filter: blur(13px) saturate(75%);
+}
+#hud #pause .sheet {
+  --pad: clamp(14px, 3vw, 26px);
+  width: min(92vw, 485px);
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 12px;
+  padding: var(--pad);
+  border: 1px solid #b9d4d975;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #203a43f2, #0a1b22fa 78%);
+  box-shadow:
+    var(--bevel),
+    0 24px 80px #010f1880;
+  overflow: hidden;
+  color: #e2edf0;
+}
+#pause .sheet:before {
+  content: '';
+  grid-area: 1 / 1 / 2 / -1;
+  align-self: stretch;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  background:
+    linear-gradient(10deg, #0b1c25eb, transparent 80%),
+    var(--vessel) center 45% / cover;
+  border-bottom: 1px solid #b7dae032;
+}
+#hud #pause .sheet img {
+  display: none;
+}
+#hud #pause .sheet h2 {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 0 0 15px;
+  padding-top: clamp(42px, 10vh, 98px);
+  text-align: left;
+  color: #fffcf1;
+  font: 700 25px/1.3 var(--ui);
+  text-shadow: 0 1px 6px #031117;
+  letter-spacing: 0.08em;
+}
+#hud #pause #summary {
+  grid-area: 2 / 1 / 3 / -1;
+  text-align: left;
+  font-size: 15px;
+  margin: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  touch-action: pan-y;
+  line-height: 1.68;
+  overscroll-behavior: contain;
+  scrollbar-color: #b3dce066 transparent;
+}
+#hud #pause #summary:first-line {
+  color: var(--brass);
+  font-weight: 650;
+}
+#hud #pause .sheet button {
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  border-radius: 12px;
+  font: 680 16px/1 var(--ui);
+}
+#hud #pause .sheet button:last-child {
+  background: var(--key);
+  border: 1px solid var(--rail);
+}
+#loading {
+  background:
+    radial-gradient(ellipse, #071f2ad6, #05111bed),
+    url(art/expedition.webp) center / cover;
+  color: #f7eed9;
+  gap: 28px;
+  text-shadow: 0 2px 4px #071825;
+  font: 650 19px/1.3 var(--ui);
+  letter-spacing: 0.22em;
+}
+#loading img {
+  width: 88px;
+  padding: 17px;
+  border: 1px solid #f6e3ac80;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 22px #0c2a38,
+    0 0 0 7px #0b1d26,
+    0 0 0 8px #b7d0da77;
+  background: radial-gradient(circle at 35% 10%, #fff, #c2e4f1);
+}
+#loading:before {
+  position: absolute;
+  content: '';
+  width: 102px;
+  height: 102px;
+  top: calc(50% - 77px);
+  background:
+    repeating-conic-gradient(#ffcf72 0 2deg, transparent 2deg 30deg),
+    repeating-conic-gradient(#d0dfec9e 0 1deg, transparent 1deg 6deg);
+  mask: radial-gradient(closest-side, transparent 89%, black 91%);
+  border-radius: 50%;
+  animation: compass-turn 16s linear infinite;
+}
+@keyframes compass-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading:before {
+    animation: none;
+  }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #hud #heading {
+    font-size: 11px;
+    padding: 2px 5px;
+    margin-top: 6px;
+  }
+  #hud #mapWrap:before {
+    inset: -4px -4px auto;
+  }
+  #hud:is(.battle, .story, .flight)
+    :is(#armament button, #duelBar, #dashboard, #toolbar, #guide, #toast, #maneuver, #voyage) {
+    border-radius: 11px;
+  }
+  #hud #pause .sheet {
+    gap: 12px;
+  }
+  #hud #pause #summary {
+    font-size: 14px;
+    line-height: 1.58;
+  }
+}
+@media (max-height: 540px) {
+  #hud #pause .sheet {
+    --pad: 14px;
+  }
+  #hud #pause .sheet h2 {
+    font-size: 19px;
+    padding-top: 0;
+    margin-bottom: 10px;
+  }
+  #hud #pause .sheet button {
+    height: 40px;
+  }
+}
+
+/* Avoid a tool/flare collision in landscape and a heading/action overlap on small laptops. */
+@media (max-width: 735px) and (max-height: 540px) and (orientation: landscape) {
+  #hud.story:has(#touch:not([hidden])) #toolbar {
+    bottom: 143px;
+  }
+}
+@media (min-width: 1146px) and (max-width: 1230px) {
+  #hud.battle:not(.escort) #armament button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 360px) {
+  #hud #order small {
+    letter-spacing: 0;
+  }
+  #hud #order small:after {
+    width: 24px;
+    background-size:
+      2px 100%,
+      100% 4px;
+    background-position:
+      calc(var(--step) * 3px) center,
+      center;
+    mask-image: repeating-linear-gradient(90deg, black 0 2px, transparent 2px 3px);
+  }
+}
+@media (min-width: 881px) and (max-width: 940px) {
+  #hud.battle:not(.escort) #maneuver {
+    bottom: calc(var(--edge) + 88px);
+  }
+  #hud.battle:not(.escort):has(#incoming:not([hidden])) #maneuver {
+    display: none;
+  }
+}

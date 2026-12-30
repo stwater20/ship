@@ -1,4 +1,4 @@
-import { BY_ID, ROSTER, TYPES } from './fleet.js';
+import { BY_ID, ROSTER, TYPES, modelArt } from './fleet.js';
 import { SKILLS } from './duel.js';
 import { icon } from './icons.js';
 import { choosePartner, partnerOptions } from './escort-missions.js';
@@ -78,7 +78,7 @@ function mapArt(run, book, focus) {
 
 function hullCard(spec, hp, i, fixed) {
   return `<button class="exHull" data-slot="${i}" ${fixed ? 'disabled' : ''} aria-label="${fixed ? '' : '更換'}${i ? '僚艦' : '旗艦'} ${spec.name} 耐久 ${hp}">
-    <img alt="" src="${spec.art}"><span><small>${i ? '僚艦' : '旗艦'} · ${TYPES[spec.type].name}</small>
+    <img alt="" src="${modelArt(spec)}"><span><small>${i ? '僚艦' : '旗艦'} · ${TYPES[spec.type].name}</small>
     <b>${spec.name} <em>${hp}</em></b><i class="exMeter"><i style="width:${hp}%"></i></i></span>${fixed ? '' : icon('down')}</button>`;
 }
 const pair = (run, fixed = true) =>
@@ -128,7 +128,7 @@ function roster(run, slot, owned, flags) {
   const list = slot ? partnerOptions(BY_ID[run.flag], owned) : ROSTER.filter((s) => owned.has(s.id));
   const current = slot ? run.ally : run.flag;
   return `<p class="exHelp">${slot ? '僚艦限水面艦，每五輪自動使用一次艦種戰技。' : '可選擇任何已入列的艦艇。旗艦和僚艦不能相同。'}</p>
-   <div class="exRoster">${list.map((s) => `<button data-hull="${s.id}" aria-pressed="${s.id === current}"><img src="${s.art}" alt=""><div><b>${s.name}</b><small>${TYPES[s.type].name}</small></div><span>${SKILLS[s.type].name}${!slot && flags.includes(s.id) ? icon('medal') : ''}</span></button>`).join('')}</div>`;
+   <div class="exRoster">${list.map((s) => `<button data-hull="${s.id}" aria-pressed="${s.id === current}"><img src="${modelArt(s)}" alt=""><div><b>${s.name}</b><small>${TYPES[s.type].name}</small></div><span>${SKILLS[s.type].name}${!slot && flags.includes(s.id) ? icon('medal') : ''}</span></button>`).join('')}</div>`;
 }
 
 function resultBanner(run, subtitle) {
