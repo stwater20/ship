@@ -1,3 +1,4 @@
+import { canCounter } from './counter.js';
 import { escortHUD, escortSummary, missionOrder } from './escort-hud.js';
 import { SKILLS } from './duel.js';
 import { trials } from './battle-records.js';
@@ -81,7 +82,7 @@ export function updateDuelHUD(m, touch, boat) {
     $('opponentMark'),
     m.opponentSpec.name + '  ·  ' + (masked ? '島嶼遮蔽' : Math.round(Math.hypot(dx, dz)) + ' m'),
   );
-  const counter = m.counterLeft > 0 && !m.result;
+  const counter = canCounter(m);
   label($('speedBonus'), m.cruising ? '高速 +3' : '16 節加成');
   label(
     $('bearing'),
@@ -99,13 +100,18 @@ export function updateDuelHUD(m, touch, boat) {
   );
   $('speedBonus').classList.toggle('active', m.cruising);
   $('bearing').classList.toggle('active', !masked && (counter || m.broadside));
-  reload('fire', m.cooldown, m.cooldownMax, m.result);
+  const action = counter ? '反擊' : m.playerSpec.type === 'CV' ? '派機' : '開砲';
+  label($('fireLabel'), action);
+  const title = action + ' (F 或空白鍵)';
+  if ($('fire').title !== title) $('fire').title = title;
+  reload('fire', counter ? 0 : m.cooldown, m.cooldownMax, m.result);
   reload('tBoost', m.dodgeCooldown, 2, m.result);
   reload('skill', m.skillCooldown, m.skillMax, m.result);
 }
+const counterGuide = '命中前 0.2 秒閃避，4 秒內再按 F 或點「反擊」可跳過裝填，傷害 +3。';
 export function stageSummary({ stage, ship, opponent, stageIndex }, match) {
-  if (match.escort) return escortSummary(match, stage);
-  return `${stage.name} · ${stage.date}\n${stage.intro}\n\n本關目標　${trials[stageIndex].goal}\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n${match.skill.name}（E）　${match.skill.desc}\n${ship.type === 'CV' ? '加速至約 16 節可提高機隊傷害。' : '約 16 節可加 3 點傷害，敵艦在左右舷 60° 至 120° 可再加 2 點。'}\n命中前 0.2 秒閃避，接著 4 秒內反擊可加 3 點傷害。\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
+  if (match.escort) return escortSummary(match, stage) + '\n' + counterGuide;
+  return `${stage.name} · ${stage.date}\n${stage.intro}\n\n本關目標　${trials[stageIndex].goal}\n剩餘耐久　${ship.name} ${match.playerHP} ／ ${opponent.name} ${match.rivalHP}\n${match.skill.name}（E）　${match.skill.desc}\n${ship.type === 'CV' ? '加速至約 16 節可提高機隊傷害。' : '約 16 節可加 3 點傷害，敵艦在左右舷 60° 至 120° 可再加 2 點。'}\n${counterGuide}\n對手耐久歸零或倒數結束時耐久較高即可獲勝。`;
 }
 export function battleGuide(auto, touch, match) {
   if (match?.expedition) return missionOrder(match) + (touch ? '' : '　·　R 換目標　V 切換防守');
@@ -148,6 +154,8 @@ export function hitNotice(e, toast, match) {
       el.hidden = true;
     };
   }
+  if (e.type === 'fire' && mine && e.counter)
+    return toast(e.air && e.upgrade ? '空中機隊反擊 · 傷害 +3' : '反擊出手 · 傷害 +3', '', 'cyan', 800);
   if (e.type === 'hit') {
     const hit = e.counter
       ? '反擊命中'
@@ -162,8 +170,12 @@ export function hitNotice(e, toast, match) {
   }
   if (e.type === 'miss' && e.cover) return toast(mine ? '射線受阻 · 請轉舵' : '島嶼擋下攻擊', '', '', 1000);
   if (e.type === 'miss' && !mine && !e.perfect && match.counterLeft > 3.5) return;
-  if (e.type === 'miss')
-    toast(mine ? '對手閃避' : e.perfect ? '完美閃避 · 可以反擊' : '閃避成功', '', '', 900);
+  if (e.type === 'miss') {
+    if (mine) return toast('對手閃避', '', '', 900);
+    if (!e.perfect) return toast('閃避成功', '', '', 900);
+    const hint = canCounter(match) ? ' · 再按反擊可免裝填' : '';
+    toast('完美閃避' + hint, '', 'cyan', 1200);
+  }
 }
 
 // The same 60°–120° sector is drawn in heading-up and north-up views.

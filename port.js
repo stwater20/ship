@@ -11,6 +11,7 @@ import {
   legReward,
   finishReward,
 } from './fleet.js';
+import { restoreService, recordBattle, honourList, collectHonour, honourDesk } from './honours.js';
 import { HISTORY } from './history.js';
 import { CHAPTERS } from './chapters.js';
 import { icon } from './icons.js';
@@ -105,6 +106,84 @@ let filter = 'all',
   busy = false;
 let disposeViewer, backAction;
 const unlocked = (s) => owned.has(s.id);
+const service = restoreService(saved.service);
+const records = { wins, fleetStars, book, complete, owned };
+const achievements = () => honourList(service, records);
+const claimable = () => achievements().filter((a) => a.done && !a.paid);
+function refreshHonours() {
+  const list = achievements();
+  const ready = list.filter((a) => a.done && !a.paid);
+  const total = list.filter((a) => a.done).length;
+  $('honours').classList.toggle('unpaid', ready.length > 0);
+  $('honours').setAttribute('aria-label', '航海勳章，已獲得 ' + total + ' 枚，' + ready.length + ' 枚待領');
+  $('honourCount').textContent = ready.length ? ready.length + ' 待領' : total + ' / ' + list.length;
+  $('honours').querySelector('img').src = 'art/badges/' + (ready[0]?.id || 'collection') + '.svg';
+}
+function showHonours(receipt = '') {
+  const scroll = receipt ? panel.scrollTop : 0;
+  open('航海勳章', honourDesk(achievements(), service, receipt), 'honourWindow');
+  if (receipt) {
+    panel.querySelector('.receipt').classList.add('paid');
+    panel.scrollTop = scroll;
+  }
+  panel.onclick = (e) => {
+    const btn = e.target.closest('[data-badge]');
+    if (!btn || btn.disabled || !btn.isConnected) return;
+    const id = btn.dataset.badge;
+    const row = achievements().find((a) => a.id === id);
+    if (!row || row.paid) return;
+    if (row.done) {
+      const reward = collectHonour(service, records, id);
+      if (!reward) return;
+      xp += reward;
+      save();
+      updateFeature();
+      showHonours(row.name + '　已領取 ' + reward + ' 研發點');
+      return;
+    }
+    if (id === 'collection') return tree();
+    if (id === 'wing') return chooseCarrier(current);
+    if (!unlocked(current)) {
+      filter = 'all';
+      current = BY_ID.shimakaze;
+      renderCards(true);
+    }
+    mode = {
+      duel: 'battle',
+      counter: 'battle',
+      coast: 'tour',
+      story: 'story',
+      escort: 'escort',
+      expedition: 'expedition',
+    }[id];
+    if (id === 'counter') stageIndex = 0;
+    save();
+    updateFeature();
+    window.scrollTo(0, 0);
+    routes();
+  };
+}
+$('honours').onclick = () => showHonours();
+function reportHonours(before) {
+  const earned = claimable().filter((a) => !before.has(a.id));
+  if (!earned.length || !dialog.open) return;
+  const notice = document.createElement('button');
+  notice.id = 'awardNotice';
+  notice.innerHTML =
+    icon('medal') +
+    '獲得「' +
+    earned[0].name +
+    '」' +
+    (earned.length > 1 ? '等 ' + earned.length + ' 枚勳章' : '') +
+    '　領取獎勵';
+  notice.onclick = (ev) => {
+    ev.stopPropagation();
+    showHonours();
+  };
+  const bonus = panel.querySelector('.report .bonus');
+  if (bonus) bonus.after(notice);
+  else panel.prepend(notice);
+}
 
 function storageNotice(conflict) {
   const notice = $('saveNotice');
@@ -126,6 +205,7 @@ function save() {
     const value = JSON.stringify({
       current: unlocked(current) ? current.id : owned.has(saved.current) ? saved.current : 'shimakaze',
       ships: [...owned],
+      service,
       xp,
       mode,
       route,
@@ -181,6 +261,7 @@ function updateFeature() {
   const index = Array.from($('cards').children).indexOf(selected);
   $('shipCounter').textContent = index + 1 + ' / ' + $('cards').childElementCount;
   $('shipCounter').parentElement.hidden = index < 0;
+  refreshHonours();
   $('owned').innerHTML = `<b>${owned.size}</b> / ${SHIPS.length}`;
   $('auto').setAttribute('aria-checked', auto);
   const escort = mode === 'escort';
@@ -736,7 +817,7 @@ function settings() {
     <p>90 秒內讓對方耐久歸零，或時間到時保有更多耐久。勝利獲 200 點、平手 120 點、落敗 80 點。按 G 切換自動戰鬥，隨時可以手動接手。</p>
     <p>按住 F 持續開砲，航母會派出三架艦載機。按 E 發動艦種戰技，裝填時也能用。島嶼可以擋住砲彈與魚雷，機隊仍可飛越。</p>
     <p>航速約 16 節時傷害加 3。敵艦在左舷或右舷 60° 到 120° 之間，水面艦攻擊再加 2。看小地圖上的扇形區，轉舵讓敵人進入射界。</p>
-    <p>命中前 0.55 秒內按一下 Shift 閃避。抓準最後 0.2 秒完成完美閃避，可回復 20% 加速能量，並讓 4 秒內的下一次攻擊傷害加 3。</p>
+    <p>命中前 0.55 秒內按一下 Shift 閃避。最後 0.2 秒完成完美閃避，回復 20% 加速能量。4 秒內再按 F 或點「反擊」可跳過一次裝填，傷害加 3。航母會強化已起飛的機隊。自動模式會留 3 秒讓你手動反擊。</p>
     <h3>航母試飛</h3>
     <p>每趟可借用一艘航母試飛 3 分鐘，完成後可以再玩。W / S 控制升降，A / D 轉向，G 切換自動飛行。已入列的航母也可不限時間自由飛行。</p>
     <h3>車鐘與航速</h3>
@@ -876,6 +957,7 @@ function battleResults(s, match, elapsed, carrier, record) {
     </div>
     <div class="goals">${goals.map((goal, i) => `<span class="${record.earned & (1 << i) ? 'earned' : ''}">${icon('star')}${goal}</span>`).join('')}</div>
     <b class="bonus">${icon('star')} 獲得 ${battleReward[match.result] + record.bonus} 研發點${record.bonus ? '（含新星獎勵 ' + record.bonus + ' 點）' : ''}</b>
+    <p class="afterAction">${match.counterHits ? '反擊命中 ' + match.counterHits + ' 次。' : perfect ? '完美閃避後，4 秒內再按一次攻擊就能直接反擊。' : '砲彈即將命中時再閃避，最後 0.2 秒可觸發反擊。'} ${record.best === 7 ? '本關三星全數達成。' : '下一顆星　' + goals.find((goal, i) => !(record.best & (1 << i)))}</p>
     <h3>${stage.name}　<small>${stage.date}</small></h3>
     <p>${stage.story}</p><a href="${stage.source}" target="_blank" rel="noopener">史料來源 · ${stage.publisher}</a>
     ${crosslink}<div class="dialogActions"><button class="outline" id="retry">再玩一次</button><button class="primary" id="nextStage">${stageIndex === STAGES.length - 1 ? '選擇關卡' : '下一關 · ' + STAGES[stageIndex + 1].short}</button></div>
@@ -927,11 +1009,11 @@ function chooseCarrier(preferred) {
   };
 }
 $('tryFlight').onclick = () => chooseCarrier(current);
-function flightResults(ship, flight) {
+function flightResults(ship, flight, finished) {
   open(
-    '試飛完成',
+    finished ? '試飛完成' : '試飛新紀錄',
     `<div class="report">
- <h3>${ship.name} · 3 分鐘穿越 ${flight.score} 環</h3>
+ <h3>${ship.name} · 本趟穿越 ${flight.score} 環</h3><b class="bonus">${icon('wing')} 個人最佳 ${service.rings} 環</b>
  <p>${unlocked(ship) ? '這艘航母已入列，選擇「自由飛行」即可不限時間賞景。' : '試飛不消耗研發點，可隨時回來再玩。'}</p>
  <a href="ships/${ship.id}.html" target="_blank" rel="noopener">查看${ship.name}的艦上裝備與歷史</a>
  ${crosslink}
@@ -952,6 +1034,7 @@ async function sail({ carrier, flight = false, limited = false, expedition = fal
     return current.type === 'CV' ? chooseCarrier(current) : detail(current, tree);
   busy = true;
   $('loading').hidden = false;
+  const before = new Set(claimable().map((a) => a.id));
   const run = expedition ? book.run : null;
   const node = run ? passages[run.target] : null;
   const s = run ? BY_ID[run.flag] : carrier || current,
@@ -983,6 +1066,7 @@ async function sail({ carrier, flight = false, limited = false, expedition = fal
     let report;
     function settleBattle(match) {
       if (report || !match?.result) return;
+      recordBattle(service, match);
       if (run) {
         report = { reward: settleLeg(book, match) };
       } else if (escort) {
@@ -1028,9 +1112,15 @@ async function sail({ carrier, flight = false, limited = false, expedition = fal
       },
       onReturn(finished, elapsed, clear, manual, match) {
         if (flight) {
+          const previous = service.rings;
+          service.rings = Math.max(previous, match?.score || 0);
+          if (service.rings > previous) save();
           $('port').hidden = false;
           renderCards(true);
-          if (finished) flightResults(s, match);
+          if (finished || service.rings > previous) {
+            flightResults(s, match, finished);
+            reportHonours(before);
+          }
           return;
         }
         if (battle) {
@@ -1042,6 +1132,7 @@ async function sail({ carrier, flight = false, limited = false, expedition = fal
           if (run) expeditionMap(s, run.ally, false, match);
           else if (escort) escortResults(match, elapsed, report, carrier);
           else battleResults(s, match, elapsed, carrier, report);
+          if (!run) reportHonours(before);
           return;
         }
         const record = finished && manual && (!best[key] || elapsed < best[key]);
@@ -1053,7 +1144,10 @@ async function sail({ carrier, flight = false, limited = false, expedition = fal
         save();
         $('port').hidden = false;
         renderCards(true);
-        if (finished) results(s, voyage, elapsed, clear, record);
+        if (finished) {
+          results(s, voyage, elapsed, clear, record);
+          reportHonours(before);
+        }
       },
     });
   } catch (e) {

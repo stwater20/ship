@@ -126,7 +126,7 @@ function blossom(effect, camera) {
       dx = Math.cos(a) * (0.48 + 0.52 * (1 - noise));
       dz = Math.sin(a) * (0.48 + 0.52 * (1 - noise));
     }
-    const speed = scale * (shape === 0 ? 26 + noise * 19 : 38 + noise * 4.2);
+    const speed = scale * (shape === 0 ? 36 + noise * 22 : 48 + noise * 5.2);
     stars.push({
       vx: (dx * right + dz * ahead) * speed,
       vy: up * speed,
@@ -144,10 +144,12 @@ export function createFestival(THREE, scene) {
   const dots = lightBatch(THREE, scene, true, 6400);
   const lines = lightBatch(THREE, scene, false, 15500);
   const effects = [];
+  const reflection = { position: new THREE.Vector3(), color: new THREE.Color(), intensity: 0 };
   let clock = 0,
     sequence = 0;
   function burst(x, y, z, side = 'show') {
     const palette = side === 'player' ? player : side === 'rival' ? rival : show;
+    const hue = sequence % show.length;
     function add(x, z, scale, delay, shape) {
       if (effects.length >= 8) effects.shift();
       effects.push({
@@ -156,13 +158,13 @@ export function createFestival(THREE, scene) {
         z,
         scale,
         shape,
-        palette,
+        palette: side === 'show' ? [show[hue], show[(hue + 1) % show.length], gold, show[hue]] : palette,
         age: -delay,
-        color: pick(palette),
-        height: (45 + Math.random() * 8) * scale,
+        color: side === 'show' ? show[hue] : pick(palette),
+        height: (48 + Math.random() * 8) * scale,
       });
     }
-    add(x, z, 1, 0, sequence++ % 4);
+    add(x, z, 1.12, 0, sequence++ % 4);
     if (side === 'show') {
       const angle = Math.random() * Math.PI;
       add(x + Math.cos(angle) * 25, z + Math.sin(angle) * 25, 0.78, 0.32, (sequence + 1) % 4);
@@ -189,6 +191,26 @@ export function createFestival(THREE, scene) {
     }
     if (t < 0) return;
     const base = y + height;
+    const energy = 760 * scale * clamp(1 - t * 0.56) ** 2;
+    if (energy > reflection.intensity) {
+      reflection.position.set(x, base, z);
+      reflection.color.setRGB(...color);
+      reflection.intensity = energy;
+    }
+    // Short golden inner pistil, then a slower ring of drifting embers.
+    const inner = Math.min(t, 1.3);
+    if (inner < 1.3) {
+      const span = scale * 13 * (1 - Math.exp(-4.6 * inner));
+      for (let i = 0; i < 31; i++) {
+        const angle = i * 2.4;
+        const dy = 1 - 2 * (i + 0.5) / 31;
+        const d = span * Math.sqrt(1 - dy * dy);
+        const px = x + d * Math.sin(angle), pz = z + d * Math.cos(angle);
+        const py = base + dy * span - 4 * t * t;
+        const a = (1 - inner / 1.3) * (0.73 + 0.27 * Math.sin(angle + t * 19));
+        dots.add(px, py, pz, i % 3 ? gold : pearl, a, 3.6 * scale);
+      }
+    }
     f.stars ??= blossom(f, camera);
     if (t < 0.52) {
       dots.add(x, base, z, color, 1 - t / 0.52, 28 + 36 * t);
@@ -198,7 +220,7 @@ export function createFestival(THREE, scene) {
     const dx = camera.position.x - x,
       dz = camera.position.z - z;
     const distance = Math.max(1, Math.hypot(dx, dz));
-    const shimmer = 0.52 * clamp(1 - t * 0.52);
+    const shimmer = 0.36 * clamp(1 - t * 0.52);
     if (shimmer > 0)
       for (let i = 0; i < 26; i++) {
         const along = (Math.min(distance * 0.36, 52) * i) / 26;
@@ -246,6 +268,7 @@ export function createFestival(THREE, scene) {
   }
 
   function update(dt, camera) {
+    reflection.intensity = 0;
     clock += dt;
     for (let i = effects.length - 1; i >= 0; i--) {
       const f = effects[i];
@@ -258,9 +281,10 @@ export function createFestival(THREE, scene) {
   }
 
   function clear() {
+    reflection.intensity = 0;
     effects.length = sequence = clock = 0;
     dots.flush();
     lines.flush();
   }
-  return { burst, update, clear };
+  return { burst, update, clear, reflection };
 }

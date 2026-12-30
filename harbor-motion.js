@@ -1,33 +1,32 @@
-// All motion lives on the transparent canvas. The print itself is never
-// resampled or displaced. Coordinates follow the composition of each print.
+// All motion lives on the transparent canvas. Panoramas remain static.
+// The stack, bow and battery positions are specific to each ship.
 // [bow foam x/y, aft waterline y, deck glint x/y, smoke sources x/y ...]
 const hero = {
-  DD: [470, 724, 524, 724, 378, 1208, 320, 1314, 350],
-  BB: [326, 764, 561, 520, 422, 1220, 308, 1291, 336],
-  CL: [242, 797, 486, 561, 446, 1217, 290, 1309, 310],
-  CV: [320, 818, 470, 972, 431],
-};
-const cards = {
-  mutsuki: [64, 269, 234, 171, 169, 352, 117],
-  fubuki: [47, 273, 229, 139, 155, 338, 102, 415, 126],
-  kagero: [61, 264, 229, 174, 167, 378, 135, 453, 154],
-  yukikaze: [63, 269, 237, 170, 168, 379, 125],
-  akizuki: [61, 274, 232, 141, 169, 364, 125],
-  kuma: [61, 271, 236, 146, 173, 347, 125, 401, 132, 450, 141],
-  sendai: [59, 271, 232, 140, 169, 317, 126, 365, 131, 411, 138, 447, 144],
-  myoko: [59, 272, 223, 144, 161, 368, 104, 433, 120],
-  mogami: [53, 267, 228, 132, 166, 385, 109, 430, 126],
-  tone: [60, 265, 217, 141, 167, 365, 114, 424, 132],
-  haruna: [43, 274, 230, 141, 163, 407, 112],
-  fuso: [54, 285, 255, 174, 184, 407, 132, 438, 140],
-  nagato: [62, 289, 258, 188, 186, 415, 121, 442, 130],
-  musashi: [56, 281, 242, 163, 147, 443, 91, 465, 100],
-  yamato: [44, 267, 239, 176, 144, 438, 58],
-  hosho: [54, 277, 247, 131, 154, 275, 137],
-  kaga: [54, 283, 242, 146, 133, 333, 124],
-  soryu: [62, 275, 236, 141, 146, 286, 114],
-  hiryu: [64, 263, 227, 138, 138, 293, 122],
-  shokaku: [63, 255, 220, 142, 148, 305, 117],
+  shimakaze: [470, 724, 524, 724, 378, 1208, 320, 1314, 350],
+  kongo: [326, 764, 561, 520, 422, 1220, 308, 1291, 336],
+  takao: [242, 797, 486, 561, 446, 1217, 290, 1309, 310],
+  akagi: [320, 818, 470, 972, 431],
+  // Projected with scripts/render-panoramas.mjs.
+  yamato: [365, 770, 608, 452, 546, 1225, 361],
+  yukikaze: [436, 772, 540, 662, 542, 1206, 363, 1308, 379],
+  mutsuki: [428, 772, 562, 645, 562, 1188, 388, 1308, 403],
+  fubuki: [437, 772, 535, 665, 544, 1191, 361, 1325, 399],
+  kagero: [428, 771, 566, 643, 557, 1184, 387, 1289, 403],
+  akizuki: [427, 771, 570, 641, 558, 1253, 391],
+  kuma: [378, 772, 544, 580, 549, 1117, 332, 1216, 351, 1302, 353],
+  sendai: [380, 773, 530, 585, 538, 1122, 311, 1201, 330, 1272, 331, 1335, 333],
+  myoko: [375, 772, 553, 573, 546, 1223, 337, 1320, 355],
+  mogami: [372, 772, 561, 567, 545, 1238, 341],
+  tone: [374, 772, 547, 571, 535, 1270, 323],
+  haruna: [364, 770, 605, 487, 562, 1169, 361, 1275, 380],
+  fuso: [363, 770, 615, 484, 570, 1206, 378],
+  nagato: [360, 770, 614, 481, 558, 1223, 364],
+  musashi: [360, 770, 623, 444, 558, 1211, 377],
+  hosho: [386, 770, 509, 960, 439],
+  kaga: [407, 770, 528, 953, 443],
+  soryu: [409, 770, 509, 965, 435],
+  hiryu: [396, 770, 531, 949, 452],
+  shokaku: [416, 770, 522, 957, 441],
 };
 const tau = Math.PI * 2;
 const ivory = '#f5fcff';
@@ -88,12 +87,12 @@ export function createHarborMotion() {
   let ship,
     mode,
     anchors,
-    big,
     clock = 0,
     request = 0,
     last = 0,
     visible = true;
-  let width, height, unit, lines;
+  const width = 1672, height = 941, unit = 0.72;
+  let lines;
 
   function erase() {
     g.save();
@@ -202,10 +201,10 @@ export function createHarborMotion() {
     for (let i = 0; i < 213; i++) {
       const [phase, size, drift, pace] = seeds[i];
       const age = (phase + clock * (0.67 + pace * 0.57)) % 1;
-      const left = big && i % 5 === 0;
+      const left = i % 5 === 0;
       const offset = left ? -1 : 1;
       const distance = unit * (67 + drift * 338) * (left ? 0.46 : 1);
-      const h = unit * (48 + pace * 135) * (left ? 0.76 : 1) * strength * (big ? 1 : 0.55);
+      const h = unit * (48 + pace * 135) * (left ? 0.76 : 1) * strength;
       const x = x0 + offset * (distance * (age + 0.14) + 9 * unit * Math.sin(phase * 7 + age));
       const y = y0 - h * 4 * age * (1 - age) - distance * age * 0.23;
       const radius = unit * (1.15 + size ** 3 * 4.3);
@@ -232,7 +231,7 @@ export function createHarborMotion() {
         const r = unit * (36 + 128 * u);
         const x = anchors[k] + unit * (469 * u + 6 * Math.sin(angle));
         const y = anchors[k + 1] + unit * (-122 * Math.pow(u, 0.74) + Math.cos(angle) * u * 27);
-        g.globalAlpha = (big ? 0.29 : 0.18) * Math.sin(Math.PI * Math.sqrt(u));
+        g.globalAlpha = 0.29 * Math.sin(Math.PI * Math.sqrt(u));
         g.drawImage(smoke, x - r / 2, y - r / 2, r, r);
         g.globalAlpha *= 0.33;
         g.drawImage(light, x - r * 0.42, y - r * 0.56, r * 0.8, r * 0.65);
@@ -321,25 +320,13 @@ export function createHarborMotion() {
     if (ship !== next || mode !== nextMode) clock = 0;
     ship = next;
     mode = nextMode;
-    big = !harbor.classList.contains('alternate');
-    width = big ? 1672 : 620;
-    height = big ? 941 : 304;
-    unit = big ? 0.72 : height / 819;
-    anchors = big ? hero[ship.type] : cards[ship.id];
+    anchors = hero[ship.id];
     const [x, y, end] = anchors;
-    lines = big
-      ? [
-          ...swells,
-          [x, y, x + 135, y - 77, x + 239, y - 17, x + 399, y - 80],
-          [x + 334, y - 50, x + 575, y - 60, 1500, end + 34, 1672, end + 9],
-        ]
-      : [
-          [x, y, x + 58, y - 61, 139, y - 26, 204, y + 2],
-          [174, y + 8, 290, y - 15, 395, end + 4, 620, end + 5],
-          [0, y + 26, 170, y - 13, 224, 309, 395, 281],
-          [203, 315, 336, 265, 463, 307, 498, end + 26],
-          [364, 308, 474, 252, 524, 293, 630, end + 12],
-        ];
+    lines = [
+      ...swells,
+      [x, y, x + 135, y - 77, x + 239, y - 17, x + 399, y - 80],
+      [x + 334, y - 50, x + 575, y - 60, 1500, end + 34, 1672, end + 9],
+    ];
     sync();
   };
 }

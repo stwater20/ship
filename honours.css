@@ -1,0 +1,240 @@
+#port #honours {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 750;
+  background: #fff;
+  border: 1px solid #bfd2dd;
+  border-radius: 9px;
+  height: 36px;
+  padding: 0 12px;
+  margin-left: auto;
+  color: #11445a;
+}
+#port #honours img {
+  width: 26px;
+  height: 26px;
+}
+#port #honours:hover {
+  background: #dfedf6;
+}
+#port #honours.unpaid {
+  background: #fff2c8;
+  border-color: #efb44a;
+  color: #784708;
+}
+#port #honours + .pair {
+  margin-left: 0;
+}
+#port #honourCount {
+  font-variant-numeric: tabular-nums;
+}
+#window.honourWindow {
+  width: min(900px, 96vw);
+}
+#panel .honourSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background:
+    linear-gradient(100deg, #04253cf5, #06304ece 60%, #04253c99),
+    url(art/expedition.webp) center 52% / cover;
+  color: #fff;
+  padding: 18px 24px;
+  border-radius: 14px;
+  text-shadow: 0 2px 4px #072239;
+}
+#panel .honourSummary h3 {
+  font-size: 22px;
+  margin: 3px 0 0;
+  color: white;
+}
+#panel .honourSummary small {
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  color: #ffe6a0;
+  font-weight: 800;
+}
+#panel .honourSummary p {
+  margin: 0;
+  font-size: 15px;
+}
+#panel .honourSummary b {
+  color: #ffe6a0;
+  font-size: 19px;
+}
+.receipt,
+#panel .serviceNote {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #30566c;
+  margin: 14px 0;
+}
+.receipt.paid {
+  font-weight: 750;
+  color: #00715d;
+}
+.honourGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.honourGrid section {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid #c7d9e3;
+  border-radius: 16px;
+  background: #fff;
+  align-items: center;
+  box-shadow: 0 3px 12px #1b3f5810;
+}
+.honourGrid section.earned {
+  border-color: #e1ab40;
+  background: linear-gradient(145deg, #fff, #fff2cf);
+}
+.honourGrid img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 5px #03294928);
+}
+.honourGrid .pending img {
+  filter: saturate(0.67) drop-shadow(0 5px 5px #03294918);
+}
+.honourText strong {
+  font-size: 18px;
+  color: #102c43;
+}
+#panel .honourGrid p {
+  margin: 3px 0 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #426277;
+}
+.ribbonTrack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #12687c;
+  white-space: nowrap;
+}
+.ribbonTrack progress {
+  min-width: 0;
+  flex: 1;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  appearance: none;
+  background: #deeaf0;
+}
+.ribbonTrack progress::-webkit-progress-bar {
+  background: #deeaf0;
+}
+.ribbonTrack progress::-webkit-progress-value {
+  background: #0d8f99;
+  border-radius: 6px;
+}
+.ribbonTrack progress::-moz-progress-bar {
+  background: #0d8f99;
+}
+.honourGrid button,
+#awardNotice {
+  color: #0c617c;
+  background: #e4f4f8;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 9px;
+  min-height: 40px;
+  grid-column: 1/-1;
+}
+.honourGrid button:not(:disabled):hover,
+#awardNotice:hover {
+  box-shadow: 0 0 0 2px #05647655;
+}
+.honourGrid .received button {
+  background: #ebf7f3;
+  color: #13775e;
+  opacity: 1;
+}
+.honourGrid .earned button,
+#awardNotice {
+  background: linear-gradient(#ffdc80, #ffb735);
+  color: #102c43;
+  box-shadow: 0 2px #cc831c;
+}
+#awardNotice {
+  width: 100%;
+  margin: 8px auto 14px;
+}
+#panel .report .afterAction {
+  font-size: 15px;
+  color: #115269;
+  background: #e3f3fa;
+  padding: 10px 14px;
+  border-radius: 10px;
+  line-height: 1.6;
+}
+@media (max-width: 1150px) {
+  #port #filters .profile {
+    display: none;
+  }
+}
+@media (max-width: 875px), (max-width: 1050px) and (max-aspect-ratio: 1/1) {
+  #port #honours {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  #port #honourCount {
+    display: none;
+  }
+  #port #honours.unpaid span:first-of-type {
+    display: none;
+  }
+  #port #honours.unpaid #honourCount {
+    display: inline;
+  }
+}
+@media (max-width: 700px) {
+  .honourGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .honourGrid section {
+    grid-template-columns: 74px minmax(0, 1fr);
+    padding: 12px;
+  }
+  #panel .honourSummary {
+    padding: 14px;
+  }
+  #panel .honourSummary h3 {
+    font-size: 19px;
+  }
+  #panel .honourSummary p {
+    font-size: 14px;
+  }
+  .honourGrid section button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  #port #honours img {
+    width: 22px;
+    height: 22px;
+  }
+  #port #honours {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  #port #fleetTitle .icon {
+    display: none;
+  }
+  #port #owned {
+    font-size: 13px;
+  }
+}

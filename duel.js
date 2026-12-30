@@ -1,3 +1,4 @@
+import { canCounter, counterWindow, playerStrike, quickShot, reinforce } from './counter.js';
 import { strikeTime, returnTime, updateLaunch } from './carrier-flight.js';
 import { createAutopilot } from './autopilot.js';
 import { advanceBoat } from './physics.js';
@@ -251,7 +252,8 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     detour = null;
   const counts = { player: 0, rival: 0 };
   const bursts = [];
-  let skillHeld = false;
+  let skillHeld = false,
+    fireHeld = false;
   const stats = { shots: 0, hits: 0, dodges: 0, skills: 0, damage: 0, perfect: 0 };
   const skill = SKILLS[playerSpec.type];
   const duel = {
@@ -273,6 +275,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     skillCooldown: 0,
     skillMax: skill.cooldown,
     counterLeft: 0,
+    counterHits: 0,
     broadside: false,
     cruising: false,
     cover: false,
@@ -340,7 +343,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
           if (dodge.perfectId === shot.id) {
             stats.perfect++;
             contact.perfect = true;
-            duel.counterLeft = 4;
+            duel.counterLeft = counterWindow;
             boat.nitro = Math.min(1, boat.nitro + 0.2);
           }
         }
@@ -349,6 +352,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
         const hp = mine ? 'rivalHP' : 'playerHP';
         if (mine) {
           stats.hits++;
+          if (shot.counter) duel.counterHits++;
           stats.damage += Math.min(duel[hp], shot.damage);
         }
         duel[hp] = Math.max(0, duel[hp] - shot.damage);
@@ -363,18 +367,14 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
     const from = mine ? boat : rival;
     const to = mine ? rival : boat;
     const weapon = special ? SKILLS[kind] : mainWeapons[kind];
-    const counter = mine && !followUp && duel.counterLeft > 0;
-    const airborne = special && kind === 'CV' && nextImpact(shots, side);
-    if (counter && !airborne?.counter) duel.counterLeft = 0;
+    const counter = mine && !followUp && canCounter(duel);
+    const airborne =
+      kind === 'CV' && (special || counter) && (mine ? playerStrike(duel) : nextImpact(shots, side));
+    if (counter) duel.counterLeft = 0;
     // The same three aircraft continue on their original path. Never put
     // another wing on top of a rolling or airborne squadron.
     if (airborne) {
-      airborne.special = weapon.id;
-      airborne.damage += weapon.damage - mainWeapons.CV.damage;
-      if (counter && !airborne.counter) {
-        airborne.counter = true;
-        airborne.damage += 3;
-      }
+      reinforce(airborne, counter, special && weapon.id, weapon.damage - mainWeapons.CV.damage);
       events.push({ type: 'fire', side, upgrade: true, ...attackFlags(airborne), ...position(from) });
       return;
     }
@@ -469,7 +469,9 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
       launch(burst.side, boat, events, true, true);
     }
     const specialTap = specialPressed && !skillHeld;
+    const quick = quickShot(duel, pressed && !fireHeld, auto);
     skillHeld = specialPressed;
+    fireHeld = pressed;
     const ready = !duel.cooldown;
     const autoFire = auto && ready && (!duel.cover || playerSpec.type === 'CV');
     const autoSkill = autoFire && counts.player >= 5;
@@ -477,7 +479,7 @@ export function createDuel(stageIndex, playerSpec, opponentSpec) {
       launch('player', boat, events, true);
       duel.skillCooldown = duel.skillMax;
       stats.skills++;
-    } else if (autoFire || (ready && pressed)) launch('player', boat, events);
+    } else if (quick || autoFire || (ready && pressed)) launch('player', boat, events);
     if (!rivalCooldown) {
       const special = (counts.rival + 1) % stage.specialEvery === 0;
       // Save the special while seeking a new angle around cover.

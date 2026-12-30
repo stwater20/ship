@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2=".4" y2="1">
+      <stop stop-color="#fff6bb"/><stop offset=".22" stop-color="#fbbe52"/>
+      <stop offset=".45" stop-color="#fff3ad"/><stop offset=".72" stop-color="#c47b25"/>
+      <stop offset=".94" stop-color="#efaf40"/><stop offset="1" stop-color="#ffe794"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".25" y2="1">
+      <stop stop-color="#fffde8"/><stop offset=".44" stop-color="#e3f4f5"/>
+      <stop offset=".72" stop-color="#94b6c7"/><stop offset="1" stop-color="#557c95"/>
+    </linearGradient>
+    <radialGradient id="sea" cx=".4" cy=".24" r=".8">
+      <stop stop-color="#2ed1bc"/><stop offset=".65" stop-color="#057484"/><stop offset="1" stop-color="#0f345d"/>
+    </radialGradient>
+    <clipPath id="face"><circle cx="90" cy="88" r="64"/></clipPath>
+    <path id="gem" d="M90 10l6 6-6 6-6-6z" stroke="#73421a" fill="url(#gold)"/>
+    <path id="gleam" d="M0 -9L2 -2 9 0 2 2 0 9 -2 2 -9 0 -2 -2Z" fill="#fffbd4"/>
+  </defs>
+  <circle cx="90" cy="92" r="83.5" fill="#593411" stroke="#162338" stroke-width="2"/>
+  <circle cx="90" cy="89" r="83" fill="#a66725"/>
+  <circle cx="90" cy="87" r="82" fill="url(#gold)" stroke="#ffeb9c" stroke-width="1.6"/>
+  <circle cx="90" cy="88" r="77" fill="#102c45" stroke="#784211" stroke-width="1.5"/>
+  <circle cx="90" cy="88" r="74" fill="none" stroke="#527085" stroke-width=".9"/>
+  <circle cx="90" cy="88" r="71" fill="none" stroke="#eed083" stroke-width="3.5" stroke-dasharray="1.5 5.47"/>
+  <circle cx="90" cy="88" r="66" fill="#072335" stroke="url(#gold)" stroke-width="3"/>
+  <use href="#gem"/><use href="#gem" transform="rotate(90 90 88)"/>
+  <use href="#gem" transform="rotate(180 90 88)"/><use href="#gem" transform="rotate(270 90 88)"/>
+  <g clip-path="url(#face)">
+    <circle cx="90" cy="88" r="64" fill="url(#sea)"/>
+    <path d="M90 92L35 15H5ZM90 92L76 6H52ZM90 92L112 8H95ZM90 92L152 17H129ZM90 92L181 60V36ZM90 92L0 54V75Z" fill="#fffdd8" opacity=".13"/>
+    <g stroke="#b7ffed" fill="none" stroke-linecap="round">
+      <path d="M31 129L90 57l59 72" stroke-width="2.5" stroke-dasharray="4 8"/>
+      <path d="M73 156l17-59 17 59M31 156l13-43 15 47m66-1 11-46 12 42" opacity=".6" stroke-width="8"/>
+      <path d="M89 156v-48M42 146l3-27m91-1 3 32" stroke-width="3"/>
+    </g>
+    <g id="ship" stroke="#0b2e47" stroke-width="3" stroke-linejoin="round">
+      <path d="M90 34Q111 60 108 89l-4 24-14 5-14-5-4-24Q69 60 90 34Z" fill="url(#silver)"/>
+      <path d="M79 72l11-26 11 26v34l-11 4-11-4Z" fill="url(#gold)" stroke-width="2"/>
+      <path d="M81 77h18v14H81z" fill="#d7efea"/>
+      <path d="M84 92h12v9H84zM84 79h12" fill="#264b66"/>
+      <circle cx="90" cy="65" r="5" fill="#fffdeb"/>
+    </g>
+    <use href="#ship" transform="translate(-21 48) scale(.78)"/>
+    <use href="#ship" transform="translate(60.6 48) scale(.78)"/>
+    <path d="M65 49l-11 22-12 4 5-9zM115 49l11 22 12 4-5-9z" fill="#fff4bb"/>
+    <path d="M28 63Q84 4 147 65C113 50 69 59 25 106Z" fill="#fff" opacity=".055"/>
+    <circle cx="90" cy="88" r="62" stroke="#071526" stroke-width="5" opacity=".18" fill="none"/>
+    <circle cx="90" cy="88" r="62" stroke="#fff4cb" opacity=".42" fill="none"/>
+  </g>
+  <use href="#gleam" transform="translate(33 31)"/>
+  <use href="#gleam" transform="translate(149 142) scale(.63)"/>
+</svg>

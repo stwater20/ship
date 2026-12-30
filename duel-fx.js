@@ -149,8 +149,9 @@ export function createDuelLayer(T, scene, capacity = 2304) {
               rgb *= .78+.17*p.y+.41*f;
               a *= 1.-smoothstep(.21,.95,edge);
             } else if(kind < 3.5) {
-              float crest = abs(r-.86+(.5-f)*.085);
-              a *= (1.-smoothstep(.008,.08,crest))*(.37+f);
+              float fleck = texture2D(noiseMap,uvNoise*3.5).r;
+              float crest = abs(r-.84+(.5-f)*.28+(.5-fleck)*.072);
+              a *= (1.-smoothstep(.01,.127,crest))*smoothstep(.28,.66,.7*f+.3*fleck);
             } else if(kind > 6.5) {
               // Keep the sea visible between short, warm wave glints.
               float glint = smoothstep(.36,.69,f);
@@ -161,8 +162,11 @@ export function createDuelLayer(T, scene, capacity = 2304) {
               // Flecks in an expanding patch of propeller wash.
               a *= (1.-smoothstep(.18,.98,edge))*smoothstep(.29,.64,f);
             } else {
-              rgb = mix(rgb,vec3(1.,.95,.65),1.-smoothstep(.02,.58,edge));
-              a *= 1.-smoothstep(.39,.83,edge);
+              float tongue = texture2D(noiseMap,uvNoise*vec2(3.8,2.1)).r;
+              edge += (.5-tongue)*.38;
+              rgb = mix(vec3(.88,.105,.012),rgb,smoothstep(.24,.69,f));
+              rgb = mix(rgb,vec3(1.,.93,.61),1.-smoothstep(.05,.60,edge));
+              a *= 1.-smoothstep(.36,.88,edge);
               cover = .85;
             }
           }
@@ -499,7 +503,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     for (const g of guns) {
       const t = age - g.delay;
       if (t < 0 || t > 2.2) continue;
-      const f = clip(1 - t / 0.23);
+      const f = clip(1 - t / (kind === 'BB' ? 0.32 : 0.26));
       const { x, y, z, dx, dz } = g;
       illuminate(x, y, z, side, 520 * f * f * size);
       for (let i = 0; i < 10; i++) {
@@ -559,7 +563,16 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         }
         put(x, y, z, orange, f, 19 * size);
         put(x + dx * 3, y + 1, z + dz * 3, orange, f, 8 * size, 6 * size, 5 * t, 4);
-        if (!reduced) put(x, y, z, white, f * f, 14 * size, 1.15 * size);
+        if (!reduced) {
+          // The gas jet billows sideways after the shells leave the barrels.
+          for (const sign of [-1, 1]) {
+            const spread = sign * (2.1 + 4.6 * (1 - f)) * size;
+            const reach = length * 0.55;
+            put(x + dx * reach + dz * spread, y + 1, z + dz * reach - dx * spread,
+              copper, f * 0.93, 5.6 * size, 4.1 * size, sign * t * 4, 4);
+          }
+          put(x, y, z, white, f * f, 14 * size, 1.15 * size);
+        }
       }
     }
   }
@@ -791,7 +804,7 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
       const a = i * 2.4,
         f = Math.sqrt(1 - burn);
       const r = size * (2 + 8 * f) * Math.cos(a * 0.45);
-      const width = size * (2.5 + 3.2 * burn);
+      const width = size * (3.1 + 4.1 * burn);
       put(
         x + Math.cos(a) * r,
         y + f * size * (5 + (i % 5) * 3.1),
@@ -814,11 +827,16 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
         dz = Math.sin(a) * speed;
       const lift = size * (16 + (i % 5) * 11);
       const h = (u) => y + u * (lift - u * 39 * size);
-      const tail = Math.max(0, f - 0.063 * (1 - f));
+      const tail = Math.max(0, f - 0.096 * (1 - f));
       const px = x + dx * f,
         pz = z + dz * f;
       streak(x + dx * tail, h(tail), z + dz * tail, px, h(f), pz, orange, 1 - f, 0.16, 0.44 * size);
       put(px, h(f), pz, i % 4 ? player : white, 1 - f * f, size * (1.9 - f));
+    }
+    // Lift heat through the darker column after the first white flash.
+    if (!reduced && t > 0.12) {
+      const glow = clip((1.32 - t) * 0.91);
+      put(x + 3 * t, y + 7 * size + t * 5, z, copper, glow * 0.73, 17 * size, 21 * size);
     }
     put(x, y + 3, z, orange, flash, 32 * size);
     if (!reduced) put(x, y + 3, z, white, flash * flash, 22 * size, 1.6 * size);
@@ -1035,5 +1053,5 @@ export function createDuelFX(THREE, scene, sea = () => 0) {
     light.removeFromParent();
     light.dispose();
   }
-  return { update, clear, dispose };
+  return { update, clear, dispose, light };
 }

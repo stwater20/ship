@@ -1,3 +1,4 @@
+import { canCounter, counterWindow, playerStrike, quickShot, reinforce } from './counter.js';
 import {
   SKILLS,
   attackFlags,
@@ -130,7 +131,8 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
   let counterPending = false;
   let assistOrder = !!expedition;
   let serial = 0,
-    held = false;
+    held = false,
+    fireHeld = false;
   const stats = { shots: 0, hits: 0, dodges: 0, skills: 0, damage: 0, perfect: 0, sunk: 0 };
   const skill = SKILLS[playerSpec.type];
   const match = {
@@ -156,6 +158,7 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
     cooldown: 0,
     cooldownMax: playerReload,
     counterLeft: 0,
+    counterHits: 0,
     broadside: false,
     cover: false,
     cruising: false,
@@ -291,17 +294,15 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
     if (!from.hp || !target.hp) return;
     const gun = mainWeapons[kind];
     const weapon = special ? SKILLS[kind] : gun;
-    const counter = mine && !salvo && match.counterLeft > 0;
-    const wing = special && kind === 'CV' && shots.find((shot) => shot.air);
-    if (counter && !wing?.counter) match.counterLeft = 0;
+    const counter = mine && !salvo && canCounter(match);
+    const wing =
+      kind === 'CV' &&
+      (special || counter) &&
+      (mine ? playerStrike(match) : shots.find((shot) => shot.air && shot.sourceId === from.id));
+    if (counter) match.counterLeft = 0;
     // An airborne strike keeps its original target even after a switch.
     if (wing) {
-      wing.special = weapon.id;
-      wing.damage += weapon.damage - gun.damage;
-      if (counter && !wing.counter) {
-        wing.damage += 3;
-        wing.counter = true;
-      }
+      reinforce(wing, counter, special && weapon.id, weapon.damage - gun.damage);
       events.push({ type: 'fire', upgrade: true, ...flags(wing), ...position(from.boat) });
       return;
     }
@@ -376,7 +377,7 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
           if (shot.id === player.dodge.perfectId) {
             stats.perfect++;
             event.perfect = true;
-            match.counterLeft = 4;
+            match.counterLeft = counterWindow;
             player.boat.nitro = Math.min(1, player.boat.nitro + 0.2);
           }
         }
@@ -389,6 +390,7 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
       target.hp -= damage;
       if (shot.sourceId === 'player') {
         stats.hits++;
+        if (shot.counter) match.counterHits++;
         stats.damage += damage;
       }
       if (!target.hp) {
@@ -448,13 +450,15 @@ export function createEscort(stageIndex, playerSpec, allySpec, enemySpecs, exped
       launch(byId[burst.shot.sourceId], events, true, burst.shot);
     }
     const tap = specialPressed && !held;
+    const quick = quickShot(match, pressed && !fireHeld, auto);
     held = specialPressed;
+    fireHeld = pressed;
     const autoFire = auto && !match.cooldown && (!match.cover || playerSpec.type === 'CV');
     if (match.skillReady && (tap || (autoFire && player.volleys >= 3))) {
       launch(player, events, true);
       match.skillCooldown = match.skillMax;
       stats.skills++;
-    } else if (autoFire || (pressed && !match.cooldown)) launch(player, events);
+    } else if (quick || autoFire || (pressed && !match.cooldown)) launch(player, events);
 
     if (!ally.cooldown) launch(ally, events, (ally.volleys + 1) % 5 === 0);
     for (const [index, v] of enemies.entries()) {

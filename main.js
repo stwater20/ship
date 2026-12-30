@@ -1,3 +1,4 @@
+import { createSternWash } from './stern-wash.js';
 import { cloudBanks, coastalGulls, forestLight } from './littoral.js';
 import {
   drawBroadside,
@@ -415,6 +416,8 @@ function setShallows(world) {
 }
 const oceanUniforms = {
   uBattle: skyUniforms.uBattle,
+  uFlare: { value: new THREE.Vector3() },
+  uFlareColor: { value: new THREE.Color(0, 0, 0) },
   uShip: { value: new THREE.Vector4() },
   uRival: { value: new THREE.Vector4() },
   uBeamSpeed: { value: new THREE.Vector4() },
@@ -470,6 +473,7 @@ const oceanMat = new THREE.ShaderMaterial({
     uniform float uBattle;
     uniform int uRippleLayers;
     uniform vec4 uShip, uRival, uBeamSpeed;
+    uniform vec3 uFlare, uFlareColor;
     uniform vec3 uSunDir, uSpecCol, uTop, uHor, uDeep, uShallow, uFogCol, uHeadPos, uHeadDir;
     uniform sampler2D uLand; uniform vec4 uLandBox; uniform float uLandOn;
     uniform float uFogDen, uMaxH, uLight, uHeadOn; uniform vec4 uIsl[${MAX_ISL}]; uniform vec4 uIslP[${MAX_ISL}]; uniform int uIslN;
@@ -483,13 +487,22 @@ const oceanMat = new THREE.ShaderMaterial({
       float athwart = abs(dot(delta,vec2(-hull.w,hull.z)));
       float side = athwart - beam * (1.0 - smoothstep(7.,32.,abs(fwd))*0.83);
       float shadow = (1.-smoothstep(0.,7.,side))*(1.-smoothstep(26.,34.,abs(fwd)));
-      float motion = smoothstep(0.,12.,sp);
-      float aft = 30.-fwd;
+      float motion = smoothstep(0.,10.,sp);
+      float aft = 32.-fwd;
       float ridge = abs(athwart - max(aft,0.)*0.27 - 0.7*beam - (noise-0.5)*2.);
       float bow = (1.-smoothstep(0.,1.2+max(aft,0.)*0.067,ridge))*smoothstep(0.,10.,aft)*(1.-smoothstep(12.,80.,aft));
       float prop = (1.-smoothstep(1.,4.+0.052*aft,athwart))*smoothstep(53.,61.,aft)*(1.-smoothstep(61.,105.,aft));
       float rail = (1.-smoothstep(0.,1.85,side))*(1.-smoothstep(26.,30.,abs(fwd)));
-      float foam = (motion*(bow+prop*0.8) + (0.2+motion)*rail)*smoothstep(0.31,0.76,noise);
+      // The bow sheds a pair of curved crests followed by scalloped wavelets.
+      float trail = max(0., aft);
+      float curl = beam * (1.-exp(-trail*.10)) + trail*.19;
+      float crest = athwart - curl + (noise-.5)*2.6;
+      float run = smoothstep(-2.,5.,aft)*(1.-smoothstep(34.,76.,aft));
+      float bowLip = 1.-smoothstep(.4,2.6+trail*.04,abs(crest));
+      float echo = 1.-smoothstep(.15,1.8,abs(crest+3.9+trail*.055));
+      float lace = smoothstep(.29,.75,noise);
+      float foam = motion*((bowLip+.49*echo)*run*(.18+lace) + .22*bow*lace + .49*prop*lace)
+                 + (.26+motion)*rail*lace;
       return vec2(shadow, foam);
     }
     void main(){
@@ -571,11 +584,11 @@ const oceanMat = new THREE.ShaderMaterial({
       float fn = vnoise(wq * vec2(0.22, 0.6) + vec2(uTime * 0.25, 0.0)) * 0.6 + vnoise(wq * vec2(0.7, 1.6) - vec2(uTime * 0.4, uTime * 0.1)) * 0.4;
       float crest = (1.0 - smoothstep(0.45, 0.9, jac)) * smoothstep(0.6, 0.95, hgt);
       float foam = crest * smoothstep(0.3, 0.8, fn) * 0.9;
-      if (uBattle > 0.5) {
-        vec2 churn = wash(uShip,uBeamSpeed.x,uBeamSpeed.y,fn) + wash(uRival,uBeamSpeed.z,uBeamSpeed.w,fn);
-        col *= 1.0 - min(0.65, churn.x*0.58);
-        foam += churn.y;
-      }
+      vec2 churn = wash(uShip,uBeamSpeed.x,uBeamSpeed.y,fn);
+      if (uBattle > 0.5) churn += wash(uRival,uBeamSpeed.z,uBeamSpeed.w,fn);
+      col *= 1.0 - min(0.65, churn.x*0.57);
+      foam += churn.y;
+      col += vec3(.035,.39,.43) * churn.y * uLight;
       foam += smoothstep(0.68,0.87,fn)*smoothstep(0.57,0.85,hgt)*0.46;
       // Rosy ripples along the solar arc and glints on the nearest crests.
       float streak = pow(max(dot(r,uSunDir),0.0), 44.0);
@@ -593,6 +606,16 @@ const oceanMat = new THREE.ShaderMaterial({
       foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(400.0, 1100.0, dist));
       col = mix(col, vec3(0.92, 0.96, 1.0) * (uLight*0.9 + 0.1), foam * 0.85);
 
+      // Break the strongest flash over the actual moving wave normals.
+      if (dot(uFlareColor,uFlareColor) > .0001) {
+        vec3 delta = uFlare-vWorld;
+        float attenuation = 1./(1.+dot(delta,delta)*.00087);
+        vec3 lightRay = normalize(delta);
+        float path = max(dot(lightRay,r),0.);
+        float glitter = pow(path,48.)+pow(path,8.)*.42;
+        float pool = .069*max(dot(n,lightRay),0.);
+        col += uFlareColor*attenuation*(pool+glitter*(.16+1.17*fn));
+      }
       if (uHeadOn > 0.001) {
         vec3 L = uHeadPos - vWorld; float ld = length(L); vec3 Ln = L / ld;
         float cone = smoothstep(0.965, 0.99, dot(-Ln, uHeadDir));
@@ -623,6 +646,7 @@ const ocean = new THREE.Mesh(undefined, oceanMat);
 ocean.renderOrder = 1;
 ocean.frustumCulled = false;
 scene.add(ocean);
+const sternWash = createSternWash(THREE, scene, oceanUniforms, WAVE_GLSL, NOISE_GLSL);
 
 const VX = {
   cyl: (...args) => new THREE.CylinderGeometry(...args),
@@ -1816,8 +1840,8 @@ const PAL = {
   dayHor: C('#a3eafa'),
   setTop: C('#2d3f78'),
   setHor: C('#ff9e5e'),
-  nightTop: C('#02050d'),
-  nightHor: C('#0a1830'),
+  nightTop: C('#071638'),
+  nightHor: C('#226485'),
   stormTop: C('#353c44'),
   stormHor: C('#69737c'),
   sunDay: C('#fff3dc'),
@@ -1901,6 +1925,7 @@ function updateEnvironment(dt) {
     skyUniforms.uCloudCol.value.lerp(tmpC.set('#47576d'), st * 0.84);
     skyUniforms.uCloud.value = Math.min(0.77, state.cloud);
   }
+  if (!match) skyUniforms.uCloudCol.value.lerp(tmpC.set('#31577d'), nightF * 0.92);
   skyUniforms.uStorm.value = st;
   skyUniforms.uDusk.value = dusk;
   skyUniforms.uTime.value = time;
@@ -1927,6 +1952,7 @@ function updateEnvironment(dt) {
     oceanUniforms.uShallow.value.lerp(tmpC.set('#19d1bd'), dayF * (1 - st) * (1 - dusk));
     oceanUniforms.uSpecCol.value.lerp(tmpC.set('#ff9945'), dusk * dayF).lerp(PAL.moon, nightF * 0.5);
   }
+  if (!match) oceanUniforms.uLight.value += 0.14 * nightF;
   const twilight = dusk * dayF * (1 - st);
   oceanUniforms.uDeep.value.lerp(tmpC.set('#172e58'), twilight);
   oceanUniforms.uShallow.value.lerp(tmpC.set('#21758d'), twilight);
@@ -1942,6 +1968,10 @@ function updateEnvironment(dt) {
   if (match) {
     hemi.intensity += 0.85 * nightF + 0.5 * st;
     sun.intensity += 1.2 * nightF + 0.55 * st;
+  }
+  if (!match) {
+    hemi.intensity += 1.12 * nightF;
+    sun.intensity += 1.36 * nightF;
   }
   skyUniforms.uFlash.value = state.flash * 1.4;
 
@@ -2076,18 +2106,20 @@ function updateShip(dt) {
     }
     sprayTimer -= dt;
     while (sprayTimer <= 0) {
-      sprayTimer += 0.02;
+      sprayTimer += oceanUniforms.uRippleLayers.value < 5 ? 0.023 : 0.011;
       if (sp > 4) {
         const s = rng() < 0.5 ? -1 : 1,
           k = sp / 16;
-        const off = rand(26, 33);
-        const hw = (36 - off) * 0.42 + 0.4;
+        const off = rand(20, 31);
+        const hw = (model.userData.halfBeam ?? 4) * (32 - off) / 12 + 0.58;
+        const px = B.x + fx * off + rx * s * hw;
+        const pz = B.z + fz * off + rz * s * hw;
         spawnSpray(
-          B.x + fx * off + rx * s * hw,
-          B.y + rand(0, 1.5),
-          B.z + fz * off + rz * s * hw,
+          px,
+          waterHeight(px, pz) + rand(0.15, 1),
+          pz,
           rx * s * rand(2, 6) * k + B.vx * 0.8,
-          rand(2, 6) * k * (1 + waveAmp * 0.6),
+          rand(2.8, 7.2) * k * (1 + waveAmp * 0.42),
           rz * s * rand(2, 6) * k + B.vz * 0.8,
           rand(0.6, 1.2),
         );
@@ -2118,7 +2150,7 @@ function updateShip(dt) {
       2.5,
       B.boosting ? 3 : 2,
       rand(4, 6),
-      B.boosting ? 0.25 : 0.14,
+      B.boosting ? 0.21 : 0.095,
       dark,
     );
   }
@@ -2510,7 +2542,7 @@ function updateParticles(dt) {
     _s.set(s, 1, s);
     wakeMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
     const camD = Math.hypot(w.x - camera.position.x, w.z - camera.position.z);
-    const a = w.a * (1 - t) * (1 - t) * Math.min(1, w.age * 5) * 0.75 * (1 - smooth(350, 900, camD));
+    const a = w.a * (1 - t) * (1 - t) * Math.min(1, w.age * 5) * 0.58 * (1 - smooth(350, 900, camD));
     wakeMesh.setColorAt(i, _c.setRGB(a, 0.15 + 0.8 * dayF, 0));
   }
   wakeMesh.instanceMatrix.needsUpdate = true;
@@ -2891,6 +2923,21 @@ function frame() {
     remaining -= dt;
   } while (remaining > 0 && state.mode === 'play');
   if (state.mode !== 'play') return;
+  if (!flight) {
+    const beam = model.userData.halfBeam ?? 4;
+    if (!match) {
+      const dir = B.vF < 0 ? -1 : 1;
+      oceanUniforms.uShip.value.set(B.x, B.z, dir * Math.sin(B.yaw), dir * Math.cos(B.yaw));
+      oceanUniforms.uBeamSpeed.value.set(beam, B.speed, 0, 0);
+    }
+    sternWash.update(B, beam, time);
+  }
+  const flash = match ? duelFX.light : festival.reflection;
+  const glint = oceanUniforms.uFlareColor.value;
+  if (flash?.intensity && !reducedMotion.matches) {
+    oceanUniforms.uFlare.value.copy(flash.position);
+    glint.copy(flash.color).multiplyScalar(Math.min(5, flash.intensity / 150));
+  } else glint.setRGB(0, 0, 0);
   oceanUniforms.uTime.value = time;
   oceanUniforms.uAmp.value = waveAmp;
   oceanUniforms.uCam.value.copy(camera.position);
@@ -2998,6 +3045,8 @@ export function startGame(options) {
   ship.position.set(B.x, B.y, B.z);
   ship.rotation.set(0, B.yaw, 0);
   if (flight) flight.restart(B);
+  sternWash.reset();
+  oceanUniforms.uShip.value.set(1e5, 1e5, 0, 0);
   const economy = quality === 'low';
   const divisions = economy ? 224 : 310;
   if (ocean.geometry.parameters?.widthSegments !== divisions) {

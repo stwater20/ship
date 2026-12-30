@@ -61,3 +61,7 @@ Produce a perfectly square contact sheet of EIGHT original painted panoramic mar
 [panorama](panorama/) 的島風、金剛、高雄、赤城採用 ImageGen 新繪的晴空航海插畫，原圖 1672 × 941。這些是遊戲美術，艦體細節不作為考證依據。其餘艦艇沿用各艦的版畫。請同步更新 `fleet.js` 的 `panorama` 對照及 `harbor-motion.js` 裡的船首水花、煙囪與砲口位置。系列入口的 `family.webp` 為同一張三聯畫，由上到下為列車、客機、汽車。
 
 [models](models/) 收錄全艦隊的透明船模，母港、裝備與圖鑑共用。以專案的 `buildVessel` 離線渲染，成品為 780 × 260 WebP。需要重繪時，使用已安裝 Playwright 和 Chromium 的環境執行 `node scripts/render-models.mjs`，或在指令後加艦名代碼，例如 `node scripts/render-models.mjs akagi takao`。如需指定 Playwright 的路徑，設定 `PLAYWRIGHT_MODULE` 為其 index.mjs 絕對路徑。可設定 `MODEL_BROWSER=chrome` 使用本機 Chrome。
+
+## 全艦全景與航海勳章
+
+其餘二十艘的母港與圖鑑亦已換成 1672 × 941 WebP。以原四張海景的天空、遠岸與海水為背景，搭配遊戲 3D 模型、陰影及浪花，離線渲染工具為 `scripts/render-panoramas.mjs`。歷史年表與艦歷縮圖仍使用各艦原有版畫。八枚成就勳章為原創 SVG，見 [badges](badges/)。

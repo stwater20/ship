@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2=".4" y2="1">
+      <stop stop-color="#fff6bb"/><stop offset=".22" stop-color="#fbbe52"/>
+      <stop offset=".45" stop-color="#fff3ad"/><stop offset=".72" stop-color="#c47b25"/>
+      <stop offset=".94" stop-color="#efaf40"/><stop offset="1" stop-color="#ffe794"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".25" y2="1">
+      <stop stop-color="#fffde8"/><stop offset=".44" stop-color="#e3f4f5"/>
+      <stop offset=".72" stop-color="#94b6c7"/><stop offset="1" stop-color="#557c95"/>
+    </linearGradient>
+    <radialGradient id="sea" cx=".4" cy=".24" r=".8">
+      <stop stop-color="#ffdf7c"/><stop offset=".65" stop-color="#cd8a32"/><stop offset="1" stop-color="#843d29"/>
+    </radialGradient>
+    <clipPath id="face"><circle cx="90" cy="88" r="64"/></clipPath>
+    <path id="gem" d="M90 10l6 6-6 6-6-6z" stroke="#73421a" fill="url(#gold)"/>
+    <path id="gleam" d="M0 -9L2 -2 9 0 2 2 0 9 -2 2 -9 0 -2 -2Z" fill="#fffbd4"/>
+  </defs>
+  <circle cx="90" cy="92" r="83.5" fill="#593411" stroke="#162338" stroke-width="2"/>
+  <circle cx="90" cy="89" r="83" fill="#a66725"/>
+  <circle cx="90" cy="87" r="82" fill="url(#gold)" stroke="#ffeb9c" stroke-width="1.6"/>
+  <circle cx="90" cy="88" r="77" fill="#102c45" stroke="#784211" stroke-width="1.5"/>
+  <circle cx="90" cy="88" r="74" fill="none" stroke="#527085" stroke-width=".9"/>
+  <circle cx="90" cy="88" r="71" fill="none" stroke="#eed083" stroke-width="3.5" stroke-dasharray="1.5 5.47"/>
+  <circle cx="90" cy="88" r="66" fill="#072335" stroke="url(#gold)" stroke-width="3"/>
+  <use href="#gem"/><use href="#gem" transform="rotate(90 90 88)"/>
+  <use href="#gem" transform="rotate(180 90 88)"/><use href="#gem" transform="rotate(270 90 88)"/>
+  <g clip-path="url(#face)">
+    <circle cx="90" cy="88" r="64" fill="url(#sea)"/>
+    <path d="M90 92L35 15H5ZM90 92L76 6H52ZM90 92L112 8H95ZM90 92L152 17H129ZM90 92L181 60V36ZM90 92L0 54V75Z" fill="#fffdd8" opacity=".13"/>
+    <circle cx="88" cy="80" r="44" fill="#ffe398"/>
+    <g stroke="#132e44" fill="url(#silver)" stroke-width="3" stroke-linejoin="round">
+      <path d="M60 97V64h12v29H57l-1-17H43v25Z"/>
+      <path d="M87 78V33M73 44h28M67 79l20-40 26 37"/>
+      <path d="M78 78V70l-5-9h25l-5 9v11z"/>
+      <path d="M73 59h28v8H73z"/>
+      <path d="M35 109l5-13 15-2 6-10 13-1V71h28v8l9 6 12-6 10 9 7 15Z"/>
+      <path d="M111 89l5-12 14-1 5 11z"/>
+      <path d="M125 81l20-14m-14 16 19-13" stroke-width="4"/>
+      <path d="M41 104l-9-13"/>
+    </g>
+    <path d="M75 74h23v5H75zm-11 12h29v5H64zm12-24h20v3H76z" fill="#1d425e"/>
+    <path d="M28 103l66-9 49-10-14 37-32 13-51-8z" fill="#264c69" stroke="#102d43" stroke-linejoin="round" stroke-width="4"/>
+    <path d="M28 103l66-9 49-10-10 23-38 12-52-4Z" fill="url(#silver)"/>
+    <path d="M93 95l51-12-17 37-28 13Z" fill="#112f44"/>
+    <circle cx="126" cy="98" r="5" fill="url(#gold)" stroke="#0f2437" stroke-width="2"/>
+    <path d="M40 107l52-7" stroke="#1e3647" stroke-width="3" stroke-dasharray="5 5"/>
+    <path d="M23 125q16-10 34-4t29 0 21 0q18 6 41-15v50H23Z" fill="#266184"/>
+    <path d="M24 120q14-5 27 1t29 0 27 0q18 7 43-14M39 134q14-4 23 0t23 0 23 0 25-3" fill="none" stroke="#e4ffed" stroke-width="4"/>
+    <use href="#gleam" transform="translate(54 61) scale(.88)"/>
+    <path d="M28 63Q84 4 147 65C113 50 69 59 25 106Z" fill="#fff" opacity=".055"/>
+    <circle cx="90" cy="88" r="62" stroke="#071526" stroke-width="5" opacity=".18" fill="none"/>
+    <circle cx="90" cy="88" r="62" stroke="#fff4cb" opacity=".42" fill="none"/>
+  </g>
+  <use href="#gleam" transform="translate(33 31)"/>
+  <use href="#gleam" transform="translate(149 142) scale(.63)"/>
+</svg>
